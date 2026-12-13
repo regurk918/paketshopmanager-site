@@ -10,3 +10,4 @@ dist/
 drop/
 # Temporäre Dateien (Screenshots zum Prüfen, Lighthouse-Berichte)
 .tmp/
+.wrangler/

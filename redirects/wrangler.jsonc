@@ -1,0 +1,12 @@
+{
+  // Tiny Worker that answers every request to psm.regurk.ie with a 301 to the new legal pages.
+  // Deploy: npx wrangler deploy -c redirects/wrangler.jsonc
+  // The DNS record psm.regurk.ie must be proxied (orange cloud) for the route to take effect.
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "psm-legal-redirects",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-13",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "psm.regurk.ie/*", "zone_name": "regurk.ie" }]
+}

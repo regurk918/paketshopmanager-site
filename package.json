@@ -25,6 +25,7 @@
     "axe-core": "4.14.1",
     "playwright": "1.66.0",
     "qrcode": "1.5.4",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "wrangler": "^4.173.1"
   }
 }

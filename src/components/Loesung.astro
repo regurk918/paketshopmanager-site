@@ -1,21 +1,14 @@
 ---
-// Fach 03 „Nummer statt Name“: Der Paketberg rastet ins Regal ein (Signatur-Moment 2),
-// dann die 3 Schritte. Die Mini-Suche steht hier nur, wenn der Hero schon einen Clip zeigt.
+// Slide 02 „Nummer statt Name“ (Flieder): Die Pakete rasten ins Regal ein, dann die 3 Schritte.
 import FachKopf from './FachKopf.astro';
 import Paket from './Paket.astro';
-import RegalDemo from './RegalDemo.astro';
-
-interface Props {
-  mitDemo: boolean;
-}
-const { mitDemo } = Astro.props;
 
 // Wie im App-Icon: 1 und 2 oben, 3 Mitte rechts, 4 und 5 unten.
 const belegung = [1, 2, null, null, null, 3, 4, 5, null];
 const dreh = ['-5deg', '4deg', '', '', '', '-3deg', '3deg', '-4deg', ''];
 ---
 
-<section class="fach" aria-labelledby="loesung-titel">
+<section class="fach slide slide-flieder" aria-labelledby="loesung-titel">
   <div class="huelle">
     <FachKopf nr="02" id="loesung-titel">Nummer statt Name. In 3&nbsp;Schritten.</FachKopf>
     <div class="loesung-raster">
@@ -29,9 +22,8 @@ const dreh = ['-5deg', '4deg', '', '', '', '-3deg', '3deg', '-4deg', ''];
                   breite={i % 2 ? '72%' : '84%'}
                   hoehe={i % 3 ? '70%' : '78%'}
                   dreh={dreh[i]}
-                  zettel={false}
                   class="drop"
-                  style={`--i:${nr};--dreh-start:${nr % 2 ? 9 : -9}deg`}
+                  style={`--i:${nr};--dreh:${nr % 2 ? 9 : -9}deg`}
                 />
               )}
             </div>
@@ -60,9 +52,9 @@ const dreh = ['-5deg', '4deg', '', '', '', '-3deg', '3deg', '-4deg', ''];
         </li>
         <li class="schritt">
           <div class="schritt-bild" aria-hidden="true">
-            <div class="regal" style="--brett:5px;grid-template-columns:1fr">
+            <div class="regal" style="grid-template-columns:1fr">
               <div class="regal-fach" style="aspect-ratio:1/0.85;border:0;padding:12% 10% 0">
-                <Paket nr={17} breite="90%" hoehe="80%" dreh="-4deg" zettel={false} />
+                <Paket nr={17} breite="90%" hoehe="80%" dreh="-4deg" />
               </div>
             </div>
           </div>
@@ -90,12 +82,5 @@ const dreh = ['-5deg', '4deg', '', '', '', '-3deg', '3deg', '-4deg', ''];
         </li>
       </ol>
     </div>
-    {
-      mitDemo && (
-        <div style="margin-top:56px">
-          <RegalDemo ebene="h3" />
-        </div>
-      )
-    }
   </div>
 </section>

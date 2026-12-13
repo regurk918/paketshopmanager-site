@@ -1,9 +1,12 @@
 ---
-// Fach 01 (ohne sichtbare Nummer). In 3 Sekunden: was, für wen, was es kostet, wo man es lädt.
-// Rechts/unten: der Reel-Clip, wenn es einen gibt, sonst das Regal mit der echten Mini-Suche.
+// Erste Slide (Violett, ohne Nummer). In 3 Sekunden: was, für wen, was es kostet, wo man es lädt.
+// Daneben das Handy: der echte Such-Bildschirm der App – oder der Reel-Clip, sobald es einen gibt –
+// und davor die Mini-Suche als Frage-Sticker.
+import { Picture } from 'astro:assets';
 import HeroText from './HeroText.astro';
-import RegalDemo from './RegalDemo.astro';
+import MiniSuche from './MiniSuche.astro';
 import ClipFigur from './Clip.astro';
+import suche from '../assets/screens/suche-muel.jpg';
 import type { Clip } from '../lib/medien';
 import type { Kampagne } from '../lib/store';
 
@@ -17,7 +20,30 @@ interface Props {
 const { h1, markiert, unterzeile, kampagne, clip } = Astro.props;
 ---
 
-<section class="hero huelle" aria-labelledby="hero-titel">
-  <HeroText h1={h1} markiert={markiert} unterzeile={unterzeile} kampagne={kampagne} />
-  {clip ? <ClipFigur clip={clip} auto id="hero" eager /> : <RegalDemo ebene="h2" />}
+<section class="hero slide slide-violett" aria-labelledby="hero-titel">
+  <div class="huelle hero-raster">
+    <HeroText h1={h1} markiert={markiert} unterzeile={unterzeile} kampagne={kampagne} />
+    <div class="buehne">
+      {
+        clip ? (
+          <div class="handy-rahmen handy-clip">
+            <ClipFigur clip={clip} auto id="hero" eager />
+          </div>
+        ) : (
+          <div class="handy-rahmen">
+            <Picture
+              src={suche}
+              alt="Paket-Suche in der App: „Mül“ getippt, Peter Müller mit Nummer 3 und Lagerort Regal 1 + Fach 2."
+              widths={[240, 360, 480]}
+              sizes="(min-width: 960px) 260px, 46vw"
+              formats={['avif', 'webp']}
+              loading="eager"
+              fetchpriority="low"
+            />
+          </div>
+        )
+      }
+      <MiniSuche ebene="h2" />
+    </div>
+  </div>
 </section>

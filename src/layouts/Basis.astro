@@ -1,11 +1,12 @@
 ---
 import '../styles/global.css';
 import { sprachSeiten } from '../lib/sprachen';
-import archivo from '../assets/fonts/archivo-display.woff2?url';
+import schrift from '../assets/fonts/bricolage-800.woff2?url';
 import Kopf from '../components/Kopf.astro';
 import Fuss from '../components/Fuss.astro';
 import Leiste from '../components/Leiste.astro';
 import PlanB from '../components/PlanB.astro';
+import StoryLeiste from '../components/StoryLeiste.astro';
 import { APP, LAUNCHED, TEXT } from '../config/site';
 import { absolut, url } from '../lib/pfad';
 import { grundKampagne, type Kampagne } from '../lib/store';
@@ -25,12 +26,6 @@ interface Props {
   jsonLd?: object[];
   lang?: 'de' | 'tr' | 'ar';
   dir?: 'ltr' | 'rtl';
-  /** Gestaltungsvariante (Mood-Vorschau unter /mood/<n>/). Ohne Angabe: das normale Design. */
-  mood?: string;
-  themeColor?: string;
-  farbschema?: 'light' | 'dark';
-  /** URL der Überschriften-Schrift zum Vorladen (Standard: Archivo). */
-  schrift?: string;
 }
 
 const {
@@ -45,10 +40,6 @@ const {
   jsonLd = [],
   lang = 'de',
   dir = 'ltr',
-  mood,
-  themeColor = '#ffffff',
-  farbschema = 'light',
-  schrift = archivo,
 } = Astro.props;
 
 const indexierbar = LAUNCHED && !nieIndexieren;
@@ -57,12 +48,12 @@ const sprachen = await sprachSeiten();
 ---
 
 <!doctype html>
-<html lang={lang} dir={dir} data-kampagne={kampagne.campaign} data-ct={kampagne.ct} data-mood={mood}>
+<html lang={lang} dir={dir} data-kampagne={kampagne.campaign} data-ct={kampagne.ct}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content={farbschema} />
-    <meta name="theme-color" content={themeColor} />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#1b1036" />
     <title>{title}</title>
     <meta name="description" content={description} />
     {/* VORSCHAU-SCHALTER: Bis zum Start (SITE_LAUNCHED nicht gesetzt) trägt jede Seite noindex. */}
@@ -102,6 +93,7 @@ const sprachen = await sprachSeiten();
     </script>
 
     <link rel="preload" href={schrift} as="font" type="font/woff2" crossorigin />
+    <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
     <link rel="icon" href={url('/favicon-32.png')} sizes="32x32" type="image/png" />
     <link rel="icon" href={url('/icon-192.png')} sizes="192x192" type="image/png" />
     <link rel="apple-touch-icon" href={url('/apple-touch-icon.png')} />
@@ -130,6 +122,7 @@ const sprachen = await sprachSeiten();
   </head>
   <body>
     <a class="sprung" href="#download">Zum Download</a>
+    <StoryLeiste />
     <Kopf />
     <main id="inhalt">
       <slot />

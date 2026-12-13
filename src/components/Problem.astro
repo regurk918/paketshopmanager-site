@@ -1,5 +1,5 @@
 ---
-// Fach 02 „Kennst du das?“: Paketscheine fallen leicht gedreht übereinander (der Paketberg).
+// Slide 01 „Kennst du das?“ (Teal): fünf Sticker, leicht gedreht wie ein Paketberg.
 // Mit reduzierter Bewegung: ordentliches Raster ohne Drehung.
 import FachKopf from './FachKopf.astro';
 
@@ -12,17 +12,14 @@ const karten = [
 ];
 ---
 
-<section class="fach fach-erstes" aria-labelledby="problem-titel">
+<section class="fach slide slide-teal" id="problem" aria-labelledby="problem-titel">
   <div class="huelle">
     <FachKopf nr="01" id="problem-titel">Kennst du das?</FachKopf>
     <ul class="stapel">
       {
         karten.map((k, i) => (
           <li class="schein drop" style={`--dreh:${k.dreh};--schub:${k.schub};--i:${i}`}>
-            <div class="schein-kopf">
-              <span class="feld">AN:</span>
-              <h3>{k.titel}</h3>
-            </div>
+            <h3>{k.titel}</h3>
             <p>{k.text}</p>
           </li>
         ))

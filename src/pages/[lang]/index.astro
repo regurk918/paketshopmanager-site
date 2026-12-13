@@ -21,8 +21,8 @@ const kampagne = grundKampagne(`web-${d.lang}`);
 ---
 
 <Basis title={d.title} description={d.text} kanonisch={`/${d.lang}/`} kampagne={kampagne} lang={d.lang} dir={d.dir}>
-  <section class="hero huelle" aria-labelledby="hero-titel">
-    <div class="hero-text">
+  <section class="hero slide slide-violett" aria-labelledby="hero-titel">
+    <div class="huelle hero-raster hero-text">
       <h1 id="hero-titel">{d.h1}</h1>
       <p class="hero-unter">{d.text}</p>
       <ol>{d.schritte.map((x) => <li>{x}</li>)}</ol>

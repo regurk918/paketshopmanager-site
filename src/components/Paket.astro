@@ -1,33 +1,16 @@
 ---
-// Ein Kraftpapier-Paket mit Edding-Nummer. Die Ziffern kommen aus der Marker-Schrift,
-// die „17“ im Hero zeichnet sich einmal per SVG-Strich (Signatur-Moment 1).
+// Ein Paket als Sticker mit großer Nummer (Fach 02: das Regal rastet ein).
 interface Props {
   nr: number;
   breite?: string; // Anteil der Fachbreite, z. B. '82%'
   hoehe?: string;
   dreh?: string; // Drehung der Ziffer
-  zeichnen?: boolean;
-  zettel?: boolean;
   class?: string;
   style?: string;
 }
-const { nr, breite = '82%', hoehe = '72%', dreh = '-4deg', zeichnen = false, zettel = true, class: klasse, style = '' } =
-  Astro.props;
+const { nr, breite = '82%', hoehe = '72%', dreh = '-6deg', class: klasse, style = '' } = Astro.props;
 ---
 
-<div
-  class:list={['paket', klasse]}
-  data-nr={nr}
-  style={`--b:${breite};--h:${hoehe};--nr-dreh:${dreh};${style}`}
->
-  {zettel && <span class="paket-zettel" />}
-  {
-    zeichnen && nr === 17 ? (
-      <svg class="paket-strich" viewBox="0 0 100 70" aria-hidden="true" focusable="false">
-        <path pathLength="1" d="M27 24 L39 13 L36.5 59 M53 17 C62 15.5 72 15 82 14.5 C74 29 67 43 61.5 60 M60.5 38 L75 37" />
-      </svg>
-    ) : (
-      <span class="paket-nr">{nr}</span>
-    )
-  }
+<div class:list={['paket', klasse]} style={`--b:${breite};--h:${hoehe};--nr-dreh:${dreh};${style}`}>
+  <span class="paket-nr">{nr}</span>
 </div>

@@ -1,6 +1,6 @@
 ---
-// Die ganze Scroll-Geschichte. Startseite und Reel-Landepfade teilen sie; nur der Hero und die
-// Kampagne unterscheiden sich (Message-Match).
+// Die ganze Story: Startseite und Reel-Landepfade teilen sie; nur der Hero und die Kampagne
+// unterscheiden sich (Message-Match).
 import { getCollection } from 'astro:content';
 import Basis from '../layouts/Basis.astro';
 import Hero from './Hero.astro';
@@ -30,10 +30,8 @@ interface Props {
   heroClip: Clip | null;
   ogBild?: string;
   ogTitle?: string;
-  /** Mood-Vorschau: Variante, Farben fürs Browser-Chrome, Schrift zum Vorladen. Eigener Hero kommt über den Slot „hero“. */
-  mood?: { id: string; themeColor: string; farbschema: 'light' | 'dark'; schrift: string; title: string };
 }
-const { title, h1, markiert, unterzeile, kampagne, heroClip, ogBild, ogTitle, mood } = Astro.props;
+const { title, h1, markiert, unterzeile, kampagne, heroClip, ogBild, ogTitle } = Astro.props;
 const erklaervideo = await slotClip('erklaervideo');
 const fragen = (await getCollection('fragen')).sort((a, b) => a.data.reihenfolge - b.data.reihenfolge);
 
@@ -85,28 +83,10 @@ const jsonLd: object[] = [
 ];
 ---
 
-<Basis
-  title={mood ? mood.title : title}
-  kanonisch="/"
-  kampagne={kampagne}
-  ogBild={ogBild}
-  ogTitle={ogTitle}
-  jsonLd={mood ? [] : jsonLd}
-  nieIndexieren={!!mood}
-  mood={mood?.id}
-  themeColor={mood?.themeColor}
-  farbschema={mood?.farbschema}
-  schrift={mood?.schrift}
->
-  {
-    Astro.slots.has('hero') ? (
-      <slot name="hero" />
-    ) : (
-      <Hero h1={h1} markiert={markiert} unterzeile={unterzeile} kampagne={kampagne} clip={heroClip} />
-    )
-  }
+<Basis title={title} kanonisch="/" kampagne={kampagne} ogBild={ogBild} ogTitle={ogTitle} jsonLd={jsonLd}>
+  <Hero h1={h1} markiert={markiert} unterzeile={unterzeile} kampagne={kampagne} clip={heroClip} />
   <Problem />
-  <Loesung mitDemo={!mood && !!heroClip} />
+  <Loesung />
   <Ablauf clip={erklaervideo} />
   <Funktionen />
   <Daten />

@@ -1,17 +1,13 @@
 ---
-// „Probier’s aus“: echte Mini-Suche über erfundene Beispieldaten (Konzept Abschnitt 4, Fach 03).
-// Verhält sich wie die App: ab 3 Buchstaben, Treffer irgendwo im Namen.
-import Paket from './Paket.astro';
+// „Probier’s aus“: echte Mini-Suche über erfundene Beispieldaten (Konzept Abschnitt 4, Fach 03),
+// gestaltet als Frage-Sticker. Verhält sich wie die App: ab 3 Buchstaben, Treffer irgendwo im Namen.
 import Symbol from './Symbol.astro';
 
 interface Props {
-  /** Überschrift als h2 (Hero) oder h3 (innerhalb von Fach 03). */
+  /** Überschrift als h2 (Hero) oder h3. */
   ebene?: 'h2' | 'h3';
-  /** Das Regal mit Paketen zeigen. Moods setzen eigene Bilder über die Slots „vor“ und „nach“. */
-  regal?: boolean;
-  class?: string;
 }
-const { ebene = 'h2', regal = true, class: klasse } = Astro.props;
+const { ebene = 'h2' } = Astro.props;
 const Titel = ebene;
 
 // Beispielliste aus dem Konzept: Nummer, Name, Lagerort. Alle Namen frei erfunden.
@@ -23,24 +19,10 @@ const pakete: [number, string, string][] = [
   [16, 'Sebastian Thomas', 'Regal 3 · Fach 1'],
   [17, 'Tom Becker', 'Regal 2 · Fach 3'],
 ];
-
-// Belegung des 3 × 3-Regals (null = leeres Fach). Größen variieren wie echte Pakete.
-const faecher: ({ nr: number; b: string; h: string; dreh: string } | null)[] = [
-  { nr: 12, b: '84%', h: '70%', dreh: '-5deg' },
-  { nr: 13, b: '66%', h: '86%', dreh: '3deg' },
-  null,
-  null,
-  { nr: 17, b: '92%', h: '66%', dreh: '0deg' },
-  { nr: 14, b: '88%', h: '82%', dreh: '-3deg' },
-  { nr: 15, b: '74%', h: '62%', dreh: '4deg' },
-  { nr: 16, b: '84%', h: '76%', dreh: '-2deg' },
-  null,
-];
 const id = 'demo-' + ebene;
 ---
 
-<div class:list={['demo', klasse]} data-demo={JSON.stringify(pakete)}>
-  <slot name="vor" />
+<div class="demo" data-demo={JSON.stringify(pakete)}>
   <Titel class="demo-titel" id={`${id}-titel`}>Probier’s aus</Titel>
   <div class="demo-interaktiv">
     <label class="demo-label" for={`${id}-feld`}>Tippe 3 Buchstaben vom Vor- oder Nachnamen.</label>
@@ -79,17 +61,5 @@ const id = 'demo-' + ebene;
       <span class="treffer-fach">Regal 3 · Fach 1</span>
     </div>
   </div>
-  <slot name="nach" />
-  {regal && (
-  <div class="regal" role="img" aria-label="Regal mit sechs Paketen, die Nummern 12 bis 17 stehen mit dickem Stift darauf.">
-    {
-      faecher.map((f) => (
-        <div class="regal-fach">
-          {f && <Paket nr={f.nr} breite={f.b} hoehe={f.h} dreh={f.dreh} zeichnen={f.nr === 17} zettel={f.nr !== 17} />}
-        </div>
-      ))
-    }
-  </div>
-  )}
   <p class="demo-fuss" id={`${id}-fuss`}>Beispieldaten, frei erfunden.</p>
 </div>

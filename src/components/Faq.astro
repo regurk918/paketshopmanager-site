@@ -7,7 +7,7 @@ const fragen = (await getCollection('fragen')).sort((a, b) => a.data.reihenfolge
 const gerendert = await Promise.all(fragen.map(async (f) => ({ f, Inhalt: (await render(f)).Content })));
 ---
 
-<section class="fach" id="fragen" aria-labelledby="faq-titel">
+<section class="fach slide slide-weiss" id="fragen" aria-labelledby="faq-titel">
   <div class="huelle">
     <FachKopf nr="07" id="faq-titel">Fragen, kurz beantwortet</FachKopf>
     <div class="faq">

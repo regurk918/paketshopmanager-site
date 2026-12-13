@@ -1,5 +1,6 @@
-// Erzeugt die Vorschaubilder fürs Teilen (WhatsApp, Instagram …): public/og/<name>.jpg, 1200 × 630, JPEG.
-// Eins für die Startseite und eins pro Reel-Ordner (H1 aus src/content/reels/<name>/index.md).
+// Erzeugt die Vorschaubilder fürs Teilen (WhatsApp, Instagram …) und die Icons im Story-Design.
+//   public/og/<name>.jpg   1200 × 630, eins für die Startseite und eins pro Reel-Ordner (H1 aus index.md)
+//   public/favicon-32.png, apple-touch-icon.png (180), icon-192.png, icon-512.png   aus public/favicon.svg
 // Aufruf: npm run og   (braucht Google Chrome oder einen Playwright-Browser; läuft nicht im CI)
 import { chromium } from 'playwright';
 import { readdirSync, readFileSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
@@ -7,60 +8,77 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const wurzel = resolve(import.meta.dirname, '..');
-const schrift = (f) => pathToFileURL(join(wurzel, 'src/assets/fonts', f)).href;
-const icon = pathToFileURL(join(wurzel, 'src/assets/brand/app-icon-512.png')).href;
+const datei = (...p) => pathToFileURL(join(wurzel, ...p)).href;
+const tmpOrdner = join(wurzel, '.tmp');
+mkdirSync(tmpOrdner, { recursive: true });
 mkdirSync(join(wurzel, 'public/og'), { recursive: true });
 
-const bilder = [{ name: 'start', h1: '3 Buchstaben tippen. Paket gefunden.', nr: '17' }];
+const feld = (text, name) => text.match(new RegExp(`^${name}:\\s*"?(.+?)"?\\s*$`, 'm'))?.[1];
+const bilder = [{ name: 'start', h1: '3 Buchstaben tippen. Paket gefunden.', markiert: 'Pak' }];
 const reelOrdner = join(wurzel, 'src/content/reels');
 for (const ordner of readdirSync(reelOrdner)) {
-  const datei = join(reelOrdner, ordner, 'index.md');
+  let text;
   try {
-    statSync(datei);
+    text = readFileSync(join(reelOrdner, ordner, 'index.md'), 'utf8');
   } catch {
     continue;
   }
-  const h1 = readFileSync(datei, 'utf8').match(/^h1:\s*"?(.+?)"?\s*$/m)?.[1];
-  if (h1) bilder.push({ name: ordner, h1, nr: ordner === 'preis' ? '30' : '17' });
+  const h1 = feld(text, 'h1');
+  if (h1) bilder.push({ name: ordner, h1, markiert: feld(text, 'h1_markiert') });
 }
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-const html = ({ h1, nr }) =>
-  // Lange Überschriften kleiner setzen, damit die Preiszeile frei bleibt.
-   `<!doctype html><html lang="de"><head><meta charset="utf-8"><style>
-@font-face{font-family:E;src:url(${schrift('archivo-display.woff2')}) format('woff2');font-weight:800}
-@font-face{font-family:M;src:url(${schrift('marker-digits.woff2')}) format('woff2')}
-*{box-sizing:border-box}body{margin:0;width:1200px;height:630px;background:#fff;color:#1a1a2e;font-family:system-ui,sans-serif;position:relative;overflow:hidden}
-.marke{position:absolute;left:72px;top:56px;display:flex;align-items:center;gap:16px;font-size:30px}
-.marke img{width:56px;height:56px;border-radius:13px;box-shadow:0 0 0 1px #d5d9de}.marke b{font-weight:800}
-h1{position:absolute;left:72px;top:150px;width:640px;margin:0;font:800 ${h1.length > 32 ? 68 : 84}px/1.02 E;letter-spacing:-.005em}
-.preis{position:absolute;left:72px;bottom:72px;font-size:30px;color:#1a1a2e}.preis b{color:#0f766e}
-.regal{position:absolute;right:72px;top:70px;width:360px;height:430px;border:14px solid #14b8a6;border-radius:8px;background:#f0fdfa;display:grid;grid-template-rows:1fr 1fr}
-.fach{border-bottom:14px solid #14b8a6;display:flex;align-items:flex-end;justify-content:center;padding:0 28px}.fach:last-child{border-bottom:0}
-.paket{width:100%;height:82%;background:#e7d3b5;border-radius:4px;box-shadow:inset 0 -10px 0 rgba(120,85,40,.16),inset 0 0 0 2px rgba(120,85,40,.28);display:grid;place-items:center;position:relative}
-.paket:before{content:'';position:absolute;inset:0 auto 0 50%;width:15%;transform:translateX(-50%);background:rgba(255,255,255,.3)}
-.paket span{position:relative;font:150px/1 M;transform:rotate(-4deg)}
-.klein{width:58%;height:70%}.klein span{font-size:84px}
-.brett{position:absolute;left:0;right:0;bottom:0;height:18px;background:#14b8a6}
+const mitMarke = (h1, m) => (m && h1.includes(m) ? esc(h1).replace(esc(m), `<mark>${esc(m)}</mark>`) : esc(h1));
+const logo = readFileSync(join(wurzel, 'public/favicon.svg'), 'utf8');
+
+const html = ({ h1, markiert }) => `<!doctype html><html lang="de"><head><meta charset="utf-8"><style>
+@font-face{font-family:S;src:url(${datei('src/assets/fonts/bricolage-800.woff2')}) format('woff2');font-weight:800}
+*{box-sizing:border-box}
+body{margin:0;width:1200px;height:630px;overflow:hidden;font-family:system-ui,sans-serif;color:#fff;position:relative;
+  background:radial-gradient(700px 520px at 100% 0%,rgba(255,126,182,.5),transparent 60%),#5b2be0}
+.marke{position:absolute;left:72px;top:58px;display:flex;align-items:center;gap:16px;font-size:30px}
+.marke svg{width:56px;height:56px}.marke b{font-weight:800}
+h1{position:absolute;left:72px;top:150px;width:${h1.length > 32 ? 640 : 600}px;margin:0;font:800 ${h1.length > 32 ? 72 : 88}px/.95 S;letter-spacing:-.025em}
+mark{background:#2dd4bf;color:#1b1036;border-radius:.18em;padding:0 .06em}
+.preis{position:absolute;left:72px;bottom:64px;margin:0;background:#fff;color:#1b1036;border-radius:999px;padding:14px 26px;font-size:28px;transform:rotate(-2deg)}
+.preis b{color:#5b2be0}
+.handy{position:absolute;right:96px;top:70px;width:300px;padding:10px;border-radius:44px;background:#1b1036;transform:rotate(7deg)}
+.handy img{display:block;width:100%;border-radius:35px}
 </style></head><body>
-<div class="marke"><img src="${icon}" alt=""><span>Paketshop <b>Manager</b></span></div>
-<h1>${esc(h1)}</h1>
+<div class="marke">${logo.replace('<svg ', '<svg aria-hidden="true" ')}<span>Paketshop <b>Manager</b></span></div>
+<h1>${mitMarke(h1, markiert)}</h1>
 <p class="preis"><b>30 Tage gratis</b>, danach 1,99 €/Monat</p>
-<div class="regal"><div class="fach"><div class="paket klein"><span>12</span></div></div><div class="fach"><div class="paket"><span>${nr}</span></div></div></div>
-<div class="brett"></div>
+<div class="handy"><img src="${datei('src/assets/screens/suche-muel.jpg')}" alt=""></div>
 </body></html>`;
 
 const browser = await chromium.launch({ channel: 'chrome' }).catch(() => chromium.launch());
 const seite = await browser.newPage({ viewport: { width: 1200, height: 630 } });
-for (const b of bilder) {
-  // Über eine Datei laden, damit Schriften und Icon per file:// erreichbar sind.
-  const tmp = join(wurzel, 'node_modules/.cache/og-vorlage.html');
-  mkdirSync(join(wurzel, 'node_modules/.cache'), { recursive: true });
-  writeFileSync(tmp, html(b));
+const laden = async (inhalt) => {
+  // Über eine Datei laden, damit Schriften und Bilder per file:// erreichbar sind.
+  const tmp = join(tmpOrdner, 'og-vorlage.html');
+  writeFileSync(tmp, inhalt);
   await seite.goto(pathToFileURL(tmp).href, { waitUntil: 'load' });
   await seite.evaluate(() => document.fonts.ready);
+};
+
+for (const b of bilder) {
+  await laden(html(b));
   const ziel = join(wurzel, 'public/og', `${b.name}.jpg`);
   await seite.screenshot({ path: ziel, type: 'jpeg', quality: 84 });
+  console.log(`${ziel}  ${Math.round(statSync(ziel).size / 1024)} KB`);
+}
+
+// Icons aus dem SVG-Favicon
+for (const [name, groesse] of [
+  ['favicon-32.png', 32],
+  ['apple-touch-icon.png', 180],
+  ['icon-192.png', 192],
+  ['icon-512.png', 512],
+]) {
+  await seite.setViewportSize({ width: groesse, height: groesse });
+  await laden(`<!doctype html><style>html,body{margin:0;background:transparent}img{display:block;width:${groesse}px;height:${groesse}px}</style><img src="${datei('public/favicon.svg')}">`);
+  const ziel = join(wurzel, 'public', name);
+  await seite.screenshot({ path: ziel, omitBackground: true });
   console.log(`${ziel}  ${Math.round(statSync(ziel).size / 1024)} KB`);
 }
 await browser.close();

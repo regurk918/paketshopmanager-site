@@ -7,13 +7,13 @@ import { grundKampagne } from '../lib/store';
 ---
 
 <Basis title="Dieses Fach ist leer – Paketshop Manager" kanonisch="/" nieIndexieren>
-  <section class="huelle seite-kopf" aria-labelledby="titel-404" style="padding-bottom:72px">
-    <div class="regal" style="max-width:9rem;margin-bottom:28px;--brett:6px;grid-template-columns:1fr" aria-hidden="true">
-      <div class="regal-fach" style="border:0;aspect-ratio:1/0.8"></div>
+  <section class="slide slide-flieder" aria-labelledby="titel-404">
+    <div class="huelle seite-kopf">
+      <div class="leeres-fach" aria-hidden="true"></div>
+      <h1 id="titel-404">Dieses Fach ist leer.</h1>
+      <p>Die Seite gibt’s nicht (mehr). Dein Paketshop-Regal findest du hier:</p>
+      <a class="knopf" href={url('/')}>Zur Startseite</a>
     </div>
-    <h1 id="titel-404">Dieses Fach ist leer.</h1>
-    <p>Die Seite gibt’s nicht (mehr). Dein Paketshop-Regal findest du hier:</p>
-    <a class="knopf" href={url('/')} style="align-items:center">Zur Startseite</a>
   </section>
   <Schluss kampagne={grundKampagne('web')} />
 </Basis>

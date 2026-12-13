@@ -50,4 +50,4 @@ export const HERO_START = {
 };
 
 /** Pfade, die kein Reel-Ordner belegen darf. */
-export const RESERVIERTE_PFADE = ['regal', 'qr', '404', 'tr', 'ar', 'en', 'de', '_astro', 'og', 'mood'];
+export const RESERVIERTE_PFADE = ['regal', 'qr', '404', 'tr', 'ar', 'en', 'de', '_astro', 'og'];

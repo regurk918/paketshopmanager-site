@@ -1,7 +1,7 @@
 ---
 // QR-Weiche /qr/: schickt je nach Handy in den richtigen Store. Für Drucksachen und die
 // Desktop-QR-Codes im Schluss-CTA. ?os=ios|android erzwingt den Store, ?c=<kampagne> (Standard: flyer).
-// Ohne JavaScript stehen beide Badges da.
+// Ohne JavaScript stehen beide Store-Knöpfe da.
 import Basis from '../../layouts/Basis.astro';
 import StoreCta from '../../components/StoreCta.astro';
 import { grundKampagne } from '../../lib/store';
@@ -10,10 +10,12 @@ const kampagne = { ...grundKampagne('flyer', 'flyer-qr'), source: 'print', mediu
 ---
 
 <Basis title="Paketshop Manager laden" kanonisch="/qr/" nieIndexieren kampagne={kampagne}>
-  <section class="huelle seite-kopf" aria-labelledby="qr-titel">
-    <h1 id="qr-titel">Paketshop Manager laden</h1>
-    <p data-qr-text>Wähle deinen Store:</p>
-    <StoreCta platz="seite" kampagne={kampagne} />
+  <section class="slide slide-violett" aria-labelledby="qr-titel">
+    <div class="huelle seite-kopf">
+      <h1 id="qr-titel">Paketshop Manager laden</h1>
+      <p data-qr-text>Wähle deinen Store:</p>
+      <StoreCta platz="seite" kampagne={kampagne} />
+    </div>
   </section>
 </Basis>
 

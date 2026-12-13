@@ -1,51 +1,45 @@
-/* Paketshop Manager – „Nummer drauf.“ Die Seite ist ein Regal.
-   Farben, Schriften und Abstände aus dem Konzept, Abschnitt 5. */
+/* Paketshop Manager – „Story“: Die Besucher kommen aus Reels, die Seite fühlt sich an wie eine Story.
+   Jeder Abschnitt ist eine farbige Slide auf Pflaume, oben läuft die Story-Leiste mit.
+   Farben: Violett, Teal (Markenfarbe), Flieder, Pflaume, Weiß. Pink nur als kleiner Sticker-Akzent.
+   Kontraste (WCAG AA) sind bei jeder Farbe vermerkt; npm run pruefen misst sie mit axe-core nach. */
 
 @font-face {
-  font-family: 'Archivo Etikett';
-  src: url('../assets/fonts/archivo-display.woff2') format('woff2');
+  font-family: 'Story';
+  src: url('../assets/fonts/bricolage-800.woff2') format('woff2');
   font-weight: 800;
-  font-style: normal;
-  /* optional: kein Umspringen der Überschrift (CLS 0). Die Datei ist vorgeladen und 11 KB klein. */
+  /* optional: kein Umspringen der Überschrift (CLS 0). Die Datei ist vorgeladen. */
   font-display: optional;
   unicode-range: U+0000-00FF, U+0131, U+2009, U+2013-2014, U+2018-201E, U+2026, U+202F, U+20AC, U+2212;
 }
 @font-face {
-  font-family: 'Archivo Etikett';
-  src: url('../assets/fonts/archivo-display-tr.woff2') format('woff2');
+  font-family: 'Story';
+  src: url('../assets/fonts/bricolage-800-tr.woff2') format('woff2');
   font-weight: 800;
   font-display: swap;
   unicode-range: U+0130, U+011E-011F, U+015E-015F;
 }
-@font-face {
-  font-family: 'Edding';
-  src: url('../assets/fonts/marker-digits.woff2') format('woff2');
-  font-display: swap;
-  unicode-range: U+0023, U+002B, U+0030-0039;
-}
 
 :root {
-  --papier: #ffffff;
-  --tinte: #1a1a2e;
-  --grau: #5b6472;
-  --teal-tinte: #0f766e;
-  --teal-tinte-dunkel: #0b5f58;
-  --teal: #14b8a6;
-  --teal-hauch: #f0fdfa;
-  --teal-treffer: #ccfbf1;
-  --kraft: #e7d3b5;
-  --kraft-kante: #c9ab7f;
+  --pflaume: #1b1036; /* Grund und Text auf hellen Slides */
+  --pflaume-2: #2a1a52; /* dunkle Slide */
+  --violett: #5b2be0; /* Weiß darauf 7,3:1 */
+  --violett-tief: #4520b8;
+  --flieder: #ede7ff;
+  --teal: #14b8a6; /* Pflaume darauf 6,8:1 – Weiß darauf nur 2,5:1, nie Weiß auf Teal */
+  --teal-hell: #2dd4bf; /* Pflaume darauf 9,6:1 */
+  --teal-tief: #0f766e; /* Weiß darauf 5,5:1 */
+  --kaugummi: #ff7eb6; /* nur kleine Sticker-Akzente, Pflaume darauf 7,6:1 */
+  --grau: #4a3f66; /* auf Weiß 9,5:1, auf Flieder 8,0:1 */
   --warnrot: #dc2626;
 
-  --etikett: 'Archivo Etikett', 'Arial Narrow', system-ui, sans-serif;
+  --etikett: 'Story', system-ui, sans-serif;
   --text: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --edding: 'Edding', 'Marker Felt', 'Comic Sans MS', cursive;
 
-  --leiste-h: 64px;
-  --brett: 8px;
+  --leiste-h: 72px;
   --rand: clamp(20px, 5vw, 40px);
   --abschnitt: 72px;
   color-scheme: light;
+  background: var(--pflaume);
 }
 @media (min-width: 960px) {
   :root {
@@ -69,8 +63,8 @@ html {
 }
 body {
   margin: 0;
-  background: var(--papier);
-  color: var(--tinte);
+  background: var(--pflaume);
+  color: var(--pflaume);
   font: 400 1.125rem/1.5 var(--text);
   overflow-x: clip;
 }
@@ -89,41 +83,44 @@ h3 {
   margin: 0;
   font-family: var(--etikett);
   font-weight: 800;
-  line-height: 1.04;
-  letter-spacing: -0.005em;
+  letter-spacing: -0.025em;
   text-wrap: balance;
 }
 h1 {
-  font-size: clamp(2.4rem, 9vw, 4.5rem);
+  font-size: clamp(2.7rem, 11.5vw, 5.4rem);
+  line-height: 0.94;
 }
 h2 {
-  font-size: clamp(2rem, 6.4vw, 3.25rem);
+  font-size: clamp(2.2rem, 8.4vw, 3.8rem);
+  line-height: 0.98;
 }
 h3 {
   font-size: 1.375rem;
-  line-height: 1.15;
+  line-height: 1.1;
 }
 p {
   margin: 0 0 1em;
   /* Kein text-wrap: pretty – kostet auf schwachen Handys rund ein Viertel der Layout-Zeit. */
 }
 a {
-  color: var(--teal-tinte);
+  color: var(--violett);
   text-underline-offset: 0.18em;
   text-decoration-thickness: 1px;
 }
 a:hover {
   text-decoration-thickness: 2px;
 }
+/* Fokusrahmen: Weiß auf dunklen Flächen (Pflaume, Violett), Pflaume auf hellen – siehe „Slides“. */
 :focus-visible {
-  outline: 3px solid var(--teal-tinte);
+  outline: 3px solid #fff;
   outline-offset: 2px;
   border-radius: 4px;
 }
+/* Die „3 Buchstaben“: wie ein Suchtreffer in Mint markiert (Markenanker) */
 mark {
-  background: var(--teal-treffer);
-  color: inherit;
-  border-radius: 3px;
+  background: var(--teal-hell);
+  color: var(--pflaume);
+  border-radius: 0.18em;
   padding: 0 0.06em;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
@@ -146,35 +143,73 @@ mark {
   padding-inline: var(--rand);
 }
 
+/* ── Story-Leiste: ein Segment pro Slide, füllt sich beim Scrollen ─────────── */
+.story-leiste {
+  position: fixed;
+  z-index: 30;
+  top: 6px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  gap: 4px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: rgb(27 16 54 / 0.55);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.story-leiste span {
+  flex: 1;
+  height: 3px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.35);
+  overflow: hidden;
+}
+.story-leiste i {
+  display: block;
+  height: 100%;
+  background: #fff;
+  transform-origin: left;
+  transform: scaleX(0);
+}
+@media (min-width: 960px) {
+  .story-leiste {
+    left: 50%;
+    right: auto;
+    width: min(40rem, 90vw);
+    transform: translateX(-50%);
+  }
+}
+
 /* ── Sprunglink ───────────────────────────────────────────────────────── */
 .sprung {
   position: absolute;
   left: 12px;
   top: -100px;
   z-index: 50;
-  background: var(--teal-tinte);
-  color: #fff;
+  background: #fff;
+  color: var(--violett);
   padding: 12px 16px;
-  border-radius: 8px;
+  border-radius: 999px;
   font-weight: 700;
 }
 .sprung:focus {
-  top: 12px;
+  top: 24px;
 }
 
-/* ── Kopf ─────────────────────────────────────────────────────────────── */
+/* ── Kopf auf Pflaume ─────────────────────────────────────────────────── */
 .kopf {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding-block: 14px;
+  padding-block: 26px 14px;
 }
 .marke {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  color: var(--tinte);
+  color: #fff;
   text-decoration: none;
   font-size: 1.0625rem;
   min-height: 48px;
@@ -196,7 +231,7 @@ mark {
 }
 .kopf-link {
   font-size: 0.9375rem;
-  color: var(--grau);
+  color: #fff;
   min-height: 48px;
   display: inline-flex;
   align-items: center;
@@ -217,13 +252,14 @@ mark {
   align-items: center;
   min-height: 40px;
   padding: 0 12px;
-  border: 1.5px solid var(--teal-tinte);
+  border: 1.5px solid #fff;
   border-radius: 999px;
+  color: #fff;
   text-decoration: none;
   font-size: 0.9375rem;
 }
 
-/* ── Knöpfe ───────────────────────────────────────────────────────────── */
+/* ── Knöpfe: Pillen ───────────────────────────────────────────────────── */
 .knopf {
   display: inline-flex;
   flex-direction: column;
@@ -231,9 +267,9 @@ mark {
   align-items: flex-start;
   gap: 2px;
   min-height: 56px;
-  padding: 10px 22px;
-  border-radius: 12px;
-  background: var(--teal-tinte);
+  padding: 10px 26px;
+  border-radius: 999px;
+  background: var(--violett);
   color: #fff;
   font: 700 1.125rem/1.15 var(--text);
   text-decoration: none;
@@ -241,8 +277,12 @@ mark {
   cursor: pointer;
   transition: background-color 0.15s;
 }
+.knopf span {
+  font: 800 1.1875rem/1.1 var(--etikett);
+  letter-spacing: -0.01em;
+}
 .knopf:hover {
-  background: var(--teal-tinte-dunkel);
+  background: var(--violett-tief);
   text-decoration: none;
 }
 .knopf small {
@@ -252,19 +292,18 @@ mark {
 }
 .knopf-hell {
   background: #fff;
-  color: var(--teal-tinte);
-  box-shadow: inset 0 0 0 2px #fff;
+  color: var(--violett);
 }
 .knopf-hell:hover {
-  background: var(--teal-hauch);
+  background: var(--flieder);
 }
 .knopf-rand {
-  background: transparent;
-  color: var(--teal-tinte);
-  box-shadow: inset 0 0 0 2px var(--teal-tinte);
+  background: #fff;
+  color: var(--violett);
+  box-shadow: inset 0 0 0 2px var(--violett);
 }
 .knopf-rand:hover {
-  background: var(--teal-hauch);
+  background: var(--flieder);
 }
 
 /* Store-CTA: Ohne JavaScript und auf „anderen“ Geräten stehen beide Knöpfe gleichwertig da.
@@ -302,39 +341,126 @@ html[data-os='android'] .cta-alt-ios {
   max-width: 34rem;
 }
 
-/* ── Hero ─────────────────────────────────────────────────────────────── */
-.hero {
-  padding-top: 8px;
-  padding-bottom: var(--abschnitt);
+/* ── Slides: jedes Fach ist eine farbige Story-Karte auf Pflaume ────────── */
+.slide {
+  position: relative;
+  margin: 10px 8px 0;
+  border-radius: 30px;
+  /* Gedrehte Sticker dürfen nicht über den Bildschirmrand ragen. */
+  overflow-x: clip;
+}
+.slide-violett {
+  background:
+    radial-gradient(40rem 30rem at 100% 0%, rgb(255 126 182 / 0.45), transparent 60%),
+    var(--violett);
+  color: #fff;
+}
+.slide-teal {
+  /* Teal-Slide in der Markenfarbe: hellere Stufe als Schein in der Ecke, Text immer Pflaume. */
+  background:
+    radial-gradient(34rem 26rem at 100% 0%, var(--teal-hell), transparent 65%),
+    var(--teal);
+  color: var(--pflaume);
+  --grau: var(--pflaume);
+}
+.slide-flieder {
+  background: var(--flieder);
+}
+.slide-dunkel {
+  background: var(--pflaume-2);
+  color: #fff;
+}
+.slide-weiss {
+  background: #fff;
+}
+.slide-violett a,
+.slide-dunkel a {
+  color: #fff;
+}
+.slide-teal a {
+  color: var(--pflaume);
+}
+.slide-teal :focus-visible,
+.slide-flieder :focus-visible,
+.slide-weiss :focus-visible {
+  outline-color: var(--pflaume);
+}
+@media (min-width: 960px) {
+  .slide {
+    margin: 14px 14px 0;
+    border-radius: 44px;
+  }
+}
+
+.fach {
+  padding-block: var(--abschnitt);
+}
+.fach-kopf {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 32px;
+  max-width: 46rem;
+}
+.fach-nr {
+  display: inline-block;
+  background: var(--pflaume);
+  color: #fff;
+  border-radius: 999px;
+  font: 800 1rem/1 var(--etikett);
+  padding: 8px 14px;
+}
+.slide-dunkel .fach-nr {
+  background: var(--kaugummi);
+  color: var(--pflaume);
+}
+.fach-einleitung {
+  max-width: 36rem;
+  margin: -12px 0 32px;
+}
+.slide-dunkel .fach-einleitung,
+.slide-dunkel .textfassung {
+  color: #e6defc;
+}
+.zweispaltig {
   display: grid;
   gap: 40px;
+}
+@media (min-width: 960px) {
+  .zweispaltig {
+    grid-template-columns: 1fr 1fr;
+    gap: 64px;
+    align-items: start;
+  }
+}
+.feld {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--grau);
+}
+
+/* ── Hero: erste Slide in Violett ─────────────────────────────────────── */
+.hero-raster {
+  display: grid;
+  gap: 36px;
+  padding-top: 40px;
+  padding-bottom: 56px;
 }
 .hero-text {
   max-width: 36rem;
 }
 .anhaenger {
   display: inline-block;
-  background: var(--kraft);
-  color: var(--tinte);
+  background: rgb(255 255 255 / 0.16);
+  color: #fff;
   font-size: 0.9375rem;
   font-weight: 600;
-  padding: 4px 12px 4px 22px;
-  border-radius: 3px 8px 8px 3px;
+  padding: 6px 14px;
+  border-radius: 999px;
   margin: 0 0 16px;
-  position: relative;
-  transform: rotate(-1.5deg);
-}
-.anhaenger::before {
-  content: '';
-  position: absolute;
-  left: 8px;
-  top: 50%;
-  width: 7px;
-  height: 7px;
-  margin-top: -3.5px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: inset 0 0 0 1.5px var(--kraft-kante);
 }
 .hero h1 {
   margin-bottom: 18px;
@@ -343,6 +469,17 @@ html[data-os='android'] .cta-alt-ios {
   font-size: 1.1875rem;
   max-width: 34rem;
   margin-bottom: 24px;
+  color: #f2edff;
+}
+.slide-violett .knopf {
+  background: #fff;
+  color: var(--violett);
+}
+.slide-violett .knopf:hover {
+  background: var(--flieder);
+}
+.slide-violett .preiszeile {
+  color: #e9e2ff;
 }
 .fakten {
   display: flex;
@@ -352,7 +489,7 @@ html[data-os='android'] .cta-alt-ios {
   padding: 0;
   margin: 22px 0 0;
   font-size: 0.9375rem;
-  color: var(--tinte);
+  color: #e9e2ff;
 }
 .fakten li {
   display: flex;
@@ -363,26 +500,112 @@ html[data-os='android'] .cta-alt-ios {
   width: 18px;
   height: 18px;
   flex: none;
-  color: var(--teal-tinte);
+  color: #fff;
+}
+.buehne {
+  position: relative;
+  display: grid;
+  justify-items: center;
+}
+/* Das Handy: echter Such-Bildschirm der App oder – sobald es ihn gibt – der Reel-Clip */
+.handy-rahmen {
+  width: min(56%, 15rem);
+  border-radius: 34px;
+  padding: 7px;
+  background: var(--pflaume);
+  transform: rotate(7deg);
+  margin: 0 0 -48px 34%;
+  animation: rein-handy 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 0.15s both;
+}
+.handy-rahmen img {
+  display: block;
+  width: 100%;
+  border-radius: 27px;
+}
+.handy-clip {
+  background: none;
+  padding: 0;
+  margin-bottom: 18px;
+}
+.handy-clip .clip-rahmen {
+  padding: 7px;
+  background: var(--pflaume);
+  border-radius: 34px;
+}
+.handy-clip video {
+  border-radius: 27px;
+}
+.handy-clip .clip figcaption {
+  color: #f2edff;
+  font-size: 0.875rem;
+}
+/* Der Frage-Sticker: weiß, rund, mit Farbverlauf-Kante wie bei Instagram */
+.demo {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 30rem;
+  background: #fff;
+  color: var(--pflaume);
+  border-radius: 28px;
+  padding: 22px 18px 16px;
+  transform: rotate(-2deg);
+  overflow: hidden;
+  box-shadow: 0 18px 0 -8px rgb(27 16 54 / 0.35);
+  animation: rein-sticker 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.35s both;
+}
+.demo::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 10px;
+  background: linear-gradient(90deg, var(--kaugummi), var(--violett));
+}
+.demo :focus-visible {
+  outline-color: var(--pflaume);
+}
+@keyframes rein-sticker {
+  from {
+    opacity: 0;
+    transform: rotate(-8deg) scale(0.8);
+  }
+}
+@keyframes rein-handy {
+  from {
+    opacity: 0;
+    transform: rotate(18deg) translateY(40px);
+  }
 }
 @media (min-width: 960px) {
-  .hero {
-    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  .hero-raster {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
     align-items: center;
-    gap: 64px;
-    padding-top: 32px;
+    gap: 56px;
+    padding-top: 56px;
+    padding-bottom: 72px;
+  }
+  .buehne {
+    justify-items: end;
+  }
+  .handy-rahmen {
+    width: 15.5rem;
+    margin: 0 4% -150px 0;
+  }
+  .handy-clip {
+    margin-bottom: 18px;
+  }
+  .demo {
+    width: 24rem;
+    justify-self: start;
+    padding: 26px 22px 18px;
   }
 }
 
-/* ── Regal-Demo (Hero) ────────────────────────────────────────────────── */
-.demo {
-  max-width: 30rem;
-  width: 100%;
-  justify-self: center;
-}
+/* ── Mini-Suche „Probier’s aus“ ───────────────────────────────────────── */
 .demo-titel {
-  font-size: 1.75rem;
+  font-size: 1.9rem;
   margin-bottom: 4px;
+  color: var(--violett);
 }
 .demo-label {
   display: block;
@@ -408,18 +631,17 @@ html[data-os='android'] .cta-alt-ios {
   min-height: 60px;
   padding: 12px 16px 12px 50px;
   font: 600 1.375rem/1 var(--text);
-  color: var(--tinte);
-  background: #fff;
-  border: 2px solid var(--tinte);
-  border-radius: 14px;
+  color: var(--pflaume);
+  background: var(--flieder);
+  border: 0;
+  border-radius: 999px;
 }
 .suchfeld input::placeholder {
-  color: #6b7280;
+  color: #6b5f88;
   font-weight: 400;
 }
 .suchfeld input:focus-visible {
-  border-color: var(--teal-tinte);
-  outline: 3px solid var(--teal-tinte);
+  outline: 3px solid var(--violett);
   outline-offset: 2px;
 }
 .demo-zeile {
@@ -444,34 +666,33 @@ html[data-os='android'] .cta-alt-ios {
   min-height: 44px;
   padding: 0 12px;
   font: 600 1rem var(--text);
-  color: var(--teal-tinte);
-  background: var(--teal-hauch);
-  border: 1.5px dashed var(--teal-tinte);
-  border-radius: 10px;
+  color: var(--pflaume);
+  background: var(--kaugummi);
+  border: 0;
+  border-radius: 999px;
   cursor: pointer;
 }
 .demo-chips button:hover {
-  background: var(--teal-treffer);
+  background: #ff9cc7;
 }
 .demo-ergebnis {
-  min-height: 72px;
   margin: 12px 0 16px;
 }
-.treffer-leer {
+.treffer-leer,
+.kein-treffer {
   margin: 0;
-  min-height: 72px;
   display: flex;
   align-items: center;
   gap: 14px;
   padding: 10px 14px;
-  border: 2px dashed #c3c8cf;
-  border-radius: 10px;
+  border: 2px dashed #c9bdf2;
+  border-radius: 22px;
   color: var(--grau);
   font-size: 1rem;
 }
 .treffer-leer span {
-  font: 2.4rem/1 var(--edding);
-  color: #c3c8cf;
+  font: 800 2.4rem/1 var(--etikett);
+  color: var(--kaugummi);
 }
 .treffer {
   display: grid;
@@ -480,19 +701,19 @@ html[data-os='android'] .cta-alt-ios {
   column-gap: 16px;
   align-items: center;
   padding: 10px 14px;
-  border: 2px dashed var(--teal-tinte);
-  border-radius: 10px;
-  background: #fff;
+  border-radius: 22px;
+  background: var(--flieder);
 }
 .treffer + .treffer {
   margin-top: 8px;
 }
 .treffer-nr {
   grid-row: span 2;
-  font: 2.75rem/1 var(--edding);
+  font: 800 3rem/1 var(--etikett);
+  color: var(--violett);
   min-width: 2.2ch;
   text-align: center;
-  animation: stempel 0.15s ease-out;
+  animation: pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .treffer-name {
   font-weight: 700;
@@ -502,16 +723,9 @@ html[data-os='android'] .cta-alt-ios {
   color: var(--grau);
   font-size: 0.9375rem;
 }
-.kein-treffer {
-  margin: 0;
-  padding: 12px 14px;
-  border: 2px dashed #c3c8cf;
-  border-radius: 10px;
-  font-size: 1rem;
-}
-@keyframes stempel {
+@keyframes pop {
   from {
-    transform: scale(1.08);
+    transform: scale(0.6);
   }
 }
 .demo-statisch {
@@ -532,187 +746,7 @@ html[data-os='android'] .cta-alt-ios {
   color: var(--grau);
 }
 
-/* Das Regal: 3 × 3 Fächer, Böden in Teal (wie das App-Icon, nur ohne Paketdienst-Farben) */
-.regal {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  background: var(--teal-hauch);
-  border: var(--brett) solid var(--teal);
-  border-radius: 6px;
-}
-.regal-fach {
-  aspect-ratio: 1 / 0.92;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  border-bottom: var(--brett) solid var(--teal);
-  border-right: 6px solid var(--teal);
-  padding: 10% 8% 0;
-  min-width: 0;
-}
-.regal-fach:nth-child(3n) {
-  border-right: 0;
-}
-.regal-fach:nth-last-child(-n + 3) {
-  border-bottom: 0;
-}
-
-.paket {
-  position: relative;
-  width: var(--b, 82%);
-  height: var(--h, 72%);
-  background: var(--kraft);
-  border-radius: 3px;
-  box-shadow:
-    inset 0 -5px 0 rgb(120 85 40 / 0.16),
-    inset 0 0 0 1px rgb(120 85 40 / 0.28);
-  display: grid;
-  place-items: center;
-  transition:
-    transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.2),
-    opacity 0.2s,
-    box-shadow 0.2s;
-}
-.paket::before {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 50%;
-  width: 15%;
-  transform: translateX(-50%);
-  background: rgb(255 255 255 / 0.3);
-}
-.paket-zettel {
-  position: absolute;
-  right: 9%;
-  top: 12%;
-  width: 26%;
-  height: 18%;
-  background: #fff;
-  border-radius: 1px;
-  box-shadow: inset 0 -2px 0 #e5e7eb;
-}
-.paket-nr {
-  position: relative;
-  font: var(--nr-gr, clamp(1.6rem, 7.5vw, 2.6rem)) / 1 var(--edding);
-  color: var(--tinte);
-  transform: rotate(var(--nr-dreh, -4deg));
-}
-.paket-strich {
-  position: relative;
-  width: 78%;
-  height: auto;
-  overflow: visible;
-}
-.paket-strich path {
-  fill: none;
-  stroke: var(--tinte);
-  stroke-width: 7;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: zeichnen 0.6s 0.5s ease-out forwards;
-}
-@keyframes zeichnen {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-.paket.is-treffer {
-  transform: translateY(-8%);
-  box-shadow:
-    inset 0 -5px 0 rgb(120 85 40 / 0.16),
-    0 0 0 3px var(--teal-tinte);
-}
-.paket.is-gedimmt {
-  opacity: 0.35;
-}
-@media (min-width: 960px) {
-  .paket-nr {
-    --nr-gr: 2.4rem;
-  }
-}
-
-/* ── Abschnitte = Fächer, jedes steht auf einem Regalbrett ───────────────── */
-.fach {
-  position: relative;
-  padding-block: var(--abschnitt);
-}
-.fach::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: var(--brett);
-  background: var(--teal);
-  box-shadow: 0 3px 0 rgb(15 118 110 / 0.18);
-}
-.fach-erstes::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: var(--brett);
-  background: var(--teal);
-  box-shadow: 0 3px 0 rgb(15 118 110 / 0.18);
-}
-.fach-kopf {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-  margin-bottom: 32px;
-  max-width: 46rem;
-}
-.fach-nr {
-  flex: none;
-  display: inline-grid;
-  place-items: center;
-  min-width: 3.4rem;
-  height: 3.1rem;
-  padding: 0 8px;
-  background: var(--kraft);
-  border-radius: 3px;
-  font: 2rem/1 var(--edding);
-  transform: rotate(-3deg);
-  margin-top: 0.1em;
-  box-shadow: inset 0 -4px 0 rgb(120 85 40 / 0.14);
-}
-.fach-einleitung {
-  max-width: 36rem;
-  margin: -12px 0 32px;
-}
-.zweispaltig {
-  display: grid;
-  gap: 40px;
-}
-@media (min-width: 960px) {
-  .fach-kopf {
-    gap: 22px;
-  }
-  .fach-nr {
-    min-width: 4.2rem;
-    height: 3.8rem;
-    font-size: 2.5rem;
-  }
-  .zweispaltig {
-    grid-template-columns: 1fr 1fr;
-    gap: 64px;
-    align-items: start;
-  }
-}
-
-/* Paketschein-Look: gestrichelter Rahmen wie der Scan-Rahmen der App, Feldnamen in Großbuchstaben */
-.feld {
-  display: block;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--grau);
-}
-
-/* ── Fach 02: Kennst du das? Der Paketberg ────────────────────────────── */
+/* ── Slide 01 (Teal): Kennst du das? – Sticker statt Paketberg ─────────── */
 .stapel {
   list-style: none;
   margin: 0;
@@ -723,33 +757,32 @@ html[data-os='android'] .cta-alt-ios {
 .schein {
   position: relative;
   background: #fff;
-  border: 2px dashed #9aa1ab;
-  border-radius: 8px;
-  padding: 14px 18px 16px;
+  border-radius: 24px;
+  padding: 16px 20px 18px;
   transform: rotate(var(--dreh, 0deg)) translateX(var(--schub, 0));
   max-width: 34rem;
-}
-.schein-kopf {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  border-bottom: 1px solid #e3e6ea;
-  padding-bottom: 8px;
-  margin-bottom: 10px;
-}
-.schein-kopf .feld {
-  display: inline;
+  box-shadow: 0 10px 0 -4px rgb(27 16 54 / 0.25);
 }
 .schein h3 {
-  font-size: 1.3125rem;
+  color: var(--teal-tief);
+  font-size: 1.5rem;
+  margin-bottom: 6px;
 }
 .schein p {
   margin: 0;
 }
+/* Der Kernsatz als tief-teal Sticker mit weißer Schrift (5,5:1) */
 .uebergang {
-  font: 800 clamp(1.6rem, 5.4vw, 2.5rem) / 1.12 var(--etikett);
+  display: inline-block;
+  font: 800 clamp(2rem, 8vw, 3.4rem) / 0.98 var(--etikett);
+  letter-spacing: -0.025em;
   max-width: 40rem;
   margin: 48px 0 0;
+  padding: 22px 24px 24px;
+  border-radius: 28px;
+  background: var(--teal-tief);
+  color: #fff;
+  transform: rotate(-1.2deg);
   text-wrap: balance;
 }
 @media (min-width: 720px) {
@@ -764,15 +797,55 @@ html[data-os='android'] .cta-alt-ios {
     grid-column: 2 / span 2;
   }
 }
+@media (hover: hover) and (pointer: fine) {
+  .schein:hover {
+    transform: rotate(0deg) scale(1.02);
+  }
+}
 
-/* ── Fach 03: Lösung ──────────────────────────────────────────────────── */
+/* ── Slide 02 (Flieder): Lösung, das Regal rastet ein ────────────────────── */
+.regal {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: #fff;
+  border: 6px solid var(--violett);
+  border-radius: 22px;
+  overflow: hidden;
+}
+.regal-fach {
+  aspect-ratio: 1 / 0.92;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border-bottom: 6px solid var(--violett);
+  border-right: 6px solid var(--violett);
+  padding: 10% 8% 0;
+  min-width: 0;
+}
+.regal-fach:nth-child(3n) {
+  border-right: 0;
+}
+.regal-fach:nth-last-child(-n + 3) {
+  border-bottom: 0;
+}
+.paket {
+  position: relative;
+  width: var(--b, 82%);
+  height: var(--h, 72%);
+  background: var(--teal-hell);
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+}
+.paket-nr {
+  position: relative;
+  font: 800 2rem/1 var(--etikett);
+  color: var(--pflaume);
+  transform: rotate(var(--nr-dreh, -6deg));
+}
 .einrasten {
   max-width: 19rem;
-  --brett: 6px;
   margin-bottom: 40px;
-}
-.einrasten .paket-nr {
-  --nr-gr: 2rem;
 }
 .schritte {
   list-style: none;
@@ -797,20 +870,21 @@ html[data-os='android'] .cta-alt-ios {
   width: 6.5rem;
 }
 .schritt-nr {
-  display: block;
-  font: 0.9375rem/1 var(--text);
-  font-weight: 700;
-  color: var(--teal-tinte);
-  margin-bottom: 6px;
+  display: inline-block;
+  font: 700 0.9375rem/1 var(--text);
+  background: var(--kaugummi);
+  color: var(--pflaume);
+  padding: 4px 10px;
+  border-radius: 999px;
+  margin-bottom: 8px;
 }
 .bild-rahmen {
-  border: 2px dashed var(--teal-tinte);
-  border-radius: 12px;
+  border-radius: 24px;
   padding: 8px;
   aspect-ratio: 1;
   display: grid;
   place-items: center;
-  background: var(--teal-hauch);
+  background: #fff;
 }
 .etikett-mini {
   width: 100%;
@@ -829,10 +903,10 @@ html[data-os='android'] .cta-alt-ios {
   display: block;
   height: 10px;
   margin-top: 6px;
-  background: repeating-linear-gradient(90deg, var(--tinte) 0 2px, transparent 2px 4px, var(--tinte) 4px 5px, transparent 5px 8px);
+  background: repeating-linear-gradient(90deg, var(--pflaume) 0 2px, transparent 2px 4px, var(--pflaume) 4px 5px, transparent 5px 8px);
 }
 .drei-buchstaben {
-  font: 800 1.9rem/1 var(--etikett);
+  font: 800 2.2rem/1 var(--etikett);
 }
 .drei-buchstaben mark {
   padding: 0 0.08em;
@@ -856,11 +930,11 @@ html[data-os='android'] .cta-alt-ios {
   }
 }
 
-/* ── Fach 04: Ablauf mit echten Bildschirmen ──────────────────────────── */
+/* ── Slide 03 (dunkel): echte Bildschirme ─────────────────────────────── */
 .ablauf {
   list-style: none;
   margin: 0;
-  padding: 4px 0 12px;
+  padding: 4px 4px 12px;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(15rem, 72%);
@@ -887,13 +961,18 @@ html[data-os='android'] .cta-alt-ios {
   font-size: 1.0625rem;
 }
 .handy {
-  border: 1px solid rgb(26 26 46 / 0.16);
-  border-radius: 30px;
+  border-radius: 34px;
   padding: 7px;
-  background: #fff;
+  background: var(--pflaume);
+}
+.ablauf li:nth-child(odd) .handy {
+  transform: rotate(-2deg);
+}
+.ablauf li:nth-child(even) .handy {
+  transform: rotate(2deg);
 }
 .handy-schirm {
-  border-radius: 23px;
+  border-radius: 27px;
   overflow: hidden;
   aspect-ratio: 720 / 1354;
   background: #f3f4f6;
@@ -938,9 +1017,9 @@ html[data-os='android'] .cta-alt-ios {
 }
 .clip-rahmen {
   position: relative;
-  border-radius: 18px;
+  border-radius: 22px;
   overflow: hidden;
-  background: var(--tinte);
+  background: var(--pflaume);
   aspect-ratio: 9 / 16;
 }
 .clip-rahmen video {
@@ -958,13 +1037,16 @@ html[data-os='android'] .cta-alt-ios {
   border-radius: 999px;
   border: 0;
   background: rgb(255 255 255 / 0.94);
-  color: var(--teal-tinte);
+  color: var(--violett);
   font: 700 1rem var(--text);
   padding: 0 20px;
   display: inline-flex;
   align-items: center;
   gap: 8px;
   cursor: pointer;
+}
+.clip-play:focus-visible {
+  outline-color: var(--pflaume);
 }
 .clip.laeuft .clip-play {
   opacity: 0;
@@ -978,27 +1060,31 @@ html[data-os='android'] .cta-alt-ios {
   margin-top: 10px;
 }
 
-/* ── Fach 05: Funktionen als Fächer ───────────────────────────────────── */
+/* ── Slide 04 (Weiß): Funktionen als Sticker-Raster ──────────────────────── */
 .faecher {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-  column-gap: 20px;
+  gap: 12px;
 }
 .faecher li {
   display: grid;
-  grid-template-columns: 32px 1fr;
+  grid-template-columns: 36px 1fr;
   column-gap: 14px;
   align-content: start;
-  padding: 18px 4px 18px;
-  border-bottom: 6px solid var(--teal);
+  background: var(--flieder);
+  border-radius: 24px;
+  padding: 18px 18px 20px;
 }
 .faecher svg {
-  width: 32px;
-  height: 32px;
-  color: var(--teal-tinte);
+  width: 36px;
+  height: 36px;
+  padding: 6px;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--violett);
   grid-row: span 2;
 }
 .faecher h3 {
@@ -1009,10 +1095,9 @@ html[data-os='android'] .cta-alt-ios {
   font-size: 1.0625rem;
 }
 
-/* ── Fach 06: Daten ───────────────────────────────────────────────────── */
+/* ── Slide 05 (Flieder): Daten ────────────────────────────────────────── */
 .ehrlich {
-  border: 2px dashed var(--tinte);
-  border-radius: 10px;
+  border-radius: 28px;
   padding: 20px 22px 18px;
   background: #fff;
 }
@@ -1027,30 +1112,32 @@ html[data-os='android'] .cta-alt-ios {
   margin-top: 8px;
 }
 .ehrlich li::marker {
-  color: var(--teal-tinte);
+  color: var(--violett);
 }
 
-/* ── Fach 07: Preis ───────────────────────────────────────────────────── */
+/* ── Slide 06 (Teal): Preis als großer weißer Sticker ────────────────────── */
 .preiskarte {
   position: relative;
   max-width: 30rem;
-  border: 2px dashed var(--tinte);
-  border-radius: 14px;
+  border-radius: 36px;
   padding: 26px 24px 24px;
   background: #fff;
+  transform: rotate(-1.5deg);
+  box-shadow: 0 16px 0 -6px rgb(27 16 54 / 0.3);
 }
-.preiskarte::before {
-  content: '';
-  position: absolute;
-  top: 18px;
-  right: 22px;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 2px var(--tinte);
+.preiskarte a {
+  color: var(--violett);
+}
+.preiskarte .knopf {
+  color: #fff;
+}
+.preiskarte :focus-visible {
+  outline-color: var(--pflaume);
 }
 .preis-gratis {
-  font: 800 clamp(2.4rem, 9vw, 3.5rem) / 1 var(--etikett);
+  font: 800 clamp(2.6rem, 11vw, 4rem) / 0.95 var(--etikett);
+  letter-spacing: -0.025em;
+  color: var(--violett);
   margin: 0 0 10px;
 }
 .preis-zeile {
@@ -1062,9 +1149,10 @@ html[data-os='android'] .cta-alt-ios {
 }
 .preis-tag {
   display: inline-block;
-  background: var(--teal-treffer);
-  padding: 2px 10px;
-  border-radius: 6px;
+  background: var(--teal-tief);
+  color: #fff;
+  padding: 4px 14px;
+  border-radius: 999px;
   font-weight: 700;
   margin: 14px 0 4px;
 }
@@ -1083,22 +1171,21 @@ html[data-os='android'] .cta-alt-ios {
 .haken svg {
   width: 20px;
   height: 20px;
-  color: var(--teal-tinte);
+  color: var(--teal-tief);
   flex: none;
 }
 .kleingedrucktes {
   font-size: 1rem;
-  color: var(--tinte);
   max-width: 36rem;
 }
 
-/* ── Fach 08: FAQ ─────────────────────────────────────────────────────── */
+/* ── Slide 07 (Weiß): FAQ ─────────────────────────────────────────────── */
 .faq {
   max-width: 46rem;
-  border-top: 1px solid #d5d9de;
+  border-top: 1px solid #e4dcfb;
 }
 .faq details {
-  border-bottom: 1px solid #d5d9de;
+  border-bottom: 1px solid #e4dcfb;
 }
 .faq summary {
   list-style: none;
@@ -1116,10 +1203,16 @@ html[data-os='android'] .cta-alt-ios {
   display: none;
 }
 .faq summary::after {
-  content: '+';
+  /* Plus als gezeichnetes Kreuz (die Schrift-Glyphe ist zu klein) */
+  content: '';
   flex: none;
-  font: 1.75rem/1 var(--edding);
-  color: var(--teal-tinte);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background:
+    linear-gradient(#fff, #fff) center / 14px 2.5px no-repeat,
+    linear-gradient(#fff, #fff) center / 2.5px 14px no-repeat,
+    var(--violett);
   transition: transform 0.2s;
 }
 .faq details[open] summary::after {
@@ -1132,30 +1225,31 @@ html[data-os='android'] .cta-alt-ios {
   margin-bottom: 0;
 }
 
-/* ── Fach 09: Das Regal ───────────────────────────────────────────────── */
+/* ── Slide 08 (Flieder): Das Regal ────────────────────────────────────── */
 .regal-liste {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
-  gap: 28px 22px;
+  gap: 16px;
 }
 .karte {
   height: 100%;
   display: flex;
   flex-direction: column;
   padding: 18px 18px 20px;
-  border-bottom: 6px solid var(--teal);
+  border-radius: 26px;
   background: #fff;
 }
 .karte-art {
   align-self: flex-start;
   font-size: 0.875rem;
   font-weight: 700;
-  padding: 2px 10px;
-  border-radius: 3px;
-  background: var(--kraft);
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: var(--kaugummi);
+  color: var(--pflaume);
   margin-bottom: 12px;
 }
 .karte h3 {
@@ -1165,7 +1259,7 @@ html[data-os='android'] .cta-alt-ios {
   outline: none;
 }
 .karte h3:focus-visible {
-  outline: 3px solid var(--teal-tinte);
+  outline: 3px solid var(--pflaume);
 }
 .karte-text p {
   margin: 0 0 0.6em;
@@ -1174,15 +1268,15 @@ html[data-os='android'] .cta-alt-ios {
   margin: 0;
 }
 .karte-frage {
-  border: 2px dashed #9aa1ab;
-  border-bottom: 6px solid var(--teal);
-  border-radius: 8px 8px 0 0;
+  background: var(--pflaume);
+  color: #fff;
+}
+.karte-frage .karte-art {
+  background: var(--teal-hell);
 }
 .karte-cta {
-  background: var(--teal-tinte);
+  background: var(--violett);
   color: #fff;
-  border-radius: 10px;
-  border-bottom: 0;
   justify-content: space-between;
   gap: 18px;
 }
@@ -1196,7 +1290,8 @@ html[data-os='android'] .cta-alt-ios {
 .karte-cta .knopf {
   align-self: stretch;
 }
-.karte-cta .cta-alt a {
+.karte-cta .cta-alt a,
+.karte-frage a {
   color: #fff;
 }
 .karte-cta .cta-alt {
@@ -1213,12 +1308,13 @@ html[data-os='android'] .cta-alt-ios {
 }
 .schlusskarte {
   width: 100%;
-  border: 2px dashed var(--tinte);
-  border-radius: 12px;
+  border-radius: 28px;
   padding: 24px;
   display: grid;
   gap: 16px;
   max-width: 40rem;
+  background: var(--pflaume);
+  color: #fff;
 }
 .schlusskarte h3 {
   font-size: clamp(1.6rem, 5vw, 2.2rem);
@@ -1226,11 +1322,27 @@ html[data-os='android'] .cta-alt-ios {
 .schlusskarte p {
   margin: 0;
 }
+.schlusskarte .knopf {
+  background: #fff;
+  color: var(--violett);
+}
+.schlusskarte .preiszeile,
+.schlusskarte .cta-alt a {
+  color: #e9e2ff;
+}
+/* Dunkle Karten auf hellen Slides: Fokusrahmen wieder Weiß */
+.karte-cta :focus-visible,
+.karte-frage :focus-visible,
+.schlusskarte :focus-visible {
+  outline-color: #fff;
+}
 
-/* ── Fach 10: Schluss ─────────────────────────────────────────────────── */
+/* ── Letzte Slide (Violett): Schluss ──────────────────────────────────── */
 .schluss {
   padding-block: var(--abschnitt);
-  background: var(--teal-hauch);
+  background:
+    radial-gradient(30rem 24rem at 0% 100%, rgb(255 126 182 / 0.5), transparent 60%),
+    var(--violett);
 }
 .schluss-raster {
   display: grid;
@@ -1238,6 +1350,10 @@ html[data-os='android'] .cta-alt-ios {
 }
 .schluss h2 {
   margin-bottom: 14px;
+}
+.schluss .preiszeile,
+.schluss .qr-hinweis {
+  color: #e9e2ff;
 }
 .badges {
   display: flex;
@@ -1253,6 +1369,9 @@ html[data-os='android'] .cta-alt-ios {
 .badges img {
   height: 56px;
   width: auto;
+}
+html[data-os='android'] .badge-android {
+  order: -1;
 }
 .qr {
   display: none;
@@ -1278,7 +1397,7 @@ html[data-os='android'] .cta-alt-ios {
   width: 100%;
   height: auto;
   background: #fff;
-  border-radius: 8px;
+  border-radius: 18px;
   padding: 6px;
   margin-bottom: 8px;
 }
@@ -1286,7 +1405,6 @@ html[data-os='android'] .cta-alt-ios {
   grid-column: 1 / -1;
   margin: 0;
   text-align: right;
-  color: var(--grau);
   font-size: 0.9375rem;
 }
 .app-zeichen {
@@ -1300,12 +1418,17 @@ html[data-os='android'] .cta-alt-ios {
   width: 56px;
   height: 56px;
   border-radius: 13px;
-  box-shadow: 0 0 0 1px #d5d9de;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.4);
 }
 
-/* ── Steckbrief und Fuß ───────────────────────────────────────────────── */
+/* ── Steckbrief (weiße Slide) und Fuß (Pflaume) ───────────────────────── */
 .steckbrief {
+  width: auto;
   padding-block: 48px;
+  background: #fff;
+}
+.steckbrief :focus-visible {
+  outline-color: var(--pflaume);
 }
 .steckbrief h2 {
   font-size: 1.5rem;
@@ -1334,9 +1457,9 @@ html[data-os='android'] .cta-alt-ios {
   }
 }
 .fuss {
-  background: var(--tinte);
+  background: var(--pflaume);
   color: #e8eaee;
-  padding-block: 40px calc(32px + var(--leiste-h) + env(safe-area-inset-bottom));
+  padding-block: 40px calc(40px + var(--leiste-h) + env(safe-area-inset-bottom));
   font-size: 0.9375rem;
 }
 .fuss a {
@@ -1359,20 +1482,21 @@ html[data-os='android'] .cta-alt-ios {
 .fuss p {
   max-width: 52rem;
   margin: 0 0 10px;
-  color: #c9ced6;
+  color: #cfc8e6;
 }
 
-/* ── Sticky-Download-Leiste: das unterste Regalbrett ────────────────────── */
+/* ── Sticky-Download-Leiste: schwebende Pille ─────────────────────────── */
 .leiste {
   position: fixed;
   z-index: 20;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  min-height: calc(var(--leiste-h) + env(safe-area-inset-bottom));
-  padding: 8px var(--rand) calc(8px + env(safe-area-inset-bottom));
-  background: #fff;
-  border-top: var(--brett) solid var(--teal);
+  left: 8px;
+  right: 8px;
+  bottom: calc(8px + env(safe-area-inset-bottom));
+  padding: 8px 8px 8px 20px;
+  border-radius: 999px;
+  background: var(--pflaume);
+  color: #fff;
+  box-shadow: 0 10px 30px rgb(27 16 54 / 0.45);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1380,7 +1504,7 @@ html[data-os='android'] .cta-alt-ios {
   transition: transform 0.25s ease-out;
 }
 .js .leiste:not(.is-an) {
-  transform: translateY(110%);
+  transform: translateY(140%);
   visibility: hidden;
   transition:
     transform 0.25s ease-in,
@@ -1399,6 +1523,12 @@ html[data-os='android'] .cta-alt-ios {
   padding: 6px 18px;
   font-size: 1.0625rem;
   flex: none;
+  /* Die Haupthandlung in der Markenfarbe: Pflaume auf Mint 9,6:1 */
+  background: var(--teal-hell);
+  color: var(--pflaume);
+}
+.leiste .knopf:hover {
+  background: #5eead4;
 }
 .leiste .knopf small {
   font-size: 0.8125rem;
@@ -1425,18 +1555,13 @@ html:not([data-os='ios']):not([data-os='android']) .leiste-andere {
   .kopf .kopf-laden {
     display: inline-flex;
     min-height: 44px;
-    padding: 8px 16px;
+    padding: 8px 18px;
     font-size: 1rem;
   }
   .leiste {
     left: auto;
     right: 24px;
     bottom: 24px;
-    min-height: 0;
-    padding: 10px 10px 10px 20px;
-    border: 2px solid var(--teal);
-    border-bottom-width: var(--brett);
-    border-radius: 12px;
     gap: 20px;
   }
   .fuss {
@@ -1450,18 +1575,28 @@ html:not([data-os='ios']):not([data-os='android']) .leiste-andere {
   max-width: 32rem;
   margin: auto auto 0;
   border: 0;
-  border-top: var(--brett) solid var(--teal);
-  border-radius: 16px 16px 0 0;
+  border-radius: 30px 30px 0 0;
   padding: 24px var(--rand) calc(20px + env(safe-area-inset-bottom));
   max-height: 92dvh;
   overflow-y: auto;
-  color: var(--tinte);
+  background: #fff;
+  color: var(--pflaume);
+}
+.plan-b::before {
+  content: '';
+  display: block;
+  height: 8px;
+  margin: -24px calc(var(--rand) * -1) 18px;
+  background: linear-gradient(90deg, var(--kaugummi), var(--violett));
+}
+.plan-b :focus-visible {
+  outline-color: var(--pflaume);
 }
 .plan-b[open] {
   animation: hoch 0.25s ease-out;
 }
 .plan-b::backdrop {
-  background: rgb(26 26 46 / 0.55);
+  background: rgb(27 16 54 / 0.6);
 }
 @keyframes hoch {
   from {
@@ -1517,19 +1652,41 @@ html:not([data-os='ios']):not([data-os='android']) .leiste-andere {
   margin-right: 6px;
 }
 
-/* ── Fallen, landen, einrasten (nur mit JS und ohne reduzierte Bewegung) ─── */
+/* ── Seiten ohne Hero (Regal-Seiten, QR-Weiche, 404) ───────────────────── */
+.seite-kopf {
+  padding-block: 40px 56px;
+}
+.seite-kopf p {
+  max-width: 36rem;
+}
+.seite-kopf .knopf {
+  align-items: center;
+}
+.zurueck {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+}
+.leeres-fach {
+  width: 7rem;
+  aspect-ratio: 1 / 0.85;
+  border: 6px solid var(--violett);
+  border-radius: 22px;
+  background: #fff;
+  margin-bottom: 28px;
+  transform: rotate(-4deg);
+}
+
+/* ── Bewegung: Sticker ploppen federnd auf (nur mit JS, ohne reduzierte Bewegung) ── */
 .drop {
   transition:
-    opacity 0.32s ease-out,
-    transform 0.38s cubic-bezier(0.2, 0.9, 0.3, 1.2);
-  transition-delay: calc(var(--i, 0) * 60ms);
+    opacity 0.25s ease-out,
+    transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition-delay: calc(var(--i, 0) * 70ms);
 }
 .reveal .drop:not(.is-in) {
   opacity: 0;
-  transform: translateY(-24px) rotate(var(--dreh-start, 0deg));
-}
-.reveal .schein.drop:not(.is-in) {
-  transform: translateY(-40px) rotate(calc(var(--dreh, 0deg) * 3));
+  transform: scale(0.82) rotate(var(--dreh, 0deg));
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1542,39 +1699,13 @@ html:not([data-os='ios']):not([data-os='android']) .leiste-andere {
     animation: none !important;
     transition: none !important;
   }
-  .paket-strich path {
-    stroke-dashoffset: 0;
+  /* Ohne Bewegung liegen die Sticker gerade. */
+  .schein,
+  .uebergang,
+  .preiskarte,
+  .demo,
+  .handy-rahmen,
+  .ablauf .handy {
+    transform: none !important;
   }
-  /* Der Paketberg ist gleich das sortierte Regal. */
-  .schein {
-    transform: none;
-  }
-}
-
-/* ── Seiten ohne Hero (Regal-Seiten, 404) ───────────────────────────────── */
-.seite-kopf {
-  padding-block: 24px 40px;
-}
-.seite-kopf p {
-  max-width: 36rem;
-}
-.zurueck {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-}
-/* Im Schluss stehen beide Badges; der passende Store kommt nach vorn. */
-html[data-os='android'] .badge-android {
-  order: -1;
-}
-/* Die „3 Buchstaben“ in Überschriften: Markierung sitzt bündig im Wort. */
-h1 mark,
-h2 mark {
-  padding: 0;
-  border-radius: 2px;
-}
-.hero > .clip {
-  width: 100%;
-  max-width: 21rem;
-  justify-self: center;
 }

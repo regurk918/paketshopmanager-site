@@ -1,6 +1,6 @@
 ---
-// Echte Seiten /regal/2/, /regal/3/ … für Suchmaschinen und Besucher ohne JavaScript.
-// Das Nachlade-Script holt sich genau diese Seiten und übernimmt die <li> aus der Liste.
+// Echte Seiten /regal/2/, /regal/3/ … für Suchmaschinen und Besucher ohne JavaScript – im selben
+// Story-Design wie die Startseite. Das Nachlade-Script holt sich genau diese Seiten und übernimmt die <li>.
 import type { GetStaticPaths } from 'astro';
 import Basis from '../../../layouts/Basis.astro';
 import RegalListe from '../../../components/RegalListe.astro';
@@ -27,13 +27,17 @@ const kampagne = grundKampagne('web');
   kanonisch={`/regal/${n}/`}
   kampagne={kampagne}
 >
-  <section class="huelle seite-kopf" aria-labelledby="regal-seite-titel">
-    <p><a class="zurueck" href={url('/#regal')}>Zur Startseite</a></p>
-    <h1 id="regal-seite-titel">Aus dem Regal, Seite {n}</h1>
-    <p>Clips und Tipps für deinen Paketshop.</p>
+  <section class="slide slide-violett" aria-labelledby="regal-seite-titel">
+    <div class="huelle seite-kopf">
+      <p><a class="zurueck" href={url('/#regal')}>Zur Startseite</a></p>
+      <h1 id="regal-seite-titel">Aus dem Regal, Seite {n}</h1>
+      <p>Clips und Tipps für deinen Paketshop.</p>
+    </div>
   </section>
-  <section class="huelle" style="padding-bottom:72px" aria-label={`Beiträge, Seite ${n}`}>
-    <RegalListe plaetze={t.plaetze} naechster={t.naechster} kampagne={kampagne} />
+  <section class="fach slide slide-flieder" aria-label={`Beiträge, Seite ${n}`}>
+    <div class="huelle">
+      <RegalListe plaetze={t.plaetze} naechster={t.naechster} kampagne={kampagne} />
+    </div>
   </section>
   <Schluss kampagne={kampagne} />
 </Basis>

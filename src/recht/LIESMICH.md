@@ -1,0 +1,24 @@
+# Rechtstexte (Impressum, Datenschutz, AGB, Support)
+
+Diese Dateien sind die Rechtstexte der Seite, übernommen am 13.12.2026 unverändert aus dem
+Repository `psm-legal` (Stand: Commit f850348, bis dahin veröffentlicht unter psm.regurk.ie).
+Sie sind ab jetzt die einzige Quelle: Änderungen am Wortlaut nur hier und nur nach Freigabe.
+
+| Datei | Seite |
+| --- | --- |
+| `impressum.html` | `/impressum/` (eine zweisprachige Seite für alle Sprachen) |
+| `de/privacy.html`, `de/terms.html`, `de/support.html` | `/datenschutz/`, `/agb/`, `/support/` |
+| `en/privacy.html`, `en/terms.html`, `en/support.html` | `/en/privacy/`, `/en/terms/`, `/en/support/` |
+
+Beim Bauen nimmt `src/lib/recht.ts` den Inhalt zwischen `<div class="container">` und
+`<div class="footer">` und setzt ihn in das Seitendesign. Dabei ändert sich kein sichtbares Wort,
+nur Technik: Links auf die alten Dateinamen werden zu den neuen Adressen, externe Links bekommen
+`rel="noopener"`, ein Inline-Stil wird zur Klasse `klein`. Kopf, Sprachumschalter und Fußzeile der
+alten Dateien werden nicht übernommen (die Seite hat eigene).
+
+`npm run pruefen` vergleicht den sichtbaren Text jeder gebauten Seite mit diesen Dateien und
+schlägt bei jeder Abweichung fehl.
+
+Was zu tun ist, wenn sich ein Text ändert: die Datei hier bearbeiten (Format wie bisher), bauen,
+`npm run pruefen`. Neue Inline-Stile (`style="…"`) bricht der Build ab – stattdessen eine Klasse
+nehmen und in `src/styles/global.css` unter „Rechtstexte“ gestalten.

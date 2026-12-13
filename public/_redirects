@@ -1,0 +1,19 @@
+# Cloudflare liest diese Datei für statische Assets. Nur relevant, wenn alte Pfade der Rechtstexte
+# (psm.regurk.ie) auf diesem Projekt ankommen – z. B. wenn psm.regurk.ie als weitere Domain hierher zeigt
+# oder jemand nur den Host austauscht. Ziele absolut, damit immer paketshopmanager.app in der Adresse steht.
+# Vollständige Liste mit der Wurzel: redirects/psm-regurk-ie.json
+/index.html  https://paketshopmanager.app/  301
+/impressum.html  https://paketshopmanager.app/impressum/  301
+/impressum  https://paketshopmanager.app/impressum/  301
+/de/privacy.html  https://paketshopmanager.app/datenschutz/  301
+/de/privacy  https://paketshopmanager.app/datenschutz/  301
+/de/terms.html  https://paketshopmanager.app/agb/  301
+/de/terms  https://paketshopmanager.app/agb/  301
+/de/support.html  https://paketshopmanager.app/support/  301
+/de/support  https://paketshopmanager.app/support/  301
+/en/privacy.html  https://paketshopmanager.app/en/privacy/  301
+/en/privacy  https://paketshopmanager.app/en/privacy/  301
+/en/terms.html  https://paketshopmanager.app/en/terms/  301
+/en/terms  https://paketshopmanager.app/en/terms/  301
+/en/support.html  https://paketshopmanager.app/en/support/  301
+/en/support  https://paketshopmanager.app/en/support/  301

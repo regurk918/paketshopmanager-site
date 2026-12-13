@@ -1,0 +1,290 @@
+{
+  "zweck": "Alte Adressen der Rechtstexte (psm.regurk.ie, bisher GitHub Pages) dauerhaft auf die neuen Seiten von paketshopmanager.app. Ausgelieferte App-Versionen und die Store-Einträge verlinken die alten Adressen – diese Weiterleitungen nie entfernen.",
+  "status": 301,
+  "hinweise": [
+    "Jede Zeile gilt für http und https. Query-Strings werden mitgenommen.",
+    "Pfade ohne .html stehen mit drin, weil GitHub Pages /de/privacy auch ohne Endung ausgeliefert hat.",
+    "Alles andere unter psm.regurk.ie (z. B. /README.md, /CNAME, Tippfehler): eine eigene Redirect Rule mit niedrigerer Priorität auf https://paketshopmanager.app/ (siehe 'sonst').",
+    "cloudflare_bulk_redirects ist das Format der Cloudflare-Lists-API (Bulk Redirects): als Body an POST /accounts/{account_id}/rules/lists/{list_id}/items schicken.",
+    "public/_redirects enthält dieselben Pfade mit absoluten Zielen für den Fall, dass psm.regurk.ie als zusätzliche Domain auf dasselbe Cloudflare-Projekt zeigt."
+  ],
+  "eintraege": [
+    {
+      "alt": "https://psm.regurk.ie/",
+      "neu": "https://paketshopmanager.app/"
+    },
+    {
+      "alt": "https://psm.regurk.ie/index.html",
+      "neu": "https://paketshopmanager.app/"
+    },
+    {
+      "alt": "https://psm.regurk.ie/impressum.html",
+      "neu": "https://paketshopmanager.app/impressum/"
+    },
+    {
+      "alt": "https://psm.regurk.ie/impressum",
+      "neu": "https://paketshopmanager.app/impressum/"
+    },
+    {
+      "alt": "https://psm.regurk.ie/de/privacy.html",
+      "neu": "https://paketshopmanager.app/datenschutz/"
+    },
+    {
+      "alt": "https://psm.regurk.ie/de/privacy",
+      "neu": "https://paketshopmanager.app/datenschutz/"
+    },
+    {
+      "alt": "https://psm.regurk.ie/de/terms.html",
+      "neu": "https://paketshopmanager.app/agb/"
+    },
+    {
+      "alt": "https://psm.regurk.ie/de/terms",
+      "neu": "https://paketshopmanager.app/agb/"
+    },
+    {
+      "alt": "https://psm.regurk.ie/de/support.html",
+      "neu": "https://paketshopmanager.app/support/"
+    },
+    {
+      "alt": "https://psm.regurk.ie/de/support",
+      "neu": "https://paketshopmanager.app/support/"
+    },
+    {
+      "alt": "https://psm.regurk.ie/en/privacy.html",
+      "neu": "https://paketshopmanager.app/en/privacy/"
+    },
+    {
+      "alt": "https://psm.regurk.ie/en/privacy",
+      "neu": "https://paketshopmanager.app/en/privacy/"
+    },
+    {
+      "alt": "https://psm.regurk.ie/en/terms.html",
+      "neu": "https://paketshopmanager.app/en/terms/"
+    },
+    {
+      "alt": "https://psm.regurk.ie/en/terms",
+      "neu": "https://paketshopmanager.app/en/terms/"
+    },
+    {
+      "alt": "https://psm.regurk.ie/en/support.html",
+      "neu": "https://paketshopmanager.app/en/support/"
+    },
+    {
+      "alt": "https://psm.regurk.ie/en/support",
+      "neu": "https://paketshopmanager.app/en/support/"
+    },
+    {
+      "alt": "https://psm.regurk.ie/de/",
+      "neu": "https://paketshopmanager.app/"
+    },
+    {
+      "alt": "https://psm.regurk.ie/en/",
+      "neu": "https://paketshopmanager.app/en/"
+    }
+  ],
+  "sonst": {
+    "alt": "https://psm.regurk.ie/*",
+    "neu": "https://paketshopmanager.app/",
+    "status": 301
+  },
+  "cloudflare_bulk_redirects": [
+    {
+      "redirect": {
+        "source_url": "psm.regurk.ie/",
+        "target_url": "https://paketshopmanager.app/",
+        "status_code": 301,
+        "preserve_query_string": true,
+        "include_subdomains": false,
+        "subpath_matching": false,
+        "preserve_path_suffix": false
+      }
+    },
+    {
+      "redirect": {
+        "source_url": "psm.regurk.ie/index.html",
+        "target_url": "https://paketshopmanager.app/",
+        "status_code": 301,
+        "preserve_query_string": true,
+        "include_subdomains": false,
+        "subpath_matching": false,
+        "preserve_path_suffix": false
+      }
+    },
+    {
+      "redirect": {
+        "source_url": "psm.regurk.ie/impressum.html",
+        "target_url": "https://paketshopmanager.app/impressum/",
+        "status_code": 301,
+        "preserve_query_string": true,
+        "include_subdomains": false,
+        "subpath_matching": false,
+        "preserve_path_suffix": false
+      }
+    },
+    {
+      "redirect": {
+        "source_url": "psm.regurk.ie/impressum",
+        "target_url": "https://paketshopmanager.app/impressum/",
+        "status_code": 301,
+        "preserve_query_string": true,
+        "include_subdomains": false,
+        "subpath_matching": false,
+        "preserve_path_suffix": false
+      }
+    },
+    {
+      "redirect": {
+        "source_url": "psm.regurk.ie/de/privacy.html",
+        "target_url": "https://paketshopmanager.app/datenschutz/",
+        "status_code": 301,
+        "preserve_query_string": true,
+        "include_subdomains": false,
+        "subpath_matching": false,
+        "preserve_path_suffix": false
+      }
+    },
+    {
+      "redirect": {
+        "source_url": "psm.regurk.ie/de/privacy",
+        "target_url": "https://paketshopmanager.app/datenschutz/",
+        "status_code": 301,
+        "preserve_query_string": true,
+        "include_subdomains": false,
+        "subpath_matching": false,
+        "preserve_path_suffix": false
+      }
+    },
+    {
+      "redirect": {
+        "source_url": "psm.regurk.ie/de/terms.html",
+        "target_url": "https://paketshopmanager.app/agb/",
+        "status_code": 301,
+        "preserve_query_string": true,
+        "include_subdomains": false,
+        "subpath_matching": false,
+        "preserve_path_suffix": false
+      }
+    },
+    {
+      "redirect": {
+        "source_url": "psm.regurk.ie/de/terms",
+        "target_url": "https://paketshopmanager.app/agb/",
+        "status_code": 301,
+        "preserve_query_string": true,
+        "include_subdomains": false,
+        "subpath_matching": false,
+        "preserve_path_suffix": false
+      }
+    },
+    {
+      "redirect": {
+        "source_url": "psm.regurk.ie/de/support.html",
+        "target_url": "https://paketshopmanager.app/support/",
+        "status_code": 301,
+        "preserve_query_string": true,
+        "include_subdomains": false,
+        "subpath_matching": false,
+        "preserve_path_suffix": false
+      }
+    },
+    {
+      "redirect": {
+        "source_url": "psm.regurk.ie/de/support",
+        "target_url": "https://paketshopmanager.app/support/",
+        "status_code": 301,
+        "preserve_query_string": true,
+        "include_subdomains": false,
+        "subpath_matching": false,
+        "preserve_path_suffix": false
+      }
+    },
+    {
+      "redirect": {
+        "source_url": "psm.regurk.ie/en/privacy.html",
+        "target_url": "https://paketshopmanager.app/en/privacy/",
+        "status_code": 301,
+        "preserve_query_string": true,
+        "include_subdomains": false,
+        "subpath_matching": false,
+        "preserve_path_suffix": false
+      }
+    },
+    {
+      "redirect": {
+        "source_url": "psm.regurk.ie/en/privacy",
+        "target_url": "https://paketshopmanager.app/en/privacy/",
+        "status_code": 301,
+        "preserve_query_string": true,
+        "include_subdomains": false,
+        "subpath_matching": false,
+        "preserve_path_suffix": false
+      }
+    },
+    {
+      "redirect": {
+        "source_url": "psm.regurk.ie/en/terms.html",
+        "target_url": "https://paketshopmanager.app/en/terms/",
+        "status_code": 301,
+        "preserve_query_string": true,
+        "include_subdomains": false,
+        "subpath_matching": false,
+        "preserve_path_suffix": false
+      }
+    },
+    {
+      "redirect": {
+        "source_url": "psm.regurk.ie/en/terms",
+        "target_url": "https://paketshopmanager.app/en/terms/",
+        "status_code": 301,
+        "preserve_query_string": true,
+        "include_subdomains": false,
+        "subpath_matching": false,
+        "preserve_path_suffix": false
+      }
+    },
+    {
+      "redirect": {
+        "source_url": "psm.regurk.ie/en/support.html",
+        "target_url": "https://paketshopmanager.app/en/support/",
+        "status_code": 301,
+        "preserve_query_string": true,
+        "include_subdomains": false,
+        "subpath_matching": false,
+        "preserve_path_suffix": false
+      }
+    },
+    {
+      "redirect": {
+        "source_url": "psm.regurk.ie/en/support",
+        "target_url": "https://paketshopmanager.app/en/support/",
+        "status_code": 301,
+        "preserve_query_string": true,
+        "include_subdomains": false,
+        "subpath_matching": false,
+        "preserve_path_suffix": false
+      }
+    },
+    {
+      "redirect": {
+        "source_url": "psm.regurk.ie/de/",
+        "target_url": "https://paketshopmanager.app/",
+        "status_code": 301,
+        "preserve_query_string": true,
+        "include_subdomains": false,
+        "subpath_matching": false,
+        "preserve_path_suffix": false
+      }
+    },
+    {
+      "redirect": {
+        "source_url": "psm.regurk.ie/en/",
+        "target_url": "https://paketshopmanager.app/en/",
+        "status_code": 301,
+        "preserve_query_string": true,
+        "include_subdomains": false,
+        "subpath_matching": false,
+        "preserve_path_suffix": false
+      }
+    }
+  ]
+}

@@ -5,9 +5,10 @@
 //   SITE_URL=https://regurk918.github.io BASE_PATH=/paketshopmanager-site npx astro preview --port 4321
 //   npm run pruefen            (optional: PRUEF_URL=http://127.0.0.1:4321/paketshopmanager-site  BILDER=1)
 //
-// BILDER=1 legt Screenshots in docs/screenshots/ ab.
+// BILDER=1 legt Screenshots in docs/screenshots/ ab (Sprachen in docs/screenshots/sprachen/).
+// Alle Abschnitte laufen für Deutsch, Englisch, Türkisch und Arabisch (rechts-nach-links).
 import { chromium } from 'playwright';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const BASIS = (process.env.PRUEF_URL || 'http://127.0.0.1:4321/paketshopmanager-site').replace(/\/$/, '');
@@ -16,40 +17,84 @@ const BASIS_PFAD = new URL(BASIS).pathname;
 const BILDER = process.env.BILDER === '1';
 const bildOrdner = resolve(import.meta.dirname, '../docs/screenshots');
 const bild = (name) => join(bildOrdner, name);
+const SPRACHEN = ['de', 'en', 'tr', 'ar'];
+const vor = (l) => (l === 'de' ? '' : '/' + l);
 /** Alle Seitentypen: Startseite, Reel-Landepfade, Regal-Seite, QR-Weiche, 404. */
-const SEITEN = ['/', '/schlange/', '/paketberg/', '/preis/', '/regal/2/', '/qr/', '/gibt-es-nicht/'];
-if (BILDER) mkdirSync(bildOrdner, { recursive: true });
+const SEITEN_DE = ['/', '/schlange/', '/paketberg/', '/preis/', '/regal/2/', '/qr/', '/gibt-es-nicht/'];
+const SEITEN = SPRACHEN.flatMap((l) => SEITEN_DE.map((x) => vor(l) + x));
+/** Rechtstexte: Deutsch, Englisch und das eine zweisprachige Impressum. */
+const RECHT_SEITEN = ['/datenschutz/', '/agb/', '/support/', '/impressum/', '/en/privacy/', '/en/terms/', '/en/support/'];
+// Oberflächentexte und Reel-Texte als Erwartung (Node lädt die TypeScript-Wörterbücher direkt).
+const T = {
+  de: (await import('../src/i18n/de.ts')).de,
+  en: (await import('../src/i18n/en.ts')).en,
+  tr: (await import('../src/i18n/tr.ts')).tr,
+  ar: (await import('../src/i18n/ar.ts')).ar,
+};
+const inhalt = resolve(import.meta.dirname, '../src/content');
+const feld = (text, name) => text.match(new RegExp(`^${name}:\\s*"?(.+?)"?\\s*$`, 'm'))?.[1];
+const REELS = readdirSync(join(inhalt, 'reels/de')).map((ordner) => {
+  const de = readFileSync(join(inhalt, 'reels/de', ordner, 'index.md'), 'utf8');
+  const h1 = { de: feld(de, 'h1') };
+  for (const l of ['en', 'tr', 'ar']) {
+    const datei = join(inhalt, 'reels', l, `${ordner}.md`);
+    if (existsSync(datei)) h1[l] = feld(readFileSync(datei, 'utf8'), 'h1');
+  }
+  return { ordner, ct: feld(de, 'ct'), h1 };
+});
+if (BILDER) mkdirSync(join(bildOrdner, 'sprachen'), { recursive: true });
 const AXE = readFileSync(resolve(import.meta.dirname, '../node_modules/axe-core/axe.min.js'), 'utf8');
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 const IPHONE_INSTAGRAM = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 400.0.0.24.77';
 const ANDROID = 'Mozilla/5.0 (Linux; Android 14; SM-A146B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/160.0.0.0 Mobile Safari/537.36';
+const WINDOWS = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/160.0.0.0 Safari/537.36';
+const GOOGLEBOT =
+  'Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/160.0.0.0 Mobile Safari/537.36 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)';
 
 const ergebnisse = [];
 const storeAnfragen = [];
 const fehlerKonsole = [];
+let PRAEFIX = ''; // z. B. „[ar] “ in Schleifen über Sprachen
 function pruefe(name, ok, info = '') {
+  name = PRAEFIX + name;
   ergebnisse.push({ name, ok: !!ok, info });
   console.log(`${ok ? 'OK  ' : 'FEHL'}  ${name}${info ? '  (' + info + ')' : ''}`);
 }
 
 const browser = await chromium.launch({ channel: 'chrome' }).catch(() => chromium.launch());
 
-async function kontext({ ua = IPHONE, breite = 390, hoehe = 844, bewegung = 'no-preference' } = {}) {
+// sprachen: Sprachwünsche des Browsers (navigator.languages); gespeichert: Wert für localStorage „psm-sprache“
+// (undefined = nicht anfassen). Standard ist ein deutscher Browser, damit nichts weiterleitet.
+async function kontext({ ua = IPHONE, breite = 390, hoehe = 844, bewegung = 'no-preference', sprachen = ['de-DE', 'de'], gespeichert, js = true } = {}) {
   const mobil = breite < 600;
   const ctx = await browser.newContext({
     viewport: { width: breite, height: hoehe },
-    userAgent: ua ?? undefined, // null = Standard-Kennung des Browsers (Desktop)
+    userAgent: ua ?? undefined, // null = Standard-Kennung des Browsers (Desktop, „HeadlessChrome“ – gilt als Crawler)
     isMobile: mobil,
     hasTouch: mobil,
     reducedMotion: bewegung,
-    locale: 'de-DE',
+    locale: sprachen[0],
+    javaScriptEnabled: js,
   });
+  await ctx.addInitScript(
+    ({ sprachen, gespeichert }) => {
+      Object.defineProperty(Navigator.prototype, 'languages', { get: () => sprachen, configurable: true });
+      Object.defineProperty(Navigator.prototype, 'language', { get: () => sprachen[0], configurable: true });
+      if (gespeichert !== undefined) {
+        try {
+          if (gespeichert === null) localStorage.removeItem('psm-sprache');
+          else localStorage.setItem('psm-sprache', gespeichert);
+        } catch {}
+      }
+    },
+    { sprachen, gespeichert },
+  );
   // Alles außer dem lokalen Server blockieren. Store-Navigationen bekommen 204 (Seite bleibt stehen,
   // genau wie ein blockierter Link im Instagram-Browser).
   await ctx.route('**/*', (r) => {
     const u = r.request().url();
-    if (u.startsWith(LOKAL) || u.startsWith('data:')) return r.continue();
+    if (u.startsWith(LOKAL) || u.startsWith('data:') || u.startsWith('file:')) return r.continue();
     if (/apps\.apple\.com|play\.google\.com/.test(u)) {
       storeAnfragen.push(u);
       return r.fulfill({ status: 204, body: '' });
@@ -68,19 +113,33 @@ async function seite(ctx, pfad) {
   p.on('pageerror', (e) => fehlerKonsole.push(`${pfad}: ${e.message}`));
   p.on('console', (m) => {
     // Die absichtlich aufgerufene unbekannte Seite meldet ihren eigenen 404 – das ist gewollt.
-    const erwartet404 = pfad === '/gibt-es-nicht/' && /status of 404/.test(m.text());
-    if (m.type() === 'error' && !erwartet404 && !/ERR_FAILED|ERR_BLOCKED|net::/.test(m.text())) fehlerKonsole.push(`${pfad}: ${m.text()}`);
+    const erwartet404 = pfad.includes('/gibt-es-nicht/') && /status of 404/.test(m.text());
+    if (m.type() === 'error' && !erwartet404 && !/ERR_FAILED|ERR_BLOCKED|ERR_ABORTED|net::/.test(m.text())) fehlerKonsole.push(`${pfad}: ${m.text()}`);
   });
-  await p.goto(BASIS + pfad, { waitUntil: 'networkidle' });
+  await gehe(p, pfad);
   return p;
 }
+
+/** goto, das eine Weiterleitung im Kopf-Script (Sprachwahl, 404 der Sprache) abwartet. */
+async function gehe(p, pfad, warten = 'networkidle') {
+  try {
+    await p.goto(BASIS + pfad, { waitUntil: warten });
+  } catch (e) {
+    if (!/interrupted by another navigation|ERR_ABORTED/.test(String(e))) throw e;
+  }
+  // Eine Weiterleitung des Kopf-Scripts kann nach dem ersten load kommen.
+  await p.waitForTimeout(150);
+  await p.waitForLoadState(warten);
+}
+const pfadVon = (p) => new URL(p.url()).pathname.replace(BASIS_PFAD, '') || '/';
 
 async function durchscrollen(p, schritt = 450, pause = 110) {
   let y = 0;
   for (;;) {
     const h = await p.evaluate(() => document.documentElement.scrollHeight);
     if (y > h) break;
-    await p.evaluate((y) => scrollTo(0, y), y);
+    // instant: Mit scroll-behavior: smooth wartet jeder Schritt sonst auf die Animation (16× langsamer).
+    await p.evaluate((y) => scrollTo({ top: y, behavior: 'instant' }), y);
     await p.waitForTimeout(pause);
     y += schritt;
   }
@@ -92,7 +151,9 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
   const ctx = await kontext({ ua: null, breite: 1280, hoehe: 900 });
   const p = await ctx.newPage();
   // Reel-Pfade und QR-Weiche sind nicht von der Startseite verlinkt, deshalb mit aufnehmen.
-  const offen = ['/', '/schlange/', '/paketberg/', '/preis/', '/qr/'].map((x) => BASIS + x);
+  const offen = SPRACHEN.flatMap((l) => ['/', '/schlange/', '/paketberg/', '/preis/', '/qr/'].map((x) => BASIS + vor(l) + x));
+  const jeSprache = Object.fromEntries(SPRACHEN.map((l) => [l, 0]));
+  const sprachFehler = [];
   const gesehen = new Set();
   const ressourcen = new Set();
   const extern = new Set();
@@ -120,16 +181,44 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
         robots: document.querySelector('meta[name=robots]')?.content || '',
         h1: document.querySelectorAll('h1').length,
         lang: document.documentElement.lang,
+        dir: document.documentElement.dir,
+        kanonisch: document.querySelector('link[rel=canonical]')?.href || '',
+        hreflang: [...document.querySelectorAll('link[rel=alternate][hreflang]')].map((l) => l.hreflang).sort().join(','),
+        ogLocale: document.querySelector('meta[property="og:locale"]')?.content || '',
+        fussRecht: [...document.querySelectorAll('.fuss-links a')].slice(0, 4).map((a) => a.href),
       };
     });
-    pruefe(`  noindex auf ${u.replace(BASIS, '') || '/'}`, daten.robots === 'noindex, nofollow');
-    pruefe(`  genau eine h1 auf ${u.replace(BASIS, '') || '/'}`, daten.h1 === 1, String(daten.h1));
+    const pfad = u.replace(BASIS, '') || '/';
+    const sprache = pfad.match(/^\/(en|tr|ar)\//)?.[1] || 'de';
+    const istRecht = RECHT_SEITEN.includes(pfad);
+    if (!istRecht) jeSprache[sprache]++;
+    pruefe(`  noindex auf ${pfad}`, daten.robots === 'noindex, nofollow');
+    pruefe(`  genau eine h1 auf ${pfad}`, daten.h1 === 1, String(daten.h1));
+    // Sprache, Richtung, canonical und hreflang je Seite
+    const kanSprache = new URL(daten.kanonisch).pathname.replace(BASIS_PFAD, '').match(/^\/(en|tr|ar)\//)?.[1] || 'de';
+    if (daten.lang !== sprache) sprachFehler.push(`${pfad}: lang=${daten.lang}`);
+    if (daten.dir !== (sprache === 'ar' ? 'rtl' : 'ltr')) sprachFehler.push(`${pfad}: dir=${daten.dir}`);
+    if (kanSprache !== sprache) sprachFehler.push(`${pfad}: canonical ${daten.kanonisch}`);
+    // Rechtstexte gibt es nur auf Deutsch und Englisch, das Impressum nur einmal (zweisprachig, ohne hreflang).
+    const hreflangSoll = pfad === '/impressum/' ? '' : istRecht ? 'de,en,x-default' : 'ar,de,en,tr,x-default';
+    if (daten.hreflang !== hreflangSoll) sprachFehler.push(`${pfad}: hreflang ${daten.hreflang}`);
+    // Rechtslinks im Footer: deutsche Seiten → deutsche Fassungen, alle anderen → englische
+    const soll = sprache === 'de' ? ['/impressum/', '/datenschutz/', '/agb/', '/support/'] : ['/impressum/', '/en/privacy/', '/en/terms/', '/en/support/'];
+    const ist = daten.fussRecht.map((h) => new URL(h).pathname.replace(BASIS_PFAD, ''));
+    if (ist.join() !== soll.join()) sprachFehler.push(`${pfad}: Footer-Rechtslinks ${ist.join(' ')}`);
+    if (!daten.ogLocale.startsWith(sprache)) sprachFehler.push(`${pfad}: og:locale ${daten.ogLocale}`);
     for (const l of daten.links) {
       const ohneAnker = l.split('#')[0];
       if (ohneAnker.startsWith(LOKAL + BASIS_PFAD) && !ohneAnker.includes('/_astro/')) {
         if (!gesehen.has(ohneAnker)) offen.push(ohneAnker);
-      } else if (!ohneAnker.startsWith(LOKAL)) extern.add(ohneAnker);
-      else pruefe(`  Link ohne Basis-Pfad: ${l}`, false);
+      } else if (!ohneAnker.startsWith(LOKAL)) {
+        extern.add(ohneAnker);
+        // Deutsch: deutscher Store und deutsche Rechtstexte; sonst neutraler Store und englische Rechtstexte.
+        const de = sprache === 'de';
+        if (/apps\.apple\.com/.test(ohneAnker) && /apps\.apple\.com\/de\//.test(ohneAnker) !== de) sprachFehler.push(`${pfad}: ${ohneAnker}`);
+        if (/play\.google\.com/.test(ohneAnker) && !ohneAnker.includes(`&hl=${sprache}&`)) sprachFehler.push(`${pfad}: ${ohneAnker}`);
+
+      } else pruefe(`  Link ohne Basis-Pfad: ${l}`, false);
     }
     // Absolute URLs der Vorschau-Domain (og:image, canonical) auf den lokalen Server abbilden.
     for (const x of daten.res) ressourcen.add(x.replace(/^https:\/\/regurk918\.github\.io/, LOKAL));
@@ -147,26 +236,37 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
     }
   }
   pruefe(`Alle ${ressourcen.size} Bilder/Scripts/Schriften/Icons erreichbar`, kaputt === 0);
+  pruefe(`lang, dir, canonical, hreflang (4 + x-default), og:locale, Store- und Rechtslinks passen zur Sprache (${gesehen.size} Seiten)`, sprachFehler.length === 0, sprachFehler.slice(0, 4).join(' ; '));
+  pruefe(`Jede Sprache gleich viele Seiten (${Object.entries(jeSprache).map(([l, n]) => l + ' ' + n).join(', ')})`, new Set(Object.values(jeSprache)).size === 1);
+  const rechtGefunden = RECHT_SEITEN.filter((x) => gesehen.has(BASIS + x));
+  pruefe(`Alle ${RECHT_SEITEN.length} Rechtsseiten über Links erreichbar`, rechtGefunden.length === RECHT_SEITEN.length, RECHT_SEITEN.filter((x) => !rechtGefunden.includes(x)).join(' '));
   const erlaubtExtern = [
-    /^https:\/\/apps\.apple\.com\/de\/app\/paketshop-manager\/id6777671866\?/,
-    /^https:\/\/play\.google\.com\/store\/apps\/details\?id=com\.paketshop\.manager&referrer=/,
-    /^https:\/\/psm\.regurk\.ie\/(impressum\.html|de\/privacy\.html|de\/terms\.html|de\/support\.html)$/,
+    /^https:\/\/apps\.apple\.com\/(de\/)?app\/paketshop-manager\/id6777671866\?/,
+    /^https:\/\/play\.google\.com\/store\/apps\/details\?id=com\.paketshop\.manager&hl=(de|en|tr|ar)&referrer=/,
+    // Nur aus den Rechtstexten (Datenschutzerklärung 5.1 und 13):
+    /^https:\/\/(www\.apple\.com\/legal\/privacy\/|policies\.google\.com\/privacy|www\.dataprotection\.ie\/?)$/,
     /^mailto:psm@regurk\.ie$/,
   ];
   const unbekannt = [...extern].filter((x) => !erlaubtExtern.some((m) => m.test(x)));
-  pruefe(`Externe Links nur Stores, Rechtstexte, E-Mail (${extern.size} geprüft, nicht abgerufen)`, unbekannt.length === 0, unbekannt.join(' '));
+  pruefe(`Externe Links nur Stores, Datenschutz-Verweise, E-Mail – nichts mehr auf psm.regurk.ie (${extern.size} geprüft, nicht abgerufen)`, unbekannt.length === 0, unbekannt.join(' '));
   const robots = await (await fetch(BASIS + '/robots.txt')).text();
   pruefe('robots.txt sperrt alles (Vorschau)', /Disallow: \/\s*$/m.test(robots));
   const nf = await fetch(BASIS + '/gibt-es-nicht/');
   pruefe('Unbekannter Pfad liefert 404', nf.status === 404, String(nf.status));
+  const nfEn = await fetch(BASIS + '/en/gibt-es-nicht/');
+  pruefe('Unbekannter Pfad unter /en/ liefert 404', nfEn.status === 404, String(nfEn.status));
+  const karte = await (await fetch(BASIS + '/sitemap.xml')).text();
+  const urls = (karte.match(/<url>/g) || []).length;
+  const alt = (karte.match(/<xhtml:link /g) || []).length;
+  pruefe(`Sitemap: alle Sprachen, je 5 hreflang-Alternativen (${urls} Adressen)`, urls > 0 && urls % 4 === 0 && alt === urls * 5 && karte.includes(BASIS_PFAD + '/ar/'));
   console.log(`      ${gesehen.size} Seiten gecrawlt`);
   await ctx.close();
 }
 
-// ── 2. Mini-Suche ──────────────────────────────────────────────────────────────────────────────
-{
+// ── 2. Mini-Suche (alle Sprachen: gleiche lateinische Namen, übersetzte Orte und Texte) ──────────────
+for (const l of SPRACHEN) {
   const ctx = await kontext();
-  const p = await seite(ctx, '/');
+  const p = await seite(ctx, vor(l) + '/');
   const feld = p.locator('.hero [data-demo] input');
   const faelle = [
     ['Mül', '12'],
@@ -176,30 +276,38 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
     ['Seb', '16'],
     ['Bec', '17'],
     ['mül', '12'],
+    ['YIL', '15'],
+    ['yil', '15'],
   ];
+  const falsch = [];
   for (const [eingabe, nr] of faelle) {
     await feld.fill(eingabe);
     const nummern = await p.locator('.hero [data-demo-ergebnis] .treffer-nr').allTextContents();
-    pruefe(`Mini-Suche „${eingabe}“ → ${nr}`, nummern.join() === nr, nummern.join());
+    if (nummern.join() !== nr) falsch.push(`${eingabe}→${nummern.join()}`);
   }
+  pruefe(`[${l}] Mini-Suche: 9 Eingaben (auch YIL/yil) treffen die richtige Nummer`, falsch.length === 0, falsch.join(' '));
+  const ort = await p.locator('.hero [data-demo-ergebnis] .treffer-fach').first().textContent();
+  pruefe(`[${l}] Lagerort in der Seitensprache („${ort}“)`, ort === T[l].demo.orte[3]);
   await feld.fill('Mü');
-  pruefe('Mini-Suche unter 3 Buchstaben zeigt keinen Treffer', (await p.locator('.hero [data-demo-ergebnis] .treffer').count()) === 0 && (await p.locator('.hero [data-leer]').isVisible()));
+  pruefe(`[${l}] Mini-Suche unter 3 Buchstaben zeigt keinen Treffer`, (await p.locator('.hero [data-demo-ergebnis] .treffer').count()) === 0 && (await p.locator('.hero [data-leer]').isVisible()));
   await feld.fill('xyz');
   const kein = await p.locator('.hero .kein-treffer').textContent();
-  pruefe('Mini-Suche ohne Treffer erklärt es', kein?.includes('Kein Paket für „xyz“'), kein);
+  pruefe(`[${l}] Mini-Suche ohne Treffer erklärt es`, kein === T[l].demo.keinTreffer.replace('{q}', 'xyz'), kein);
   await feld.fill('');
   await p.locator('.hero [data-wert="Yıl"]').click();
-  pruefe('Beispiel-Knopf „Yıl“ → 15', (await p.locator('.hero [data-demo-ergebnis] .treffer-nr').textContent()) === '15');
-  if (BILDER) await p.locator('.hero .demo').screenshot({ path: bild('mobil-mini-suche.png') });
+  pruefe(`[${l}] Beispiel-Knopf „Yıl“ → 15`, (await p.locator('.hero [data-demo-ergebnis] .treffer-nr').textContent()) === '15');
+  if (BILDER && l === 'de') await p.locator('.hero .demo').screenshot({ path: bild('mobil-mini-suche.png') });
+  if (BILDER && l === 'ar') await p.locator('.hero .demo').screenshot({ path: bild('sprachen/mobil-ar-mini-suche.png') });
   const ereignisse = await p.evaluate(() => window.__ereignisse.map((e) => e.ereignis));
-  pruefe('demo_used genau einmal gemeldet', ereignisse.filter((e) => e === 'demo_used').length === 1);
+  pruefe(`[${l}] demo_used genau einmal gemeldet`, ereignisse.filter((e) => e === 'demo_used').length === 1);
   await ctx.close();
 }
 
-// ── 3. Sticky-Leiste ───────────────────────────────────────────────────────────────────────────
-{
+// ── 3. Sticky-Leiste (Deutsch und Arabisch/rechts-nach-links) ────────────────────────────────────
+for (const l of ['de', 'ar']) {
+  PRAEFIX = `[${l}] `;
   const ctx = await kontext();
-  const p = await seite(ctx, '/');
+  const p = await seite(ctx, vor(l) + '/');
   const an = () => p.evaluate(() => document.getElementById('download-leiste').classList.contains('is-an'));
   pruefe('Leiste aus, solange der Hero-Knopf sichtbar ist', !(await an()));
   await p.locator('#problem-titel').scrollIntoViewIfNeeded();
@@ -214,7 +322,7 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
   await p.evaluate(() => scrollBy(0, 300));
   await p.waitForTimeout(400);
   pruefe('Leiste wieder an zwischen Preis und Schluss', await an());
-  if (BILDER) await p.screenshot({ path: bild('mobil-sticky-leiste.png') });
+  if (BILDER) await p.screenshot({ path: bild(l === 'de' ? 'mobil-sticky-leiste.png' : 'sprachen/mobil-ar-sticky-leiste.png') });
   await p.locator('#download').scrollIntoViewIfNeeded();
   await p.waitForTimeout(400);
   pruefe('Leiste aus beim Schluss-CTA', !(await an()));
@@ -222,7 +330,7 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
   await p.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
   await p.waitForTimeout(300);
   const frei = await p.evaluate(() => {
-    const imp = [...document.querySelectorAll('.fuss a')].find((a) => a.textContent === 'Impressum').getBoundingClientRect();
+    const imp = document.querySelector('.fuss-links a').getBoundingClientRect();
     const l = document.getElementById('download-leiste');
     const lr = l.getBoundingClientRect();
     return !l.classList.contains('is-an') || imp.bottom <= lr.top;
@@ -231,11 +339,13 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
   await ctx.close();
 }
 
-// ── 4. Plan B im Instagram-Browser ──────────────────────────────────────────────────────────────
-{
+PRAEFIX = '';
+// ── 4. Plan B im Instagram-Browser (Deutsch und Arabisch mit gespiegelter Skizze) ───────────────────
+for (const l of ['de', 'ar']) {
+  PRAEFIX = `[${l}] `;
   const ctx = await kontext({ ua: IPHONE_INSTAGRAM });
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: LOKAL });
-  const planBPfad = '/schlange/';
+  const planBPfad = vor(l) + '/schlange/';
   const p = await seite(ctx, planBPfad + '?utm_source=instagram&utm_medium=story');
   pruefe('In-App-Browser erkannt (data-inapp)', (await p.evaluate(() => document.documentElement.dataset.inapp)) === '1');
   pruefe('Plan-B-Blatt anfangs zu', !(await p.locator('#plan-b').isVisible()));
@@ -243,10 +353,12 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
   await p.waitForTimeout(1900);
   pruefe('Plan-B-Blatt erscheint nach 1,5 s, wenn der Store nicht aufgeht', await p.locator('#plan-b').isVisible());
   pruefe('Leiste tritt zurück, solange das Blatt offen ist', !(await p.evaluate(() => document.getElementById('download-leiste').classList.contains('is-an'))));
-  if (BILDER) await p.screenshot({ path: bild('mobil-plan-b.png') });
+  if (BILDER) await p.screenshot({ path: bild(l === 'de' ? 'mobil-plan-b.png' : 'sprachen/mobil-ar-plan-b.png') });
+  const gespiegelt = await p.evaluate(() => !!document.querySelector('.plan-b-skizze g')?.getAttribute('transform'));
+  pruefe('Skizze nur rechts-nach-links gespiegelt', gespiegelt === (l === 'ar'));
   await p.locator('[data-kopieren]').click();
   await p.waitForTimeout(200);
-  pruefe('„Link kopieren“ meldet „Kopiert ✓“', (await p.locator('[data-kopieren]').textContent()) === 'Kopiert ✓');
+  pruefe(`„Link kopieren“ meldet „${T[l].planB.kopiert}“`, (await p.locator('[data-kopieren]').textContent()) === T[l].planB.kopiert);
   const kopiert = await p.evaluate(() => navigator.clipboard.readText());
   pruefe('Kopierter Link führt auf diese Seite, mit Kampagne', kopiert.includes(BASIS_PFAD + planBPfad) && kopiert.includes('utm_source=instagram'), kopiert);
   const fokusImBlatt = await p.evaluate(() => document.getElementById('plan-b').contains(document.activeElement));
@@ -257,7 +369,9 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
   const ev = await p.evaluate(() => window.__ereignisse.map((e) => e.ereignis));
   pruefe('Ereignisse store_click, fallback_shown, fallback_copy', ['store_click', 'fallback_shown', 'fallback_copy'].every((e) => ev.includes(e)), ev.join(','));
   await ctx.close();
-
+}
+PRAEFIX = '';
+{
   const normal = await kontext({ ua: IPHONE });
   const q = await seite(normal, '/');
   await q.locator('.hero a.knopf[data-store="ios"]').click();
@@ -266,10 +380,11 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
   await normal.close();
 }
 
-// ── 5. Das Regal: 2× automatisch, dann Knopf, dann Schlusskarte ──────────────────────────────────
-{
+// ── 5. Das Regal: 2× automatisch, dann Knopf, dann Schlusskarte (alle Sprachen) ─────────────────────
+for (const l of SPRACHEN) {
+  PRAEFIX = `[${l}] `;
   const ctx = await kontext();
-  const p = await seite(ctx, '/');
+  const p = await seite(ctx, vor(l) + '/');
   const anzahl = () => p.locator('[data-regal-liste] > li').count();
   pruefe('Regal startet mit 6 Plätzen im HTML', (await anzahl()) === 6);
   await p.locator('[data-regal-mehr]').scrollIntoViewIfNeeded();
@@ -289,7 +404,17 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
   const n = await anzahl();
   pruefe('Knopf lädt den Rest', n > 18, String(n));
   pruefe('Danach Schlusskarte sichtbar, Knopf weg', (await p.locator('[data-regal-ende]').isVisible()) && (await p.locator('[data-regal-mehr]').count()) === 0);
-  pruefe('Live-Meldung für Screenreader', /weitere Beiträge geladen/.test(await p.locator('[data-regal-live]').textContent()));
+  const meldung = await p.locator('[data-regal-live]').textContent();
+  pruefe('Live-Meldung für Screenreader in der Seitensprache', meldung === T[l].regal.geladen.replace('{n}', meldung.match(/\d+/)?.[0]), meldung);
+  const fremd = await p.evaluate(
+    ([basis, l]) =>
+      [...document.querySelectorAll('[data-regal-liste] a[href]:not([data-store])')]
+        .map((a) => new URL(a.href).pathname.replace(basis, ''))
+        .filter((x) => (x.match(/^\/(en|tr|ar)\//)?.[1] || 'de') !== l),
+    [BASIS_PFAD, l],
+  );
+  const texteFremd = l === 'de' ? 0 : await p.evaluate(() => [...document.querySelectorAll('[data-regal-liste] .karte-art')].filter((e) => /^(Tipp|Kurz gefragt|Neu in der App)$/.test(e.textContent.trim())).length);
+  pruefe('Alle nachgeladenen Beiträge in derselben Sprache (Links und Beschriftung)', fremd.length === 0 && texteFremd === 0, fremd.join(' '));
   const ids = await p.evaluate(() => [...document.querySelectorAll('[id]')].map((e) => e.id));
   pruefe('Keine doppelten IDs nach dem Nachladen', new Set(ids).size === ids.length);
   const ctaHref = await p.locator('[data-regal-liste] .karte-cta a[data-store="ios"]').last().getAttribute('href');
@@ -297,14 +422,16 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
   // Footer erreichbar
   await p.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
   await p.waitForTimeout(300);
-  pruefe('Footer mit Impressum am Ende erreichbar', await p.locator('.fuss a', { hasText: 'Impressum' }).isVisible());
+  pruefe('Footer mit Impressum am Ende erreichbar', await p.locator('.fuss-links a', { hasText: T[l].kopf.impressum }).isVisible());
   await ctx.close();
 }
 
-// ── 6. Reduzierte Bewegung ──────────────────────────────────────────────────────────────────────
-{
+PRAEFIX = '';
+// ── 6. Reduzierte Bewegung (Deutsch und Arabisch) ─────────────────────────────────────────────────
+for (const l of ['de', 'ar']) {
+  PRAEFIX = `[${l}] `;
   const ctx = await kontext({ bewegung: 'reduce' });
-  const p = await seite(ctx, '/');
+  const p = await seite(ctx, vor(l) + '/');
   pruefe('Keine Reveal-Klasse bei reduzierter Bewegung', !(await p.evaluate(() => document.documentElement.classList.contains('reveal'))));
   await durchscrollen(p, 700, 40);
   const unsichtbar = await p.evaluate(() => [...document.querySelectorAll('.drop')].filter((e) => getComputedStyle(e).opacity !== '1').length);
@@ -321,30 +448,35 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
   await ctx.close();
 }
 
-// ── 7. Reel-Landepfade und Kampagnen (nur für die Startseite) ─────────────────────────────────────
+PRAEFIX = '';
+// ── 7. Reel-Landepfade und Kampagnen (alle Sprachen: gleiche Botschaft, gleiche Kampagne) ───────────
 {
-  const reels = [
-    ['/schlange/', 'Die Schlange wird kürzer.', 'schlange'],
-    ['/paketberg/', 'Aus dem Paketberg wird ein Regal mit Nummern.', 'paketberg'],
-    ['/preis/', '1,99 € im Monat. Keine 7 Cent am Tag.', 'preis'],
-  ];
   const ctx = await kontext();
-  for (const [pfad, h1, ct] of reels) {
-    const p = await seite(ctx, pfad);
-    const text = (await p.locator('h1').textContent()).trim();
-    pruefe(`${pfad} zeigt eigenen Hero`, text === h1, text);
-    pruefe(`${pfad} Title nach Muster`, (await p.title()) === `${h1} – Paketshop Manager`);
-    const href = await p.locator('.hero a[data-store="ios"]').first().getAttribute('href');
-    pruefe(`${pfad} App-Store-Link mit ct=${ct}`, href.includes(`ct=${ct}&`), href);
-    const kan = await p.locator('link[rel=canonical]').getAttribute('href');
-    pruefe(`${pfad} canonical zeigt auf /`, kan.endsWith(BASIS_PFAD + '/'), kan);
-    const og = await p.locator('meta[property="og:image"]').getAttribute('content');
-    pruefe(`${pfad} eigenes OG-Bild`, og.endsWith(`/og/${ct}.jpg`), og);
-    if (BILDER) {
-      await p.waitForTimeout(1200);
-      await p.screenshot({ path: bild(`mobil-reel-${ct}.png`) });
+  for (const l of SPRACHEN) {
+    for (const { ordner, ct, h1 } of REELS) {
+      if (!h1[l]) continue;
+      const pfad = `${vor(l)}/${ordner}/`;
+      const p = await seite(ctx, pfad);
+      const text = (await p.locator('h1').textContent()).trim();
+      const href = await p.locator('.hero a[data-store="ios"]').first().getAttribute('href');
+      const kan = await p.locator('link[rel=canonical]').getAttribute('href');
+      const og = await p.locator('meta[property="og:image"]').getAttribute('content');
+      const titel = await p.title();
+      pruefe(
+        `${pfad}: Hero „${text}“, Title, ct=${ct}, canonical auf ${vor(l) || ''}/, eigenes OG-Bild`,
+        text === h1[l] && titel === T[l].meta.titelMuster.replace('{h1}', h1[l]) && href.includes(`ct=${ct}&`) && kan.endsWith(BASIS_PFAD + vor(l) + '/') && og.endsWith(`/og/${l === 'de' ? '' : l + '/'}${ordner}.jpg`),
+        `${titel} | ${href.split('?')[1]} | ${kan} | ${og}`,
+      );
+      if (BILDER && l === 'de') {
+        await p.waitForTimeout(1200);
+        await p.screenshot({ path: bild(`mobil-reel-${ordner}.png`) });
+      }
+      if (BILDER && l === 'tr' && ordner === 'schlange') {
+        await p.waitForTimeout(1200);
+        await p.screenshot({ path: bild('sprachen/mobil-tr-reel-schlange.png') });
+      }
+      await p.close();
     }
-    await p.close();
   }
   const faelle = [
     ['/schlange/?utm_source=instagram&utm_medium=story', 'schlange-ig', 'utm_campaign%3Dschlange', 'utm_source%3Dinstagram'],
@@ -352,13 +484,22 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
     ['/?utm_source=instagram&utm_medium=bio', 'bio-ig', 'utm_campaign%3Dbio', 'utm_source%3Dinstagram'],
     ['/?utm_source=tiktok&utm_medium=bio', 'bio-tt', 'utm_campaign%3Dbio', 'utm_source%3Dtiktok'],
     ['/', 'web', 'utm_campaign%3Dweb', 'utm_source%3Dwebsite'],
+    ['/tr/schlange/?utm_source=instagram&utm_medium=story', 'schlange-ig', 'utm_campaign%3Dschlange', 'utm_source%3Dinstagram'],
+    ['/ar/paketberg/?utm_source=instagram&utm_medium=paid', 'paketberg-ig-paid', 'utm_campaign%3Dpaketberg', 'utm_medium%3Dpaid'],
+    ['/en/?utm_source=tiktok&utm_medium=bio', 'bio-tt', 'utm_campaign%3Dbio', 'utm_source%3Dtiktok'],
   ];
   for (const [pfad, ct, k1, k2] of faelle) {
     const p = await seite(ctx, pfad);
+    const l = pfad.match(/^\/(en|tr|ar)\//)?.[1] || 'de';
     const ios = await p.locator('.hero a[data-store="ios"]').first().getAttribute('href');
     const play = await p.locator('.hero a[data-store="android"]').first().getAttribute('href');
     const adresse = await p.evaluate(() => location.search);
-    pruefe(`${pfad} → ct=${ct}, Play-Referrer passt, Adresszeile sauber`, ios.includes(`ct=${ct}&`) && play.includes(k1) && play.includes(k2) && adresse === '', `${ios.split('?')[1]} | ${adresse}`);
+    const store = l === 'de' ? ios.startsWith('https://apps.apple.com/de/') : ios.startsWith('https://apps.apple.com/app/');
+    pruefe(
+      `${pfad} → ct=${ct}, Play-Referrer und hl=${l}, App Store ${l === 'de' ? '/de/' : 'ohne Land'}, Adresszeile sauber`,
+      ios.includes(`ct=${ct}&`) && play.includes(k1) && play.includes(k2) && play.includes(`&hl=${l}&`) && store && adresse === '',
+      `${ios.split('?')[1]} | ${adresse}`,
+    );
     await p.close();
   }
   await ctx.close();
@@ -375,8 +516,193 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
   storeAnfragen.length = 0;
   await p.goto(BASIS + '/qr/', { waitUntil: 'commit' }).catch(() => {});
   await p.waitForTimeout(800);
-  pruefe('/qr/ auf dem iPhone → App Store mit ct=flyer-qr', storeAnfragen.some((u) => u.includes('apps.apple.com') && u.includes('ct=flyer-qr')), storeAnfragen.join(' '));
+  pruefe('/qr/ auf dem iPhone → App Store mit ct=flyer-qr', storeAnfragen.some((u) => u.includes('apps.apple.com/de/') && u.includes('ct=flyer-qr')), storeAnfragen.join(' '));
+  storeAnfragen.length = 0;
+  await p.goto(BASIS + '/tr/qr/?os=android&c=web', { waitUntil: 'commit' }).catch(() => {});
+  await p.waitForTimeout(800);
+  pruefe('/tr/qr/?os=android → Google Play mit hl=tr und Kampagne web', storeAnfragen.some((u) => u.includes('play.google.com') && u.includes('&hl=tr&') && u.includes('utm_campaign%3Dweb')), storeAnfragen.join(' '));
+  storeAnfragen.length = 0;
+  await p.goto(BASIS + '/ar/qr/', { waitUntil: 'commit' }).catch(() => {});
+  await p.waitForTimeout(800);
+  pruefe('/ar/qr/ auf dem iPhone → App Store ohne Länderkürzel, ct=flyer-qr', storeAnfragen.some((u) => u.startsWith('https://apps.apple.com/app/') && u.includes('ct=flyer-qr')), storeAnfragen.join(' '));
   await ctx.close();
+}
+
+// ── 7c. Automatische Sprachwahl nach Browsersprache und Sprachwahl im Kopf ──────────────────────────
+{
+  const fall = async (name, opts, pfad, erwartet, extra) => {
+    const ctx = await kontext(opts);
+    const p = await ctx.newPage();
+    let navigationen = 0; // nur echte Seitenaufrufe, nicht history.replaceState
+    p.on('request', (r) => r.isNavigationRequest() && r.frame() === p.mainFrame() && navigationen++);
+    await gehe(p, pfad);
+    const ist = pfadVon(p);
+    const zusatz = extra ? await extra(p) : true;
+    pruefe(`Sprachwahl: ${name}`, ist === erwartet && zusatz === true, `${ist}${zusatz === true ? '' : ' | ' + zusatz}`);
+    await ctx.close();
+    return navigationen;
+  };
+  const navs = await fall(
+    'türkischer Browser auf /schlange/?utm…#preis → /tr/schlange/, Anker und Kampagne bleiben, sichtbar',
+    { sprachen: ['tr-TR', 'tr', 'de'] },
+    '/schlange/?utm_source=instagram&utm_medium=story#preis',
+    '/tr/schlange/',
+    async (p) => {
+      const ios = await p.locator('.hero a[data-store="ios"]').first().getAttribute('href');
+      const play = await p.locator('.hero a[data-store="android"]').first().getAttribute('href');
+      const hash = await p.evaluate(() => location.hash);
+      const sichtbar = await p.evaluate(() => document.documentElement.style.visibility !== 'hidden');
+      return ios.includes('ct=schlange-ig&') && play.includes('&hl=tr&') && hash === '#preis' && sichtbar ? true : `${ios} ${hash} ${sichtbar}`;
+    },
+  );
+  pruefe('Sprachwahl: genau eine Weiterleitung (keine Schleife)', navs === 2, String(navs));
+  await fall('arabischer Browser auf / → /ar/ (rechts-nach-links)', { sprachen: ['ar-EG', 'ar'] }, '/', '/ar/', async (p) =>
+    (await p.evaluate(() => document.documentElement.dir)) === 'rtl' || 'dir falsch',
+  );
+  await fall('Browser en-GB, de auf /regal/2/ → /en/regal/2/', { sprachen: ['en-GB', 'de'] }, '/regal/2/', '/en/regal/2/');
+  await fall('Browser de, tr bleibt auf Deutsch', { sprachen: ['de-DE', 'tr'] }, '/', '/');
+  await fall('Browser fr, es (nicht angeboten) bleibt auf Deutsch', { sprachen: ['fr-FR', 'es'] }, '/', '/');
+  await fall('gespeicherte Wahl „de“ schlägt türkischen Browser', { sprachen: ['tr-TR'], gespeichert: 'de' }, '/schlange/', '/schlange/');
+  await fall('gespeicherte Wahl „en“ schlägt deutschen Browser', { sprachen: ['de-DE'], gespeichert: 'en' }, '/', '/en/');
+  await fall('direkt auf /tr/ mit arabischem Browser: keine Weiterleitung', { sprachen: ['ar'] }, '/tr/', '/tr/');
+  await fall('direkt auf /en/ mit gespeichertem „ar“: keine Weiterleitung', { sprachen: ['de'], gespeichert: 'ar' }, '/en/', '/en/');
+  await fall('ohne JavaScript keine Weiterleitung', { sprachen: ['tr-TR'], js: false }, '/', '/');
+  await fall('Googlebot mit türkischer Sprache: keine Weiterleitung', { sprachen: ['tr-TR'], ua: GOOGLEBOT }, '/schlange/', '/schlange/');
+  await fall('QR-Weiche wird nie umgeleitet (Desktop, türkisch)', { sprachen: ['tr-TR'], ua: WINDOWS, breite: 1280 }, '/qr/', '/qr/');
+  await fall('unbekannte Adresse unter /en/ → englische 404', { sprachen: ['de-DE'] }, '/en/gibt-es-nicht/', '/en/404/');
+  await fall('unbekannte Adresse mit türkischem Browser → türkische 404', { sprachen: ['tr-TR'] }, '/gibt-es-nicht/', '/tr/404/');
+  const html = await (await fetch(BASIS + '/tr/')).text();
+  pruefe('Seiten unter /en|tr|ar/ haben kein Weiterleitungs-Script', !html.split('</head>')[0].includes('psm-sprache'));
+
+  // Sprachwahl im Kopf: Tastatur, Escape, daneben tippen, Wahl merken, Kampagne mitnehmen.
+  const ctx = await kontext({ sprachen: ['de-DE', 'de'] });
+  const p = await seite(ctx, '/?utm_source=tiktok&utm_medium=bio');
+  const wahl = p.locator('.kopf .sprachwahl');
+  await wahl.locator('summary').focus();
+  await p.keyboard.press('Enter');
+  const offen = await wahl.evaluate((d) => d.open);
+  const eintraege = await wahl.locator('.sprachwahl-liste a').evaluateAll((as) => as.map((a) => `${a.lang}:${a.textContent.trim()}${a.getAttribute('aria-current') ? '*' : ''}`));
+  pruefe('Sprachwahl öffnet mit der Tastatur, vier Sprachen in eigener Schrift', offen && eintraege.join() === 'de:Deutsch*,en:English,tr:Türkçe,ar:العربية', eintraege.join());
+  if (BILDER) {
+    await p.waitForTimeout(500);
+    await p.screenshot({ path: bild('sprachen/mobil-sprachwahl-offen.png') });
+  }
+  await p.keyboard.press('Escape');
+  const zu = await wahl.evaluate((d) => !d.open && document.activeElement === d.querySelector('summary'));
+  pruefe('Escape schließt die Sprachwahl, Fokus zurück auf den Knopf', zu);
+  await wahl.locator('summary').click();
+  await p.locator('.hero .fakten li').first().click();
+  pruefe('Tippen daneben schließt die Sprachwahl', !(await wahl.evaluate((d) => d.open)));
+  await wahl.locator('summary').click();
+  await Promise.all([p.waitForURL(/\/tr\/$/), wahl.locator('a[lang="tr"]').click()]);
+  await p.waitForLoadState('networkidle');
+  const ios = await p.locator('.hero a[data-store="ios"]').first().getAttribute('href');
+  const gemerkt = await p.evaluate(() => localStorage.getItem('psm-sprache'));
+  pruefe('Wahl „Türkçe“ → /tr/, Kampagne bio-tt bleibt, Wahl gemerkt', pfadVon(p) === '/tr/' && ios.includes('ct=bio-tt&') && gemerkt === 'tr', `${pfadVon(p)} ${ios.split('?')[1]} ${gemerkt}`);
+  await gehe(p, '/');
+  pruefe('Gemerkte Wahl gilt beim nächsten Besuch einer deutschen Seite (→ /tr/)', pfadVon(p) === '/tr/', pfadVon(p));
+  await Promise.all([p.waitForURL((u) => u.pathname === BASIS_PFAD + '/'), p.locator('.fuss-sprachen a[lang="de"]').click()]);
+  await p.waitForTimeout(400);
+  pruefe('Wahl „Deutsch“ im Footer → / und bleibt (gemerkt: de)', pfadVon(p) === '/' && (await p.evaluate(() => localStorage.getItem('psm-sprache'))) === 'de');
+  await ctx.close();
+}
+
+// ── 7d. Rechtstexte: Wortlaut unverändert, Sprachwahl, keine Weiterleitung, alte Adressen ──────────────
+{
+  const QUELLE = {
+    '/datenschutz/': 'de/privacy.html',
+    '/agb/': 'de/terms.html',
+    '/support/': 'de/support.html',
+    '/impressum/': 'impressum.html',
+    '/en/privacy/': 'en/privacy.html',
+    '/en/terms/': 'en/terms.html',
+    '/en/support/': 'en/support.html',
+  };
+  const ctx = await kontext({ ua: WINDOWS, breite: 1280, hoehe: 900 });
+  const text = (t) => t.replace(/\s+/g, ' ').trim();
+  for (const [pfad, datei] of Object.entries(QUELLE)) {
+    // Sichtbarer Text der Quelle: alles im .container außer der alten Fußzeile
+    const q = await ctx.newPage();
+    await q.goto(new URL(`../src/recht/${datei}`, import.meta.url).href);
+    const alt = text(await q.evaluate(() => {
+      const c = document.querySelector('.container').cloneNode(true);
+      c.querySelector('.footer')?.remove();
+      document.body.replaceChildren(c);
+      return c.innerText;
+    }));
+    await q.close();
+    const p = await seite(ctx, pfad);
+    const neu = text(await p.locator('.recht-text').innerText());
+    let i = 0;
+    while (i < alt.length && alt[i] === neu[i]) i++;
+    pruefe(
+      `Rechtstext ${pfad} wortgleich mit src/recht/${datei} (${alt.length} Zeichen)`,
+      alt === neu,
+      alt === neu ? '' : `erste Abweichung bei Zeichen ${i}: „…${alt.slice(Math.max(0, i - 30), i + 30)}…“ ≠ „…${neu.slice(Math.max(0, i - 30), i + 30)}…“`,
+    );
+    const robots = await p.locator('meta[name=robots]').getAttribute('content');
+    pruefe(`${pfad}: noindex, Leseseite ohne Story- und Download-Leiste`, robots?.includes('noindex') && (await p.locator('.story-leiste, #download-leiste').count()) === 0);
+    await p.close();
+  }
+  // Stand-Datum unverändert
+  const dsgvo = await seite(ctx, '/datenschutz/');
+  pruefe('Datenschutzerklärung zeigt „Stand: 13. Dezember 2026“', (await dsgvo.locator('.recht-text .meta').innerText()).includes('Stand: 13. Dezember 2026'));
+  // Sprachwahl auf Rechtsseiten: Deutsch ↔ Englisch, Türkisch und Arabisch führen zur englischen Fassung
+  const ziele = await dsgvo.locator('.kopf .sprachwahl-liste a').evaluateAll(
+    (as, basis) => as.map((a) => `${a.lang}>${new URL(a.href).pathname.replace(basis, '')}${a.hreflang === 'en' && a.lang !== 'en' ? '(en)' : ''}${a.querySelector('small') ? '+Hinweis' : ''}`),
+    BASIS_PFAD,
+  );
+  pruefe(
+    'Sprachwahl auf /datenschutz/: en, tr, ar → /en/privacy/ (tr/ar mit hreflang=en und Hinweis in ihrer Sprache)',
+    ziele.join() === 'de>/datenschutz/,en>/en/privacy/,tr>/en/privacy/(en)+Hinweis,ar>/en/privacy/(en)+Hinweis',
+    ziele.join(),
+  );
+  await dsgvo.close();
+  const en = await seite(ctx, '/en/terms/');
+  const hinweis = await en.locator('.recht-hinweis').evaluate((e) => [...e.querySelectorAll('p')].map((p) => p.lang).join());
+  const zurueck = await en.locator('.kopf .sprachwahl-liste a[lang="de"]').getAttribute('href');
+  pruefe('Englische Rechtsseite: Hinweis auf Türkisch und Arabisch, „Deutsch“ führt zu /agb/', hinweis === 'tr,ar' && zurueck.endsWith('/agb/'), `${hinweis} ${zurueck}`);
+  await en.close();
+  await ctx.close();
+  // Keine automatische Weiterleitung auf Rechtsseiten – schon gar nicht in eine Sprache ohne Rechtstext
+  for (const [name, opts, pfad] of [
+    ['türkischer Browser auf /datenschutz/', { sprachen: ['tr-TR'] }, '/datenschutz/'],
+    ['englischer Browser auf /agb/', { sprachen: ['en-GB'] }, '/agb/'],
+    ['gespeicherte Wahl „ar“ auf /impressum/', { sprachen: ['de-DE'], gespeichert: 'ar' }, '/impressum/'],
+  ]) {
+    const c = await kontext(opts);
+    const p = await c.newPage();
+    await gehe(p, pfad);
+    pruefe(`Rechtsseite ohne Weiterleitung: ${name}`, pfadVon(p) === pfad, pfadVon(p));
+    await c.close();
+  }
+  // Alte Adressen (psm.regurk.ie): jedes Ziel der Weiterleitungsliste gibt es
+  const karte = JSON.parse(readFileSync(resolve(import.meta.dirname, '../redirects/psm-regurk-ie.json'), 'utf8'));
+  const kaputt = [];
+  for (const { alt, neu } of karte.eintraege) {
+    const r = await fetch(neu.replace('https://paketshopmanager.app', BASIS));
+    if (r.status !== 200) kaputt.push(`${alt} → ${neu} (${r.status})`);
+  }
+  const pflicht = ['/impressum.html', '/de/privacy.html', '/de/terms.html', '/de/support.html', '/en/privacy.html', '/en/terms.html', '/en/support.html', '/'];
+  const fehlt = pflicht.filter((x) => !karte.eintraege.some((e) => e.alt === 'https://psm.regurk.ie' + x));
+  pruefe(`Weiterleitungsliste psm.regurk.ie: ${karte.eintraege.length} Einträge, alle Ziele erreichbar, alle alten Adressen dabei`, kaputt.length === 0 && fehlt.length === 0, kaputt.concat(fehlt).join(' ; '));
+  if (BILDER) {
+    mkdirSync(join(bildOrdner, 'recht'), { recursive: true });
+    const c = await kontext();
+    for (const [pfad, name] of [
+      ['/datenschutz/', 'mobil-datenschutz.png'],
+      ['/en/terms/', 'mobil-en-terms.png'],
+      ['/impressum/', 'mobil-impressum.png'],
+    ]) {
+      const p = await seite(c, pfad);
+      await p.screenshot({ path: bild(`recht/${name}`) });
+      await p.close();
+    }
+    const p = await seite(c, '/support/');
+    await p.screenshot({ path: bild('recht/mobil-support-voll.jpg'), fullPage: true, type: 'jpeg', quality: 70 });
+    await p.close();
+    await c.close();
+  }
 }
 
 // ── 8. Geräteerkennung ──────────────────────────────────────────────────────────────────────────
@@ -450,21 +776,51 @@ if (BILDER) {
   const q = await seite(d, '/qr/');
   await q.screenshot({ path: bild('mobil-qr.png') });
   await d.close();
+  // Erster Bildschirm je Sprache, die ganze arabische Seite
+  const s = await kontext();
+  for (const l of SPRACHEN) {
+    const r = await seite(s, vor(l) + '/');
+    await r.waitForTimeout(1300);
+    await r.screenshot({ path: bild(`sprachen/mobil-erster-bildschirm-${l}.png`) });
+    if (l === 'ar' || l === 'tr') {
+      await durchscrollen(r);
+      await r.waitForTimeout(800);
+      await r.evaluate(() => scrollTo(0, 0));
+      await r.waitForTimeout(500);
+      await r.screenshot({ path: bild(`sprachen/mobil-${l}-voll.jpg`), fullPage: true, type: 'jpeg', quality: 70 });
+    }
+    await r.close();
+  }
+  await s.close();
 }
 
-// ── 9b. Kein seitliches Überlaufen (Handy 360 und 390 px, vor und nach dem Durchscrollen) ─────────
+// ── 9b. Kein seitliches Überlaufen (Handy 360 und 390 px, vor und nach dem Durchscrollen, alle Sprachen) ──
+/** Arbeitet eine Liste in Gruppen zu n gleichzeitig ab (spart bei 70 Seiten mehrere Minuten). */
+async function gleichzeitig(liste, n, arbeit) {
+  for (let i = 0; i < liste.length; i += n) await Promise.all(liste.slice(i, i + n).map(arbeit));
+}
 for (const breite of [360, 390]) {
   // Desktop-Kennung, damit die QR-Weiche nicht in den Store springt; Breite und Touch wie ein Handy.
   const ctx = await kontext({ ua: null, breite });
-  for (const pfad of SEITEN) {
+  await gleichzeitig(SEITEN.concat(RECHT_SEITEN), 4, async (pfad) => {
     const p = await seite(ctx, pfad);
     const breiter = async () => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     const vorher = await breiter();
-    await durchscrollen(p, 600, 40);
+    await durchscrollen(p, 900, 30);
     const nachher = await breiter();
-    pruefe(`${pfad} nicht breiter als das Handy (${breite} px)`, vorher <= 0 && nachher <= 0 && (await p.evaluate(() => innerWidth)) === breite, `${vorher}/${nachher} px zu breit`);
+    // Zusätzlich: kein Element ragt über den rechten oder linken Rand (Überlauf, den overflow-x: clip verstecken würde).
+    const raus = await p.evaluate(() =>
+      [...document.querySelectorAll('main h1, main h2, main h3, main p, main li, main a, main button, main td, .kopf *, .fuss a')]
+        .filter((e) => {
+          const r = e.getBoundingClientRect();
+          return r.width > 0 && (r.right > innerWidth + 1 || r.left < -1) && !e.closest('.ablauf, .handy-rahmen, .demo, .stapel, .preiskarte, .uebergang');
+        })
+        .slice(0, 3)
+        .map((e) => `${e.tagName.toLowerCase()}.${e.className}: ${e.textContent.trim().slice(0, 30)}`),
+    );
+    pruefe(`${pfad} nicht breiter als das Handy (${breite} px)`, vorher <= 0 && nachher <= 0 && raus.length === 0 && (await p.evaluate(() => innerWidth)) === breite, `${vorher}/${nachher} px zu breit ${raus.join(' ; ')}`);
     await p.close();
-  }
+  });
   await ctx.close();
 }
 
@@ -479,12 +835,14 @@ for (const breite of [360, 390]) {
     }, regeln);
     pruefe(`axe WCAG 2.2 AA ohne Verstoß: ${zustand}`, r.length === 0, r.join(' ; '));
   };
-  for (const [breite, hoehe, ua, name] of [
-    [390, 844, IPHONE, 'mobil'],
-    [1440, 900, null, 'desktop'],
+  for (const [breite, hoehe, ua, name, l] of [
+    [390, 844, IPHONE, 'mobil', 'de'],
+    [1440, 900, null, 'desktop', 'de'],
+    [390, 844, IPHONE, 'mobil, arabisch (RTL)', 'ar'],
+    [1440, 900, null, 'desktop, arabisch (RTL)', 'ar'],
   ]) {
     const ctx = await kontext({ ua, breite, hoehe });
-    const p = await seite(ctx, '/');
+    const p = await seite(ctx, vor(l) + '/');
     await durchscrollen(p, 700, 60);
     await p.waitForTimeout(900);
     await pruefAxe(p, `${name}, ganze Seite`);
@@ -511,7 +869,7 @@ for (const breite of [360, 390]) {
         }
         return getComputedStyle(document.documentElement).backgroundColor || 'rgb(255,255,255)';
       };
-      const ziele = ['.hero a.knopf', '.hero [data-demo] input', '.hero [data-wert]', '.faq summary', '.fuss a', '#preis a.knopf'];
+      const ziele = ['.hero a.knopf', '.hero [data-demo] input', '.hero [data-wert]', '.faq summary', '.fuss a', '#preis a.knopf', '.sprachwahl summary', '.fuss-sprachen a'];
       return ziele.map((sel) => {
         const el = [...document.querySelectorAll(sel)].find((x) => x.offsetParent !== null);
         if (!el) return `${sel}: fehlt`;
@@ -533,24 +891,31 @@ for (const breite of [360, 390]) {
       }).filter(Boolean);
     });
     pruefe(`Fokusrahmen mit mindestens 3:1 (${name})`, fokus.length === 0, fokus.join(' ; '));
+    // Sprachwahl offen: axe und Fokusrahmen der Einträge
+    await p.evaluate(() => scrollTo(0, 0));
+    await p.locator('.kopf .sprachwahl summary').click();
+    await p.waitForTimeout(400);
+    await pruefAxe(p, `${name}, Sprachwahl offen`);
     await ctx.close();
   }
-  // Jede weitere Seite einmal ganz (Handy, nach dem Durchscrollen)
+  // Jede weitere Seite in jeder Sprache einmal ganz (Handy, nach dem Durchscrollen)
   const alle = await kontext({ ua: null, breite: 390, hoehe: 844 });
-  for (const pfad of SEITEN.filter((x) => x !== '/')) {
+  await gleichzeitig(SEITEN.concat(RECHT_SEITEN).filter((x) => x !== '/' && x !== '/ar/'), 3, async (pfad) => {
     const p = await seite(alle, pfad);
-    await durchscrollen(p, 700, 60);
+    await durchscrollen(p, 900, 40);
     await p.waitForTimeout(700);
     await pruefAxe(p, `${pfad}, ganze Seite`);
     await p.close();
-  }
+  });
   await alle.close();
-  const ig = await kontext({ ua: IPHONE_INSTAGRAM });
-  const p = await seite(ig, '/');
-  await p.locator('.hero a.knopf[data-store="ios"]').click();
-  await p.waitForTimeout(1900);
-  await pruefAxe(p, 'Plan-B-Blatt offen');
-  await ig.close();
+  for (const l of ['de', 'ar']) {
+    const ig = await kontext({ ua: IPHONE_INSTAGRAM });
+    const p = await seite(ig, vor(l) + '/');
+    await p.locator('.hero a.knopf[data-store="ios"]').click();
+    await p.waitForTimeout(1900);
+    await pruefAxe(p, `Plan-B-Blatt offen (${l})`);
+    await ig.close();
+  }
 }
 
 pruefe('Keine JavaScript-Fehler in der Konsole', fehlerKonsole.length === 0, fehlerKonsole.slice(0, 3).join(' | '));

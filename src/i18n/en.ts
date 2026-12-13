@@ -1,0 +1,247 @@
+// English. Wording follows the app's own English UI (package, carrier, Shelf/Slot, “Mark as picked up”).
+import type { Texte } from './de';
+
+export const en: Texte = {
+  gegengelesen_von: 'not yet proofread by a native speaker',
+  meta: {
+    title: 'Paketshop Manager – find packages by number',
+    description:
+      'The app for your parcel shop: every package gets a number, and at pickup 3 letters are enough. 30 days free, then €1.99/month.',
+    ogTitle: 'Type 3 letters. Package found.',
+    ogDescription:
+      'Paketshop Manager gives every package a number. 30 days free, then €1.99 a month. For iPhone and Android.',
+    ogBildAlt: 'Paketshop Manager: “{titel}” on violet, next to a phone showing the app’s search screen.',
+    titelMuster: '{h1} – Paketshop Manager',
+    ogPreis: '<b>30 days free</b>, then €1.99/month',
+  },
+  kopf: {
+    sprung: 'Skip to download',
+    sprungInhalt: 'Skip to content',
+    impressum: 'Legal notice',
+    appLaden: 'Get the app',
+    sprache: 'Language',
+    spracheWaehlen: 'Choose language, now English',
+    andereSprachen: 'Other languages',
+  },
+  cta: {
+    knopf: 'Try 30 days free',
+    imAppStore: 'on the App Store',
+    beiGooglePlay: 'on Google Play',
+    preiszeileLang:
+      'Then €1.99 a month or €19.99 a year, incl. VAT. You start the subscription in the store. Cancel at least 24 hours before the trial ends and you pay nothing.',
+    preiszeileKurz: 'then €1.99/month',
+    altAndroid: 'Android phone? Go to Google Play.',
+    altIos: 'iPhone? Go to the App Store.',
+  },
+  hero: {
+    anhaenger: 'The app for your parcel shop',
+    h1: 'Type 3 letters. Package found.',
+    markiert: 'Pac',
+    unterzeile:
+      'Every package gets a number when it arrives. You write it on the package and put it on the shelf. When the customer comes, you type 3 letters of their name – and the app shows you the number.',
+    handyAlt:
+      'Package search in the app (German screen): “Mül” typed, Peter Müller with number 3 and the location Regal 1 + Fach 2.',
+    fakten: ['For iPhone and Android', 'German, English, Turkish, Arabic', 'No account needed'],
+  },
+  demo: {
+    titel: 'Try it',
+    label: 'Type 3 letters of a first or last name.',
+    platzhalter: 'e.g. Mül or Yıl',
+    hinweis: 'At least 3 letters',
+    beispiele: 'Insert an example',
+    leer: 'The number appears here.',
+    keinTreffer: 'No package for “{q}”. In the real app you see your own packages here.',
+    statisch: 'This is what a match looks like when you type “Yıl”:',
+    fuss: 'Sample data, made up.',
+    orte: ['Shelf 1 · Slot 2', 'Shelf 2', 'Back room', 'Shelf 3 · Slot 1', 'Shelf 3 · Slot 1', 'Shelf 2 · Slot 3'],
+  },
+  problem: {
+    titel: 'Sound familiar?',
+    karten: [
+      { titel: 'The search', text: '“Yılmaz, please.” And you go through the pile. Package by package.' },
+      { titel: 'The queue', text: 'Three people are waiting. You’re still looking for the first package.' },
+      { titel: 'The mix-up', text: 'Two Müllers, two packages. And the wrong one goes over the counter.' },
+      { titel: 'The helper', text: 'You step out for a moment – and your phone rings: “Where’s Becker’s package?”' },
+      { titel: 'The deadline', text: 'That package has been here forever. Does it have to go back? Nobody really knows.' },
+    ],
+    uebergang: 'The problem isn’t your shelf. It’s sorting by name.',
+  },
+  loesung: {
+    titel: 'A number instead of a name. In 3 steps.',
+    regalLabel: 'Five packages now sit neatly on the shelf, numbered 1 to 5.',
+    schritt: 'Step',
+    schritte: [
+      {
+        titel: 'A package arrives',
+        text: 'Scan the label with the camera. The app reads the name and the carrier. If that doesn’t work, you type both in. Then the package gets its number.',
+      },
+      {
+        titel: 'Number on it, onto the shelf',
+        text: 'Write the number big on the package. If you like, you also add the spot in the app, for example “Shelf 2 · Slot 1”.',
+      },
+      {
+        titel: 'The customer comes',
+        text: 'Type 3 letters of the first or last name. The app shows the number. Grab the package, mark it as picked up, done. After that the number can be used again.',
+      },
+    ],
+  },
+  ablauf: {
+    titel: 'From arrival to pickup',
+    einleitung: 'Real app, real screens. This is how it works at the counter. (The screenshots show the app in German.)',
+    einleitungVideo: 'Real app, real screen recording, {n} seconds. No sound – the subtitles explain everything.',
+    liste: 'Three screens of the app, swipe sideways on your phone',
+    schirme: [
+      {
+        titel: 'Arrival',
+        text: 'After the scan the package gets its number – here, 5.',
+        alt: 'Message in the app (German screen): package saved. Big number 5. Write this number on John Chen’s package.',
+      },
+      {
+        titel: 'Search',
+        text: '“Mül” typed, and number 3 appears with its location.',
+        alt: 'Package search in the app (German screen): “Mül” typed, below it Peter Müller with number 3 and the location Regal 1 + Fach 2.',
+      },
+      {
+        titel: 'Pickup',
+        text: 'Package out, “Mark as picked up” – the number can be used again.',
+        alt: 'Pickup in the app (German screen): number 2, Hans Lehmann, Regal 2 + Fach 1, below it the button “Als abgeholt markieren” (mark as picked up).',
+      },
+    ],
+    textfassung:
+      'Text version: three real screens of the app, in German, with made-up names. After the scan the app shows number 5 for John Chen. In the search, “Mül” is enough and Peter Müller appears with number 3 and his location. At pickup you tap “Mark as picked up”.',
+  },
+  funktionen: {
+    titel: 'Everything you need at the counter.',
+    kacheln: [
+      { titel: 'Storage locations', text: 'Set up shelves and slots. The app tells you where the package is.' },
+      {
+        titel: 'Retention period',
+        text: 'Set per carrier, 7 days by default. Overdue packages are marked red, with a notification if you want.',
+      },
+      { titel: 'All packages', text: 'One list of everything in your shop right now, with a filter for overdue packages.' },
+      { titel: 'Numbers come back', text: 'Package picked up? Then its number can be used again. That keeps the numbers small.' },
+      { titel: '4 languages', text: 'German, English, Turkish, Arabic. Arabic also right to left.' },
+      { titel: 'Easy to read', text: 'Light or dark, four font sizes.' },
+      { titel: 'No account', text: 'No sign-up, no password.' },
+      { titel: 'Learns with you', text: 'Correct a recognition and the app remembers the pattern, right on your phone.' },
+    ],
+  },
+  daten: {
+    titel: 'Your package data stays in your shop.',
+    text: 'Names, numbers, storage locations: everything is stored only on your phone. No cloud, no account, no ads. We can’t see your data either. Text recognition runs right on the phone.',
+    link: 'Read the privacy policy',
+    ehrlichTitel: 'To be honest',
+    ehrlich: [
+      'One phone per shop. Each phone counts its own numbers.',
+      'If you delete the app, the data is gone too.',
+      'You still confirm the pickup with the carrier as usual. Paketshop Manager doesn’t replace their device or app.',
+      'Name or carrier entered wrong? Mark the package as picked up and add it again. Afterwards you can only change the storage location.',
+    ],
+  },
+  preis: {
+    titel: 'One price. Everything included.',
+    gratis: '30 days free',
+    monat: { vor: 'then', preis: '€1.99', nach: 'a month' },
+    jahr: { vor: 'or', preis: '€19.99', nach: 'a year' },
+    umgerechnet: '(about €1.67 a month)',
+    tag: 'Less than 7 cents a day.',
+    haken: ['All features', 'iPhone and Android', 'No ads'],
+    klein:
+      'Prices incl. VAT. Subscription and payment run through the App Store or Google Play. The app can’t be used without a subscription. The subscription renews automatically unless you cancel at least 24 hours before it ends – this also applies to the trial. Paketshop Manager is meant for business use (see {agb}).',
+    agb: 'Terms',
+  },
+  faq: { titel: 'Questions, answered briefly' },
+  regal: {
+    titel: 'From the shelf: clips and tips for your parcel shop',
+    einleitung: 'New clips and tips from everyday parcel-shop life land here.',
+    mehr: 'More from the shelf',
+    geladen: '{n} more posts loaded.',
+    ctaTitel: 'A slot is waiting for your first package.',
+    endeTitel: 'The shelf is empty – for now.',
+    endeText: 'Time for your first number.',
+    arten: { reel: 'Reel', tipp: 'Tip', frage: 'Quick question', clip: 'Clip', neu: 'New in the app' },
+    mehrZu: 'More about “{titel}”',
+    seiteTitel: 'From the shelf, page {n}',
+    seiteBeschreibung:
+      'Clips and tips for your parcel shop: find packages by number, label your shelves, keep retention periods in view.',
+    seiteIntro: 'Clips and tips for your parcel shop.',
+    beitraege: 'Posts, page {n}',
+    zurStartseite: 'Back to home',
+  },
+  schluss: {
+    titel: 'Your first number is waiting.',
+    text: 'Get Paketshop Manager, start your 30 days free and give the next package number 1.',
+    badgeAppStore: 'Download on the App Store',
+    badgeGooglePlay: 'Get it on Google Play',
+    fuerIphone: 'for iPhone',
+    fuerAndroid: 'for Android',
+    qrHinweis: 'Scan with your phone camera.',
+  },
+  steckbrief: {
+    titel: 'Paketshop Manager at a glance',
+    eintraege: [
+      ['What', 'App for parcel shops: every package gets a number when it arrives, and at pickup 3 letters of the name are enough.'],
+      ['For whom', 'Late-night shops, kiosks, stationery shops and other small shops that accept packages. For business use.'],
+      ['Price', '30 days free, then €1.99 a month or €19.99 a year, incl. VAT. No use without a subscription.'],
+      ['Devices', 'iPhone with iOS 15.5 or later and Android phones. No separate iPad version.'],
+      ['Languages', 'German, English, Turkish, Arabic'],
+      ['Data', 'Stored only on the phone. No account, no cloud, no ads.'],
+      ['Provider', 'REGURK LIMITED, Dublin'],
+    ],
+  },
+  fuss: {
+    datenschutz: 'Privacy',
+    agb: 'Terms',
+    support: 'Support',
+    rechtHinweis: 'Our legal texts are available in German and English.',
+    firma: 'Paketshop Manager is an app by REGURK LIMITED, Dublin.',
+    marken:
+      'DHL, UPS, GLS, Hermes and DPD are trademarks of their respective owners. Paketshop Manager is an independent product and is not affiliated with these companies.',
+    apple:
+      'Apple and the Apple logo are trademarks of Apple Inc. App Store is a service mark of Apple Inc. Google Play and the Google Play logo are trademarks of Google LLC.',
+    sprachen: 'Languages',
+  },
+  leiste: {
+    label: 'Download the app',
+    gratis: '30 days free',
+    dann: 'then €1.99/month',
+    laden: 'Get it',
+    zusatz: ': Paketshop Manager, 30 days free',
+    andere: 'Get the app',
+    andereKlein: 'iPhone or Android',
+  },
+  planB: {
+    titel: 'The store won’t open?',
+    text: 'Instagram and TikTok sometimes block links to the store. Here’s how:',
+    schritte: ['Tap ⋯ in the top right.', 'Choose “Open in browser”.', 'Tap “Try 30 days free” there.'],
+    kopieren: 'Copy link',
+    kopiert: 'Copied ✓',
+    kopiertFehler: 'Link selected above – copy it now',
+    schliessen: 'Close',
+    zusatzIos: 'Or open the App Store and search for “Paketshop Manager”.',
+    zusatzAndroid: 'Or open Google Play and search for “Paketshop Manager”.',
+    skizze: 'Sketch: tap the three dots at the top right, then choose “Open in browser”.',
+    skizzeOeffnen: 'Open in browser',
+    skizzeTeilen: 'Share link',
+    link: 'Link to this page',
+  },
+  seite404: {
+    title: 'This slot is empty – Paketshop Manager',
+    h1: 'This slot is empty.',
+    text: 'This page doesn’t exist (anymore). You’ll find your parcel-shop shelf here:',
+    knopf: 'Back to home',
+  },
+  qr: {
+    title: 'Get Paketshop Manager',
+    h1: 'Get Paketshop Manager',
+    waehle: 'Choose your store:',
+    warte: 'One moment, the store is opening …',
+  },
+  recht: {
+    hinweis: 'Our legal texts are available in German and English.',
+    ersatzHinweis: 'English text',
+    beschreibung: '{titel} – Paketshop Manager, an app by REGURK LIMITED, Dublin.',
+  },
+  clip: { abspielen: 'Play video' },
+  jsonLd: { os: 'iOS 15.5 or later, Android' },
+};

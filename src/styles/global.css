@@ -965,6 +965,8 @@ html[data-os='android'] .cta-alt-ios {
   position: relative;
   width: var(--b, 82%);
   height: var(--h, 72%);
+  /* Eine Spur Luft über dem Regalboden (ca. 0,5 mm ≈ 2 px): Das Paket schwebt knapp darüber. */
+  margin-block-end: 2px;
   background: var(--teal-hell);
   border-radius: 12px;
   display: grid;

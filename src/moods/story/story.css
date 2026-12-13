@@ -690,3 +690,12 @@
 [data-mood='2'] main > section:nth-of-type(7) .kleingedrucktes a {
   color: var(--pflaume);
 }
+
+/* Gedrehte Sticker und Handys dürfen nicht über den Bildschirmrand ragen. */
+[data-mood='2'] main > section {
+  overflow-x: clip;
+}
+/* .huelle setzt width: 100% – mit den Slide-Rändern wäre der Steckbrief 16 px breiter als das Handy. */
+[data-mood='2'] .steckbrief {
+  width: auto;
+}

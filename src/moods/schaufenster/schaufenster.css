@@ -701,3 +701,19 @@
     animation: none;
   }
 }
+
+/* Der Stempel-Effekt startet vergrößert und gedreht: Bänder seitlich beschneiden, sonst wird die Seite breiter als das Handy. */
+[data-mood='3'] main > section {
+  overflow-x: clip;
+}
+
+/* Desktop: Plakat in drei Zeilen, damit die Store-Knöpfe im ersten Bildschirm bleiben. */
+@media (min-width: 960px) {
+  [data-mood='3'] .hero-plakat h1 {
+    font-size: clamp(4rem, 5.4vw, 5.4rem);
+  }
+}
+/* Das Loch des Preisschilds kollidiert mit der großen Plakatschrift. */
+[data-mood='3'] .preiskarte::before {
+  display: none;
+}

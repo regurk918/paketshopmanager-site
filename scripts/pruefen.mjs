@@ -445,6 +445,18 @@ if (BILDER) {
   await ctx.close();
 }
 
+// ── 9b. Kein seitliches Überlaufen (Handy 360 und 390 px, vor und nach dem Durchscrollen) ─────────
+for (const breite of [360, 390]) {
+  const ctx = await kontext({ breite });
+  const p = await seite(ctx, START);
+  const breiter = async () => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  const vorher = await breiter();
+  await durchscrollen(p, 500, 60);
+  const nachher = await breiter();
+  pruefe(`Seite nicht breiter als das Handy (${breite} px)`, vorher <= 0 && nachher <= 0 && (await p.evaluate(() => innerWidth)) === breite, `${vorher}/${nachher} px zu breit`);
+  await ctx.close();
+}
+
 // ── 10. Barrierefreiheit: axe-core (WCAG 2.2 A/AA inkl. Kontrast) in mehreren Zuständen + Fokusrahmen ──
 {
   const regeln = { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } };

@@ -1493,6 +1493,8 @@ html:not([data-os='ios']):not([data-os='android']) .leiste-andere {
 .plan-b-knoepfe .knopf {
   align-items: center;
   flex: 1 1 10rem;
+  padding-inline: 14px;
+  white-space: nowrap;
 }
 .plan-b input[data-link] {
   width: 100%;

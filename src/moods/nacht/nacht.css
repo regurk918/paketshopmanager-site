@@ -606,3 +606,6 @@
     font-size: 0.8125rem;
   }
 }
+[data-mood='1'] .preiskarte::before {
+  display: none;
+}

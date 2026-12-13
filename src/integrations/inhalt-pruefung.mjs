@@ -82,6 +82,16 @@ export function pruefeInhalte(wurzel) {
         );
       }
 
+      // YAML rechnet „2026-13-45“ stillschweigend in ein gültiges Datum um, deshalb hier streng prüfen.
+      const datum = feld(kopf, 'date');
+      if (datum !== undefined) {
+        const m = datum.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        const d = m && new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+        if (!m || d.getUTCMonth() !== +m[2] - 1 || d.getUTCDate() !== +m[3]) {
+          fehler.push(`${rel}: date „${datum}“ ist kein gültiges Datum. Format: JJJJ-MM-TT, z. B. 2026-12-20.`);
+        }
+      }
+
       const typ = feld(kopf, 'type');
       if (typ === 'tipp' && text.trim().length > 280) {
         fehler.push(`${rel}: Ein Tipp darf höchstens 280 Zeichen Text haben (jetzt ${text.trim().length}).`);

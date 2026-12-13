@@ -116,13 +116,9 @@ const drop = reduziert || !('IntersectionObserver' in window)
         }),
       { rootMargin: '0px 0px -8% 0px' },
     );
+// Kein getBoundingClientRect hier: Das würde Layout erzwingen, auch in noch übersprungenen Abschnitten.
 function dropBeobachten(root: ParentNode = document) {
-  if (!drop) return;
-  $$('.drop:not(.is-in)', root).forEach((el) => {
-    const r = el.getBoundingClientRect();
-    if (r.top < innerHeight && r.bottom > 0 && root === document) el.classList.add('is-in');
-    else drop.observe(el);
-  });
+  if (drop) $$('.drop:not(.is-in)', root).forEach((el) => drop.observe(el));
 }
 if (drop) {
   dropBeobachten();

@@ -16,7 +16,7 @@ const { platz, kampagne } = Astro.props;
 
 const ARTEN = { reel: 'Reel', tipp: 'Tipp', frage: 'Kurz gefragt', clip: 'Clip', neu: 'Neu in der App' } as const;
 const Inhalt = platz.art === 'element' && platz.eintrag ? (await render(platz.eintrag)).Content : null;
-const titelId = `regal-${platz.id}`;
+const titelId = `regal-${platz.id}-titel`;
 ---
 
 {

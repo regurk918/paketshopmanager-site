@@ -69,7 +69,7 @@ const regal = defineCollection({
           .max(60, { message: 'title: höchstens 60 Zeichen.' }),
         date: z.coerce.date({ message: 'date fehlt oder ist kein Datum (JJJJ-MM-TT).' }),
         ...videoFelder(image),
-        campaign: z.string().regex(/^[a-z0-9-]+$/).optional(),
+        campaign: z.string().regex(/^[a-z0-9-]+$/, { message: 'campaign: nur a–z, 0–9 und -, z. B. schlange.' }).optional(),
         lang: z.enum(['de', 'tr', 'ar']).default('de'),
         pinned: z.boolean().default(false),
         draft: z.boolean().default(false),

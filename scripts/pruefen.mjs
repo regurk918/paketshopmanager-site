@@ -132,6 +132,9 @@ async function gehe(p, pfad, warten = 'networkidle') {
   await p.waitForLoadState(warten);
 }
 const pfadVon = (p) => new URL(p.url()).pathname.replace(BASIS_PFAD, '') || '/';
+/** Für Ganzseiten-Screenshots: Slides mit content-visibility: auto zählen beim Aufnehmen über den Bildschirm
+ *  hinaus nicht als sichtbar und blieben leer. Nur für das Bild alles setzen lassen (Besucher scrollen ja). */
+const ganzeSeiteSichtbar = (p) => p.addStyleTag({ content: 'main > section, .steckbrief { content-visibility: visible !important; }' });
 
 async function durchscrollen(p, schritt = 450, pause = 110) {
   let y = 0;
@@ -761,6 +764,7 @@ if (BILDER) {
   await p.evaluate(() => document.querySelector('style:last-of-type')?.remove());
   await p.evaluate(() => scrollTo(0, 0));
   await p.waitForTimeout(500);
+  await ganzeSeiteSichtbar(p);
   await p.screenshot({ path: bild('mobil-start-voll.jpg'), fullPage: true, type: 'jpeg', quality: 72 });
   for (const [pfad, name] of [
     ['/regal/2/', 'mobil-regal-2.png'],
@@ -787,6 +791,7 @@ if (BILDER) {
       await r.waitForTimeout(800);
       await r.evaluate(() => scrollTo(0, 0));
       await r.waitForTimeout(500);
+      await ganzeSeiteSichtbar(r);
       await r.screenshot({ path: bild(`sprachen/mobil-${l}-voll.jpg`), fullPage: true, type: 'jpeg', quality: 70 });
     }
     await r.close();
@@ -828,6 +833,8 @@ for (const breite of [360, 390]) {
 {
   const regeln = { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } };
   const pruefAxe = async (p, zustand) => {
+    // Alle Slides setzen lassen, damit axe auch Inhalte prüft, die content-visibility gerade überspringt.
+    await ganzeSeiteSichtbar(p);
     await p.addScriptTag({ content: AXE });
     const r = await p.evaluate(async (o) => {
       const e = await window.axe.run(document, o);

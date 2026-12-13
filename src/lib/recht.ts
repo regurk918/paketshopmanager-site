@@ -46,7 +46,7 @@ export function rechtsInhalt(dok: Dokument, sprache: RechtsSprache, link: (pfad:
     'impressum.html': link(IMPRESSUM_PFAD),
     'index.html': link('/'),
   };
-  inhalt = inhalt.replace(/href="([^"#:]+\.html)"/g, (m, ziel: string) => {
+  inhalt = inhalt.replace(/href="([^"#:]+\.html)"/g, (_m, ziel: string) => {
     if (!(ziel in ziele)) throw new Error(`${datei}: unbekanntes Linkziel „${ziel}“.`);
     return `href="${ziele[ziel]}"`;
   });

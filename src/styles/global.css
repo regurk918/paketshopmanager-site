@@ -2062,3 +2062,12 @@ html[lang='ar'] .preis-zeile b {
   font-weight: 500;
   color: var(--grau);
 }
+
+/* ── Leistung: Slides unterhalb des ersten Bildschirms erst beim Näherkommen setzen ─────────────
+      Spart beim Laden den größten Teil der Layout-Arbeit (Arabisch: Lighthouse-TBT 260 → 40 ms).
+      Die Inhalte bleiben im Barrierefreiheitsbaum und für die Suche im Browser erreichbar. */
+main > section.slide:not(.hero),
+.steckbrief {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 1100px;
+}

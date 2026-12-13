@@ -10,8 +10,8 @@ Sie sind ab jetzt die einzige Quelle: Änderungen am Wortlaut nur hier und nur n
   support@paketshopmanager.app; Antworten zu Internet, lokalem Lernen (wie Datenschutzerklärung 3.2),
   Kündigungsweg (Menünamen wie Apple und Google sie heute zeigen), Kündigungsfrist der Testphase
   (24 Stunden wie AGB 3.3) und Korrektur vor dem Speichern angeglichen.
-- `impressum.html`, `de|en/privacy.html`, `de|en/terms.html` sind unverändert (Anwalt); sie nennen
-  weiter psm@regurk.ie.
+- 13.12.2026, `impressum.html`, `de|en/privacy.html`, `de|en/terms.html`: nur die Kontaktadresse
+  psm@regurk.ie → support@paketshopmanager.app (Text und `mailto:`-Links), sonst unverändert (Anwalt).
 
 | Datei | Seite |
 | --- | --- |

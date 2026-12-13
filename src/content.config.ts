@@ -4,7 +4,6 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
-import { existsSync, readdirSync } from 'node:fs';
 
 /** Video-Felder, gemeinsam für Regal-Elemente und Reel-Landepfade. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -54,9 +53,14 @@ function pruefeVideo(d: VideoDaten, ctx: z.RefinementCtx, pflicht: boolean, wofu
   }
 }
 
-// ── Das Regal: der begrenzte Feed. Ein Element = ein Ordner mit index.md (+ Medien). ──────────────
+// Sprachen der Übersetzungen (Deutsch ist die Quelle). „gegengelesen_von“ ist nur ein Status für die Pflege:
+// fehlt er, gilt der Text als noch nicht von einem Muttersprachler gegengelesen. Er blockiert nichts und wird nie angezeigt.
+const gegengelesen = z.string().min(2).optional();
+const uebersetzungsId = ({ entry }: { entry: string }) => entry.replace(/\.md$/, '');
+
+// ── Das Regal: der begrenzte Feed. Quelle: regal/de/<ordner>/index.md (+ Medien). ──────────────────
 const regal = defineCollection({
-  loader: glob({ pattern: '*/index.md', base: './src/content/regal', generateId: ({ entry }) => entry.split('/')[0] }),
+  loader: glob({ pattern: 'de/*/index.md', base: './src/content/regal', generateId: ({ entry }) => entry.split('/')[1] }),
   schema: ({ image }) =>
     z
       .object({
@@ -70,10 +74,9 @@ const regal = defineCollection({
         date: z.coerce.date({ message: 'date fehlt oder ist kein Datum (JJJJ-MM-TT).' }),
         ...videoFelder(image),
         campaign: z.string().regex(/^[a-z0-9-]+$/, { message: 'campaign: nur a–z, 0–9 und -, z. B. schlange.' }).optional(),
-        lang: z.enum(['de', 'tr', 'ar']).default('de'),
         pinned: z.boolean().default(false),
         draft: z.boolean().default(false),
-        // Optional: Platz auf der Startseite statt im Feed (Hero-Clip auf „/“ oder Erklärvideo in Fach 04).
+        // Optional: Platz auf der Startseite statt im Feed (Hero-Clip auf „/“ oder Erklärvideo in Slide 03).
         slot: z.enum(['hero', 'erklaervideo']).optional(),
         in_feed: z.boolean().optional(),
       })
@@ -82,9 +85,20 @@ const regal = defineCollection({
       }),
 });
 
-// ── Kampagnen-Reels = Landepfade /<ordnername>/ ──────────────────────────────────────────────────
+// ── Übersetzungen des Regals: regal/<en|tr|ar>/<ordner>.md – nur Texte; Typ, Datum, Medien kommen aus de/ ──
+const regalText = defineCollection({
+  loader: glob({ pattern: '{en,tr,ar}/*.md', base: './src/content/regal', generateId: uebersetzungsId }),
+  schema: z.object({
+    title: z.string().min(3).max(60, { message: 'title: höchstens 60 Zeichen.' }),
+    alt: z.string().min(10).max(200).optional(),
+    transcript: z.string().min(20).max(400).optional(),
+    gegengelesen_von: gegengelesen,
+  }),
+});
+
+// ── Kampagnen-Reels = Landepfade /<ordnername>/ (Quelle: reels/de/<ordner>/index.md) ──────────────
 const reels = defineCollection({
-  loader: glob({ pattern: '*/index.md', base: './src/content/reels', generateId: ({ entry }) => entry.split('/')[0] }),
+  loader: glob({ pattern: 'de/*/index.md', base: './src/content/reels', generateId: ({ entry }) => entry.split('/')[1] }),
   schema: ({ image }) =>
     z
       .object({
@@ -110,37 +124,40 @@ const reels = defineCollection({
       }),
 });
 
-// ── FAQ: eine Datei pro Frage, Antwort im Text der Datei ─────────────────────────────────────────
+// ── Texte der Reel-Landepfade: reels/<en|tr|ar>/<ordner>.md (gleiche Kampagne, gleiches Video) ──────
+const reelText = defineCollection({
+  loader: glob({ pattern: '{en,tr,ar}/*.md', base: './src/content/reels', generateId: uebersetzungsId }),
+  schema: z
+    .object({
+      title: z.string().min(3).max(60, { message: 'title: höchstens 60 Zeichen.' }),
+      h1: z.string().min(5).max(80, { message: 'h1: höchstens 80 Zeichen.' }),
+      h1_markiert: z.string().min(2).max(8).optional(),
+      subline: z.string().min(20).max(260, { message: 'subline: höchstens 260 Zeichen.' }),
+      alt: z.string().min(10).max(200).optional(),
+      transcript: z.string().min(20).max(400).optional(),
+      gegengelesen_von: gegengelesen,
+    })
+    .superRefine((d, ctx) => {
+      if (d.h1_markiert && !d.h1.includes(d.h1_markiert)) {
+        ctx.addIssue({ code: 'custom', path: ['h1_markiert'], message: 'h1_markiert muss wörtlich in h1 vorkommen.' });
+      }
+    }),
+});
+
+// ── FAQ: eine Datei pro Frage, Antwort im Text. Quelle fragen/de/, Übersetzungen fragen/<sprache>/ ──
 const fragen = defineCollection({
-  loader: glob({ pattern: '*.md', base: './src/content/fragen' }),
+  loader: glob({ pattern: 'de/*.md', base: './src/content/fragen', generateId: ({ entry }) => entry.split('/')[1].replace(/\.md$/, '') }),
   schema: z.object({
     frage: z.string().min(5).max(120, { message: 'frage: höchstens 120 Zeichen.' }),
     reihenfolge: z.number().int({ message: 'reihenfolge: ganze Zahl.' }),
   }),
 });
-
-// ── Sprach-Einstiege /tr/, /ar/ (Konzept Abschnitt 4). Bewusst leer, bis ein Muttersprachler gegengelesen hat. ──
-const SPRACH_ORDNER = './src/content/sprachen';
-const gibtSprachen = existsSync(SPRACH_ORDNER) && readdirSync(SPRACH_ORDNER).some((f) => /^[a-z]{2}\.md$/.test(f));
-const sprachen = defineCollection({
-  // Ohne Sprachdatei kein glob (spart Warnungen im Build-Log).
-  loader: gibtSprachen ? glob({ pattern: '[a-z][a-z].md', base: SPRACH_ORDNER }) : () => [],
+const fragenText = defineCollection({
+  loader: glob({ pattern: '{en,tr,ar}/*.md', base: './src/content/fragen', generateId: uebersetzungsId }),
   schema: z.object({
-    lang: z.enum(['tr', 'ar']),
-    dir: z.enum(['ltr', 'rtl']),
-    name: z.string(), // Name der Sprache in der Sprache selbst, z. B. „Türkçe“
-    gegengelesen_von: z.string().min(2, {
-      message: 'gegengelesen_von: Wer hat als Muttersprachler gegengelesen? Ohne Gegenlesung wird nichts veröffentlicht.',
-    }),
-    title: z.string().max(70),
-    h1: z.string().max(80),
-    text: z.string().max(400),
-    schritte: z.array(z.string().max(140)).length(3),
-    preis: z.string().max(400),
-    button: z.string().max(40),
-    hinweis: z.string().max(200),
-    zur_deutschen_seite: z.string().max(60),
+    frage: z.string().min(5).max(140, { message: 'frage: höchstens 140 Zeichen.' }),
+    gegengelesen_von: gegengelesen,
   }),
 });
 
-export const collections = { regal, reels, fragen, sprachen };
+export const collections = { regal, regalText, reels, reelText, fragen, fragenText };

@@ -1,7 +1,0 @@
-Hier liegen später die Sprach-Einstiege: tr.md (Türkisch) und ar.md (Arabisch, dir: rtl).
-Felder: siehe Schema „sprachen“ in src/content.config.ts. Die Texte stehen im Konzept, Abschnitt 4.
-
-Wichtig: Erst veröffentlichen, wenn eine Muttersprachlerin oder ein Muttersprachler gegengelesen hat.
-Das Pflichtfeld „gegengelesen_von“ hält genau das fest. Ohne Datei hier gibt es weder /tr/ noch /ar/
-noch Sprach-Chips im Kopf.
-

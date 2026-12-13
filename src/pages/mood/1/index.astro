@@ -1,0 +1,19 @@
+---
+// Mood-Vorschau 1 „Nachtschicht“ (noindex, von nirgends verlinkt außer /mood/).
+import Startseite from '../../../components/Startseite.astro';
+import HeroNacht from '../../../moods/nacht/HeroNacht.astro';
+import schrift from '../../../moods/nacht/unbounded-700.woff2?url';
+import { grundKampagne } from '../../../lib/store';
+import { HERO_START as START } from '../../../config/site';
+
+const kampagne = grundKampagne('web');
+---
+
+<Startseite
+  {...START}
+  kampagne={kampagne}
+  heroClip={null}
+  mood={{ id: '1', themeColor: '#05211e', farbschema: 'dark', schrift, title: 'Mood 1 „Nachtschicht“ – Paketshop Manager' }}
+>
+  <HeroNacht slot="hero" {...START} kampagne={kampagne} />
+</Startseite>

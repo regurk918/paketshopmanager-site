@@ -41,5 +41,13 @@ export const TEXT = {
   },
 } as const;
 
+/** Hero der Startseite (auch für die Mood-Vorschauen). */
+export const HERO_START = {
+  h1: '3 Buchstaben tippen. Paket gefunden.',
+  markiert: 'Pak',
+  unterzeile:
+    'Jedes Paket bekommt beim Eingang eine Nummer. Die schreibst du drauf und legst es ins Regal. Kommt der Kunde, tippst du 3 Buchstaben vom Namen – und die App zeigt dir die Nummer.',
+};
+
 /** Pfade, die kein Reel-Ordner belegen darf. */
-export const RESERVIERTE_PFADE = ['regal', 'qr', '404', 'tr', 'ar', 'en', 'de', '_astro', 'og'];
+export const RESERVIERTE_PFADE = ['regal', 'qr', '404', 'tr', 'ar', 'en', 'de', '_astro', 'og', 'mood'];

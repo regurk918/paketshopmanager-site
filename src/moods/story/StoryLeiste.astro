@@ -1,0 +1,40 @@
+---
+// Story-Leiste oben wie bei Instagram/TikTok-Stories: ein Segment pro Abschnitt, füllt sich beim Scrollen.
+// Rein dekorativ (aria-hidden), keine Animation von selbst – sie folgt nur der Scrollposition.
+const segmente = 10;
+---
+
+<div class="story-leiste" aria-hidden="true">
+  {Array.from({ length: segmente }, () => <span><i></i></span>)}
+</div>
+
+<script>
+  const leiste = document.querySelector<HTMLElement>('.story-leiste');
+  const abschnitte = [...document.querySelectorAll<HTMLElement>('main > section')];
+  const teile = leiste ? [...leiste.querySelectorAll<HTMLElement>('i')] : [];
+  // So viele Segmente wie Abschnitte (falls die Zahl abweicht, überzählige ausblenden).
+  teile.forEach((t, i) => (t.parentElement!.hidden = i >= abschnitte.length));
+  let geplant = false;
+  const aktualisieren = () => {
+    geplant = false;
+    const mitte = scrollY + innerHeight * 0.6;
+    abschnitte.forEach((a, i) => {
+      if (!teile[i]) return;
+      const oben = a.offsetTop;
+      const p = Math.min(1, Math.max(0, (mitte - oben) / Math.max(1, a.offsetHeight)));
+      teile[i].style.transform = `scaleX(${p})`;
+    });
+  };
+  addEventListener(
+    'scroll',
+    () => {
+      if (!geplant) {
+        geplant = true;
+        requestAnimationFrame(aktualisieren);
+      }
+    },
+    { passive: true },
+  );
+  addEventListener('resize', aktualisieren);
+  aktualisieren();
+</script>

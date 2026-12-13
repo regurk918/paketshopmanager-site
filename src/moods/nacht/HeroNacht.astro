@@ -1,0 +1,23 @@
+---
+// Mood 1 „Nachtschicht“: Späti bei Nacht. Der Hero ist die Aufrufanzeige vom Tresen –
+// drei Buchstaben tippen, die Anzeige springt auf die Nummer.
+import './nacht.css';
+import HeroText from '../../components/HeroText.astro';
+import RegalDemo from '../../components/RegalDemo.astro';
+import Anzeige from './Anzeige.astro';
+import type { Kampagne } from '../../lib/store';
+
+interface Props {
+  h1: string;
+  markiert?: string;
+  unterzeile: string;
+  kampagne: Kampagne;
+}
+const { h1, markiert, unterzeile, kampagne } = Astro.props;
+---
+
+<section class="hero hero-nacht huelle" aria-labelledby="hero-titel">
+  <Anzeige />
+  <HeroText h1={h1} markiert={markiert} unterzeile={unterzeile} kampagne={kampagne} />
+  <RegalDemo ebene="h2" regal={false} class="demo-nacht" />
+</section>

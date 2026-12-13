@@ -168,12 +168,16 @@ $$<HTMLElement>('[data-demo]').forEach((demo) => {
   const regal = $$<HTMLElement>('[data-nr]', demo);
   const leer = $('[data-leer]', demo);
   let benutzt = false;
+  // Mood-Bilder (z. B. die LED-Anzeige) hören auf dieses Ereignis: treffer = null heißt „unter 3 Buchstaben“.
+  const melden = (treffer: [number, string, string][] | null) =>
+    demo.dispatchEvent(new CustomEvent('psm:treffer', { bubbles: true, detail: { treffer } }));
   const suche = () => {
     const q = feld.value.trim();
     aus.replaceChildren();
     if (q.length < 3) {
       regal.forEach((p) => p.classList.remove('is-treffer', 'is-gedimmt'));
       if (leer) aus.append(leer);
+      melden(null);
       return;
     }
     if (!benutzt) track('demo_used');
@@ -185,6 +189,7 @@ $$<HTMLElement>('[data-demo]').forEach((demo) => {
       p.classList.toggle('is-treffer', hit);
       p.classList.toggle('is-gedimmt', !hit);
     });
+    melden(treffer);
     if (!treffer.length) {
       const p = document.createElement('p');
       p.className = 'kein-treffer';

@@ -7,8 +7,11 @@ import Symbol from './Symbol.astro';
 interface Props {
   /** Überschrift als h2 (Hero) oder h3 (innerhalb von Fach 03). */
   ebene?: 'h2' | 'h3';
+  /** Das Regal mit Paketen zeigen. Moods setzen eigene Bilder über die Slots „vor“ und „nach“. */
+  regal?: boolean;
+  class?: string;
 }
-const { ebene = 'h2' } = Astro.props;
+const { ebene = 'h2', regal = true, class: klasse } = Astro.props;
 const Titel = ebene;
 
 // Beispielliste aus dem Konzept: Nummer, Name, Lagerort. Alle Namen frei erfunden.
@@ -36,7 +39,8 @@ const faecher: ({ nr: number; b: string; h: string; dreh: string } | null)[] = [
 const id = 'demo-' + ebene;
 ---
 
-<div class="demo" data-demo={JSON.stringify(pakete)}>
+<div class:list={['demo', klasse]} data-demo={JSON.stringify(pakete)}>
+  <slot name="vor" />
   <Titel class="demo-titel" id={`${id}-titel`}>Probier’s aus</Titel>
   <div class="demo-interaktiv">
     <label class="demo-label" for={`${id}-feld`}>Tippe 3 Buchstaben vom Vor- oder Nachnamen.</label>
@@ -75,6 +79,8 @@ const id = 'demo-' + ebene;
       <span class="treffer-fach">Regal 3 · Fach 1</span>
     </div>
   </div>
+  <slot name="nach" />
+  {regal && (
   <div class="regal" role="img" aria-label="Regal mit sechs Paketen, die Nummern 12 bis 17 stehen mit dickem Stift darauf.">
     {
       faecher.map((f) => (
@@ -84,5 +90,6 @@ const id = 'demo-' + ebene;
       ))
     }
   </div>
+  )}
   <p class="demo-fuss" id={`${id}-fuss`}>Beispieldaten, frei erfunden.</p>
 </div>

@@ -1,0 +1,36 @@
+---
+// Textblock des Heros (Zeile, H1 mit den „3 Buchstaben“, Unterzeile, Store-Knopf, Mini-Fakten).
+// Wird vom normalen Hero und von den Mood-Heros benutzt, damit Texte und Store-Logik nur einmal existieren.
+import StoreCta from './StoreCta.astro';
+import Symbol from './Symbol.astro';
+import type { Kampagne } from '../lib/store';
+
+interface Props {
+  h1: string;
+  markiert?: string;
+  unterzeile: string;
+  kampagne: Kampagne;
+}
+const { h1, markiert, unterzeile, kampagne } = Astro.props;
+const teile = markiert && h1.includes(markiert) ? h1.split(markiert) : [h1];
+---
+
+<div class="hero-text">
+  <p class="anhaenger">Die App für deinen Paketshop</p>
+  <h1 id="hero-titel">
+    {
+      teile.length > 1 ? (
+        <Fragment>{teile[0]}<mark>{markiert}</mark>{teile.slice(1).join(markiert)}</Fragment>
+      ) : (
+        h1
+      )
+    }
+  </h1>
+  <p class="hero-unter">{unterzeile}</p>
+  <StoreCta platz="hero" kampagne={kampagne} beobachten />
+  <ul class="fakten">
+    <li><Symbol name="handy" />Für iPhone und Android</li>
+    <li><Symbol name="sprachen" />Deutsch, Englisch, Türkisch, Arabisch</li>
+    <li><Symbol name="konto" />Ohne Konto</li>
+  </ul>
+</div>

@@ -1,0 +1,56 @@
+---
+// Die Aufrufanzeige vom Tresen: zwei leuchtende 7-Segment-Ziffern und eine Laufzeile.
+// Rein dekorativ (aria-hidden); das Ergebnis für Screenreader steht in der Trefferliste der Mini-Suche.
+import { SEGMENTE, an, type Segment } from './segmente';
+
+const start = '17';
+const zeile = 'Tom Becker · Regal 2 · Fach 3';
+const namen = Object.keys(SEGMENTE) as Segment[];
+---
+
+<div class="anzeige" data-anzeige data-start-nr={start} data-start-zeile={zeile} aria-hidden="true">
+  <svg class="anzeige-ziffern" viewBox="-6 -4 148 114" focusable="false">
+    {
+      [...start].map((z, i) => (
+        <g data-ziffer transform={`translate(${i * 76} 0) skewX(-6)`}>
+          {namen.map((n) => {
+            const s = SEGMENTE[n];
+            return <rect data-seg={n} class:list={['seg', an(z).has(n) && 'an']} x={s.x} y={s.y} width={s.w} height={s.h} rx="5" />;
+          })}
+        </g>
+      ))
+    }
+  </svg>
+  <div class="anzeige-text">
+    <p class="anzeige-kopf"><span class="anzeige-punkt"></span>Jetzt dran</p>
+    <p class="anzeige-zeile" data-anzeige-zeile>{zeile}</p>
+  </div>
+</div>
+
+<script>
+  import { an } from './segmente';
+
+  // Hört auf die Mini-Suche (Ereignis psm:treffer aus main.ts) und zeigt die erste Nummer an.
+  // Die Anzeige steht neben der Suche im selben Hero, deshalb wird am Hero gelauscht.
+  document.querySelectorAll<HTMLElement>('[data-anzeige]').forEach((anz) => {
+    const demo = anz.closest('section') ?? document;
+    const ziffern = [...anz.querySelectorAll<SVGGElement>('[data-ziffer]')];
+    const zeile = anz.querySelector<HTMLElement>('[data-anzeige-zeile]')!;
+    const zeigen = (nr: string, text: string) => {
+      const z = nr.padStart(2, ' ').slice(-2);
+      ziffern.forEach((g, i) =>
+        g.querySelectorAll<SVGRectElement>('[data-seg]').forEach((r) => r.classList.toggle('an', an(z[i]).has(r.dataset.seg!))),
+      );
+      zeile.textContent = text;
+      anz.classList.remove('blitz');
+      void anz.offsetWidth; // Animation neu starten
+      anz.classList.add('blitz');
+    };
+    demo.addEventListener('psm:treffer', (e) => {
+      const t = (e as CustomEvent<{ treffer: [number, string, string][] | null }>).detail.treffer;
+      if (t === null) zeigen(anz.dataset.startNr!, anz.dataset.startZeile!);
+      else if (t.length === 0) zeigen('--', 'Kein Paket mit diesem Namen');
+      else zeigen(String(t[0][0]), `${t[0][1]} · ${t[0][2]}${t.length > 1 ? ` (+${t.length - 1})` : ''}`);
+    });
+  });
+</script>

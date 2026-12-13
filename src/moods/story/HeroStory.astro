@@ -1,0 +1,40 @@
+---
+// Mood 2 „Story“: Die Besucher kommen aus Reels – die Seite fühlt sich an wie eine Story.
+// Erste Slide in Violett, die Mini-Suche als Frage-Sticker, daneben der echte Such-Bildschirm der App.
+import './story.css';
+import { Picture } from 'astro:assets';
+import HeroText from '../../components/HeroText.astro';
+import RegalDemo from '../../components/RegalDemo.astro';
+import StoryLeiste from './StoryLeiste.astro';
+import suche from '../../assets/screens/suche-muel.jpg';
+import type { Kampagne } from '../../lib/store';
+
+interface Props {
+  h1: string;
+  markiert?: string;
+  unterzeile: string;
+  kampagne: Kampagne;
+}
+const { h1, markiert, unterzeile, kampagne } = Astro.props;
+---
+
+<StoryLeiste />
+<section class="hero hero-story" aria-labelledby="hero-titel">
+  <div class="huelle hero-story-raster">
+    <HeroText h1={h1} markiert={markiert} unterzeile={unterzeile} kampagne={kampagne} />
+    <div class="story-buehne">
+      <div class="story-handy">
+        <Picture
+          src={suche}
+          alt="Paket-Suche in der App: „Mül“ getippt, Peter Müller mit Nummer 3 und Lagerort Regal 1 + Fach 2."
+          widths={[240, 360, 480]}
+          sizes="(min-width: 960px) 260px, 46vw"
+          formats={['avif', 'webp']}
+          loading="eager"
+          fetchpriority="low"
+        />
+      </div>
+      <RegalDemo ebene="h2" regal={false} class="demo-story" />
+    </div>
+  </div>
+</section>

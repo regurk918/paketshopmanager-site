@@ -1,0 +1,79 @@
+---
+// Übersicht der Mood-Vorschauen zum Vergleichen. noindex, von nirgends verlinkt.
+import Basis from '../../layouts/Basis.astro';
+import { MOODS } from '../../moods/moods';
+import { url } from '../../lib/pfad';
+---
+
+<Basis title="Gestaltung vergleichen – Paketshop Manager" kanonisch="/" nieIndexieren>
+  <section class="huelle seite-kopf mood-liste" aria-labelledby="mood-titel">
+    <h1 id="mood-titel">Drei Gestaltungen zum Vergleichen</h1>
+    <p>Inhalt, Preise, Rechtslinks und Store-Logik sind überall gleich. Nur die Gestaltung ändert sich.</p>
+    <ol>
+      {
+        MOODS.map((m) => (
+          <li>
+            <a href={url(`/mood/${m.n}/`)}>
+              <span class="mood-farben" aria-hidden="true">
+                {m.farben.map((f) => (
+                  <i style={`background:${f}`} />
+                ))}
+              </span>
+              <b>
+                Mood {m.n}: {m.name}
+              </b>
+              <span>{m.zeile}</span>
+            </a>
+          </li>
+        ))
+      }
+      <li>
+        <a href={url('/')}>
+          <span class="mood-farben" aria-hidden="true">
+            <i style="background:#ffffff" /><i style="background:#e7d3b5" /><i style="background:#14b8a6" /><i style="background:#0f766e" /><i style="background:#1a1a2e" />
+          </span>
+          <b>Aktuelles Design: Regal</b>
+          <span>Weiß, Kraftpapier-Pakete mit Edding-Nummern, Regalböden in Teal (zum Vergleich).</span>
+        </a>
+      </li>
+    </ol>
+  </section>
+</Basis>
+
+<style>
+  .mood-liste ol {
+    list-style: none;
+    padding: 0;
+    margin: 32px 0 72px;
+    display: grid;
+    gap: 16px;
+    max-width: 44rem;
+  }
+  .mood-liste a {
+    display: grid;
+    gap: 6px;
+    padding: 18px 20px;
+    border: 2px solid #1a1a2e;
+    border-radius: 12px;
+    color: #1a1a2e;
+    text-decoration: none;
+  }
+  .mood-liste a:hover {
+    background: #f0fdfa;
+  }
+  .mood-liste b {
+    font-size: 1.25rem;
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+  .mood-farben {
+    display: flex;
+    gap: 4px;
+  }
+  .mood-farben i {
+    width: 28px;
+    height: 16px;
+    border-radius: 3px;
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.2);
+  }
+</style>

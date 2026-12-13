@@ -2,14 +2,9 @@
 import Startseite from '../components/Startseite.astro';
 import { slotClip } from '../lib/regal';
 import { grundKampagne } from '../lib/store';
+import { HERO_START } from '../config/site';
 
 const heroClip = await slotClip('hero');
 ---
 
-<Startseite
-  h1="3 Buchstaben tippen. Paket gefunden."
-  markiert="Pak"
-  unterzeile="Jedes Paket bekommt beim Eingang eine Nummer. Die schreibst du drauf und legst es ins Regal. Kommt der Kunde, tippst du 3 Buchstaben vom Namen – und die App zeigt dir die Nummer."
-  kampagne={grundKampagne('web')}
-  heroClip={heroClip}
-/>
+<Startseite {...HERO_START} kampagne={grundKampagne('web')} heroClip={heroClip} />

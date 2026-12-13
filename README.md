@@ -7,7 +7,11 @@ Grundlage ist das freigegebene Konzept `Konzepte/landingpage-konzept.md` (liegt 
 - Reel-Landepfade `/schlange/`, `/paketberg/`, `/preis/` (eigener Hero, eigene Kampagnen-Kennung, eigenes Vorschaubild)
 - Das Regal: begrenzter Feed, Seiten `/regal/2/` … zum Nachladen und für Besucher ohne JavaScript
 - `/qr/`: Weiche für QR-Codes (schickt je nach Handy in den passenden Store)
-- `404.html`, `robots.txt`, `sitemap.xml`
+- Vier Sprachen: Deutsch an der Wurzel, Englisch `/en/`, Türkisch `/tr/`, Arabisch `/ar/` (rechts nach links), jeweils alle
+  Seiten oben mit denselben Unterpfaden; Sprachumschalter im Kopf und im Footer; automatische Sprachwahl nach Browsersprache
+- Rechtstexte als eigene Leseseiten: `/impressum/`, `/datenschutz/`, `/agb/`, `/support/`, `/en/privacy/`, `/en/terms/`,
+  `/en/support/` (immer `noindex`; Quelle `src/recht/`)
+- `404.html` (plus `/<sprache>/404/`), `robots.txt`, `sitemap.xml` (alle Sprachen mit hreflang)
 
 Pflegen per „Datei rein, Block da“: siehe **[AGENTS.md](AGENTS.md)**.
 
@@ -77,7 +81,13 @@ npm run pruefen                                # Ende-zu-Ende im Browser (Playwr
 BILDER=1 npm run pruefen                       # dazu Screenshots nach docs/screenshots/
 ```
 
-`npm run pruefen` crawlt alle Seiten, Links und Bilder, testet Mini-Suche, Sticky-Leiste, Plan-B-Blatt, Feed (2× automatisch, dann Knopf, dann Schlusskarte), reduzierte Bewegung, Reel-Pfade, Kampagnen-Kennungen, Geräteerkennung und die Seite ohne JavaScript. Es schickt keine Anfrage nach außen (Stores, psm.regurk.ie werden abgefangen).
+`npm run pruefen` läuft für alle vier Sprachen: Es crawlt alle Seiten, Links und Bilder (dazu `lang`, `dir`, canonical,
+hreflang, Store- und Rechtslinks je Sprache), testet Mini-Suche, Sticky-Leiste, Plan-B-Blatt (auch gespiegelt auf Arabisch),
+Feed (2× automatisch, dann Knopf, dann Schlusskarte), reduzierte Bewegung, Reel-Pfade, Kampagnen-Kennungen, QR-Weiche,
+die automatische Sprachwahl mit nachgestellten Browsersprachen (mit und ohne gespeicherte Wahl, ohne JavaScript, als
+Googlebot), den Sprachumschalter (Tastatur, Escape, Wahl merken, Kampagne mitnehmen), die Rechtstexte (wortgleich mit
+`src/recht/`, keine Umleitung, Ziele der alten Adressen), Geräteerkennung, die Seite ohne JavaScript, Überlauf bei 360/390 px
+und axe-core (WCAG 2.2 AA) auf jeder Seite, auch rechts-nach-links. Es schickt keine Anfrage nach außen (Stores werden abgefangen).
 
 ## Gestaltung: „Story“
 
@@ -95,33 +105,44 @@ Slide auf Pflaume (`#1B1036`), oben füllt sich die Story-Leiste beim Scrollen, 
 
 Regeln: nie Weiß auf `#14B8A6` (2,5:1). Fokusrahmen Weiß auf dunklen, Pflaume auf hellen Slides. Pink (`#FF7EB6`) nur als
 kleiner Sticker-Akzent (Chips, Typ-Etiketten, Farbkante des Frage-Stickers). Schrift: Bricolage Grotesque 800 für
-Überschriften und Zahlen (Untermenge, 18 KB, plus 2 KB für ş/ğ/İ), sonst Systemschrift. Bewegung: Sticker ploppen federnd
+Überschriften und Zahlen (Untermenge, 18 KB, plus 2 KB für ş/ğ/İ), Cairo 800 für arabische Überschriften (Untermenge,
+11,7 KB, nur auf `/ar/`), sonst Systemschrift. Rechts-nach-links: Abstände logisch (`inline-start/end`), Sticker kippen
+gespiegelt (`--spiegel`), Story-Leiste füllt sich von rechts. Bewegung: Sticker ploppen federnd
 auf; bei reduzierter Bewegung steht alles still und gerade.
 
 ## Analytics
 
-Bewusst noch keins (Tool nicht gewählt). Alle Ereignisse aus dem Konzept (`store_click`, `fallback_shown`, `fallback_copy`, `demo_used`, `video_play`, `lang_open`, `feed_more`, `faq_open`, dazu `pageview`) laufen durch **eine** Funktion: `src/scripts/track.ts`. Sie tut heute nichts. Dort kommt der cookielose Beacon hin, sonst nirgends. Beim Einbau den Website-Abschnitt der Datenschutzerklärung auf psm.regurk.ie ergänzen.
+Bewusst noch keins (Tool nicht gewählt). Alle Ereignisse aus dem Konzept (`store_click`, `fallback_shown`, `fallback_copy`, `demo_used`, `video_play`, `lang_open`, `feed_more`, `faq_open`, dazu `pageview`) laufen durch **eine** Funktion: `src/scripts/track.ts`. Sie tut heute nichts. Dort kommt der cookielose Beacon hin, sonst nirgends. Beim Einbau den Website-Abschnitt der Datenschutzerklärung (`src/recht/`) ergänzen lassen.
 
 ## Struktur
 
 ```
 src/
-  content/            Inhalte (Drop-in): regal/, reels/, fragen/, sprachen/
+  content/            Inhalte (Drop-in): regal/, reels/, fragen/ – je ein Ordner pro Sprache (de = Quelle, en, tr, ar)
+  i18n/               Oberflächentexte de.ts (Quelle), en.ts, tr.ts, ar.ts; sprachen.ts (Pfade); sprachwahl.ts (Sprachwahl)
+  recht/              Rechtstexte (unveränderte HTML-Quellen von psm.regurk.ie)
   content.config.ts   Schema mit deutschen Fehlermeldungen
   integrations/       inhalt-pruefung.mjs: Tabu-Wörter, „gratis“ ohne Preis, Dateigrößen, Paketdienst-Farben, Datum
   components/         Slides der Seite (Hero, Problem, Loesung, Ablauf, Funktionen, Daten, Preis, Faq, Regal…, Schluss),
                       MiniSuche (Frage-Sticker), StoryLeiste
   layouts/Basis.astro Kopf (Meta, noindex-Schalter, OS-Erkennung, OG, JSON-LD), Fuß, Leiste, Plan B
-  lib/                pfad.ts (Basis-Pfad), store.ts (Store-Links, Kampagnen), regal.ts (Feed), medien.ts (Videos)
+  lib/                pfad.ts (Basis-Pfad), store.ts (Store-Links, Kampagnen), regal.ts (Feed), medien.ts (Videos),
+                      seiten.ts (welche Seite in welcher Sprache), fragen.ts (FAQ je Sprache), recht.ts (Rechtstexte)
+  pages/[...pfad].astro  alle Seiten aller Sprachen aus einer Route; 404.astro
   scripts/            main.ts (das einzige Script, < 8 KB), track.ts (Analytics-Platz)
   styles/global.css   Gestaltung „Story“ (Farben, Slides, Sticker, Bewegung)
   assets/             Schrift (Untermenge), Screenshots, Store-Badges, App-Icon
-public/og/            Vorschaubilder fürs Teilen; public/favicon.svg + PNG-Icons (beides: npm run og)
+public/og/            Vorschaubilder fürs Teilen (je Sprache); public/favicon.svg + PNG-Icons (beides: npm run og)
+public/_redirects     alte Pfade der Rechtstexte (für Cloudflare)
+redirects/            psm-regurk-ie.json: Weiterleitungsliste psm.regurk.ie → paketshopmanager.app
 scripts/              og-bilder.mjs, pruefen.mjs
 docs/screenshots/     Screenshots der Prüfung
 ```
 
 ## Rechtliches
 
-Impressum, Datenschutz, AGB und Support liegen auf `psm.regurk.ie` und werden im Footer (und Impressum zusätzlich im Kopf) verlinkt. Diese Seite enthält keine eigenen Rechtstexte.
-Schrift: Bricolage Grotesque (SIL OFL 1.1), selbst gehostet, Lizenz in `src/assets/fonts/lizenzen/`.
+Impressum, Datenschutz, AGB und Support sind seit dem Umzug von `psm.regurk.ie` Seiten dieser Website (Quelle `src/recht/`,
+Wortlaut unverändert übernommen, siehe AGENTS.md Rezept 11). Sie tragen immer `noindex`. Die alten Adressen leiten dauerhaft
+um (`redirects/psm-regurk-ie.json`). Die Datenschutzerklärung beschreibt bisher nur die App; der Abschnitt zur Website fehlt
+noch und kommt vom Anwalt.
+Schriften: Bricolage Grotesque und Cairo (beide SIL OFL 1.1), selbst gehostet, Lizenzen in `src/assets/fonts/lizenzen/`.

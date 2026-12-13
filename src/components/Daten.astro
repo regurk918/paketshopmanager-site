@@ -1,0 +1,35 @@
+---
+// Fach 06: Vertrauen mit Grenzen, nicht mit Superlativen.
+import FachKopf from './FachKopf.astro';
+import { RECHT } from '../config/site';
+---
+
+<section class="fach" aria-labelledby="daten-titel">
+  <div class="huelle">
+    <FachKopf nr="05" id="daten-titel">Deine Paketdaten bleiben im Laden.</FachKopf>
+    <div class="zweispaltig">
+      <div>
+        <p>
+          Namen, Nummern, Lagerorte: Alles wird nur auf deinem Handy gespeichert. Keine Cloud, kein Konto, keine Werbung.
+          Auch wir sehen deine Daten nicht. Die Texterkennung läuft direkt auf dem Handy.
+        </p>
+        <p><a href={RECHT.datenschutz}>Datenschutzerklärung lesen</a></p>
+      </div>
+      <div class="ehrlich">
+        <h3>Ehrlich gesagt</h3>
+        <ul>
+          <li>Ein Handy pro Laden. Jedes Handy zählt seine eigenen Nummern.</li>
+          <li>Löschst du die App, sind auch die Daten weg.</li>
+          <li>
+            Die Abholung bestätigst du weiter wie gewohnt beim Paketdienst. Paketshop Manager ersetzt dessen Gerät oder App
+            nicht.
+          </li>
+          <li>
+            Name oder Paketdienst falsch erfasst? Paket als abgeholt markieren und neu anlegen. Nachträglich ändern kannst du
+            nur den Lagerort.
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>

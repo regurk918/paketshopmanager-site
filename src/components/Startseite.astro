@@ -1,0 +1,98 @@
+---
+// Die ganze Scroll-Geschichte. Startseite und Reel-Landepfade teilen sie; nur der Hero und die
+// Kampagne unterscheiden sich (Message-Match).
+import { getCollection } from 'astro:content';
+import Basis from '../layouts/Basis.astro';
+import Hero from './Hero.astro';
+import Problem from './Problem.astro';
+import Loesung from './Loesung.astro';
+import Ablauf from './Ablauf.astro';
+import Funktionen from './Funktionen.astro';
+import Daten from './Daten.astro';
+import Preis from './Preis.astro';
+import Faq from './Faq.astro';
+import RegalAbschnitt from './RegalAbschnitt.astro';
+import Schluss from './Schluss.astro';
+import Steckbrief from './Steckbrief.astro';
+import { slotClip } from '../lib/regal';
+import type { Clip } from '../lib/medien';
+import type { Kampagne } from '../lib/store';
+import { APP, PREIS, TEXT } from '../config/site';
+import { absolut } from '../lib/pfad';
+import { APP_STORE_URL, PLAY_URL } from '../lib/store';
+
+interface Props {
+  title?: string;
+  h1: string;
+  markiert?: string;
+  unterzeile: string;
+  kampagne: Kampagne;
+  heroClip: Clip | null;
+  ogBild?: string;
+  ogTitle?: string;
+}
+const { title, h1, markiert, unterzeile, kampagne, heroClip, ogBild, ogTitle } = Astro.props;
+const erklaervideo = await slotClip('erklaervideo');
+const fragen = (await getCollection('fragen')).sort((a, b) => a.data.reihenfolge - b.data.reihenfolge);
+
+const start = absolut('/', Astro.site);
+const jsonLd: object[] = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'MobileApplication',
+    name: APP.name,
+    operatingSystem: 'iOS 15.5 oder neuer, Android',
+    applicationCategory: 'BusinessApplication',
+    inLanguage: ['de', 'en', 'tr', 'ar'],
+    url: start,
+    downloadUrl: [APP_STORE_URL, PLAY_URL],
+    description: TEXT.meta.description,
+    offers: [
+      {
+        '@type': 'Offer',
+        price: PREIS.monatZahl,
+        priceCurrency: 'EUR',
+        priceSpecification: { '@type': 'UnitPriceSpecification', price: PREIS.monatZahl, priceCurrency: 'EUR', billingDuration: 'P1M', valueAddedTaxIncluded: true },
+      },
+      {
+        '@type': 'Offer',
+        price: PREIS.jahrZahl,
+        priceCurrency: 'EUR',
+        priceSpecification: { '@type': 'UnitPriceSpecification', price: PREIS.jahrZahl, priceCurrency: 'EUR', billingDuration: 'P1Y', valueAddedTaxIncluded: true },
+      },
+    ],
+    publisher: { '@type': 'Organization', name: APP.anbieter },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: APP.anbieter,
+    email: APP.email,
+    url: start,
+    sameAs: [APP_STORE_URL, PLAY_URL],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: fragen.map((f) => ({
+      '@type': 'Question',
+      name: f.data.frage,
+      acceptedAnswer: { '@type': 'Answer', text: (f.body ?? '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').trim() },
+    })),
+  },
+];
+---
+
+<Basis title={title} kanonisch="/" kampagne={kampagne} ogBild={ogBild} ogTitle={ogTitle} jsonLd={jsonLd}>
+  <Hero h1={h1} markiert={markiert} unterzeile={unterzeile} kampagne={kampagne} clip={heroClip} />
+  <Problem />
+  <Loesung mitDemo={!!heroClip} />
+  <Ablauf clip={erklaervideo} />
+  <Funktionen />
+  <Daten />
+  <Preis kampagne={kampagne} />
+  <Faq />
+  <RegalAbschnitt kampagne={kampagne} />
+  <Schluss kampagne={kampagne} />
+  <Steckbrief slot="vor-fuss" />
+</Basis>

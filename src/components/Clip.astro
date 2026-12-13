@@ -1,0 +1,47 @@
+---
+// Ein Video ohne Ton: Poster, sichtbarer Play-Knopf, Textfassung darunter.
+// auto = stumm in Schleife, startet erst bei Sichtbarkeit (nie bei reduzierter Bewegung oder Save-Data).
+// Ohne auto: Steuerelemente, Start nur auf Tipp.
+import { getImage } from 'astro:assets';
+import type { Clip } from '../lib/medien';
+import Symbol from './Symbol.astro';
+
+interface Props {
+  clip: Clip;
+  auto?: boolean;
+  id: string;
+  eager?: boolean;
+}
+const { clip, auto = false, id, eager = false } = Astro.props;
+const poster = await getImage({ src: clip.poster, width: 540, format: 'webp' });
+---
+
+<figure class="clip" data-clip={id}>
+  <div class="clip-rahmen">
+    <video
+      muted
+      playsinline
+      loop={auto}
+      controls={!auto}
+      preload="none"
+      poster={poster.src}
+      width="540"
+      height="960"
+      data-auto={auto ? '' : undefined}
+      aria-label={clip.alt}
+      data-eager={eager ? '' : undefined}
+    >
+      {clip.av1 && <source src={clip.av1} type='video/mp4; codecs="av01.0.05M.08"' />}
+      <source src={clip.mp4} type="video/mp4" />
+    </video>
+    {
+      auto && (
+        <button type="button" class="clip-play" data-clip-play>
+          <Symbol name="play" />
+          Video abspielen
+        </button>
+      )
+    }
+  </div>
+  <figcaption>{clip.transcript}</figcaption>
+</figure>

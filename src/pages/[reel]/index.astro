@@ -1,0 +1,37 @@
+---
+// Reel-Landepfade /schlange/, /paketberg/, /preis/ … – ein Ordner in src/content/reels/ = ein Pfad.
+// Oben steht genau die Botschaft des Reels (Message-Match), darunter die ganze Geschichte.
+import type { GetStaticPaths } from 'astro';
+import { getCollection, type CollectionEntry } from 'astro:content';
+import { existsSync } from 'node:fs';
+import Startseite from '../../components/Startseite.astro';
+import { clipAus } from '../../lib/medien';
+import { grundKampagne } from '../../lib/store';
+import { RESERVIERTE_PFADE } from '../../config/site';
+
+export const getStaticPaths = (async () => {
+  const reels = await getCollection('reels', (r) => !r.data.draft);
+  for (const r of reels) {
+    if (RESERVIERTE_PFADE.includes(r.id) || !/^[a-z0-9-]+$/.test(r.id)) {
+      throw new Error(`Reel-Ordner „${r.id}“: Name ist reserviert oder enthält andere Zeichen als a–z, 0–9 und -.`);
+    }
+  }
+  return reels.map((reel) => ({ params: { reel: reel.id }, props: { reel } }));
+}) satisfies GetStaticPaths;
+
+const { reel } = Astro.props as { reel: CollectionEntry<'reels'> };
+const d = reel.data;
+const og = `/og/${reel.id}.jpg`;
+const ogBild = existsSync(`public${og}`) ? og : undefined;
+---
+
+<Startseite
+  title={`${d.h1} – Paketshop Manager`}
+  h1={d.h1}
+  markiert={d.h1_markiert}
+  unterzeile={d.subline}
+  kampagne={grundKampagne(d.utm_campaign, d.ct)}
+  heroClip={clipAus(d, reel.filePath)}
+  ogBild={ogBild}
+  ogTitle={d.h1}
+/>

@@ -1,0 +1,26 @@
+---
+// Fach 08: FAQ als <details>, funktioniert ohne JavaScript. Eine Datei pro Frage in src/content/fragen/.
+import { getCollection, render } from 'astro:content';
+import FachKopf from './FachKopf.astro';
+
+const fragen = (await getCollection('fragen')).sort((a, b) => a.data.reihenfolge - b.data.reihenfolge);
+const gerendert = await Promise.all(fragen.map(async (f) => ({ f, Inhalt: (await render(f)).Content })));
+---
+
+<section class="fach" id="fragen" aria-labelledby="faq-titel">
+  <div class="huelle">
+    <FachKopf nr="07" id="faq-titel">Fragen, kurz beantwortet</FachKopf>
+    <div class="faq">
+      {
+        gerendert.map(({ f, Inhalt }) => (
+          <details data-faq={f.id} id={`frage-${f.id}`}>
+            <summary>{f.data.frage}</summary>
+            <div class="faq-antwort">
+              <Inhalt />
+            </div>
+          </details>
+        ))
+      }
+    </div>
+  </div>
+</section>

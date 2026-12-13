@@ -1,0 +1,38 @@
+---
+// Fach 07: Der Preis, glasklar, mit allen Abo-Bedingungen (übereinstimmend mit den AGB).
+import FachKopf from './FachKopf.astro';
+import StoreCta from './StoreCta.astro';
+import Symbol from './Symbol.astro';
+import { RECHT } from '../config/site';
+import type { Kampagne } from '../lib/store';
+
+interface Props {
+  kampagne: Kampagne;
+}
+const { kampagne } = Astro.props;
+---
+
+<section class="fach" id="preis" aria-labelledby="preis-titel">
+  <div class="huelle">
+    <FachKopf nr="06" id="preis-titel">Ein Preis. Alles drin.</FachKopf>
+    <div class="zweispaltig">
+      <div class="preiskarte">
+        <p class="preis-gratis">30 Tage gratis</p>
+        <p class="preis-zeile zahl">danach <b>1,99 €</b> im Monat</p>
+        <p class="preis-zeile zahl">oder <b>19,99 €</b> im Jahr <span style="white-space:nowrap">(ca. 1,67 € im Monat)</span></p>
+        <p class="preis-tag">Keine 7 Cent am Tag.</p>
+        <ul class="haken">
+          <li><Symbol name="haken" />Alle Funktionen</li>
+          <li><Symbol name="haken" />iPhone und Android</li>
+          <li><Symbol name="haken" />Ohne Werbung</li>
+        </ul>
+        <StoreCta platz="preis" kampagne={kampagne} preiszeile={false} beobachten />
+      </div>
+      <p class="kleingedrucktes">
+        Preise inkl. MwSt. Abo und Zahlung laufen über den App Store oder Google Play. Ohne Abo lässt sich die App nicht
+        nutzen. Das Abo verlängert sich automatisch, wenn du nicht spätestens 24 Stunden vor Ablauf kündigst – das gilt auch
+        für die Testphase. Paketshop Manager ist für die gewerbliche Nutzung gedacht (siehe <a href={RECHT.agb}>AGB</a>).
+      </p>
+    </div>
+  </div>
+</section>

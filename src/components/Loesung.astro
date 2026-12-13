@@ -1,0 +1,101 @@
+---
+// Fach 03 „Nummer statt Name“: Der Paketberg rastet ins Regal ein (Signatur-Moment 2),
+// dann die 3 Schritte. Die Mini-Suche steht hier nur, wenn der Hero schon einen Clip zeigt.
+import FachKopf from './FachKopf.astro';
+import Paket from './Paket.astro';
+import RegalDemo from './RegalDemo.astro';
+
+interface Props {
+  mitDemo: boolean;
+}
+const { mitDemo } = Astro.props;
+
+// Wie im App-Icon: 1 und 2 oben, 3 Mitte rechts, 4 und 5 unten.
+const belegung = [1, 2, null, null, null, 3, 4, 5, null];
+const dreh = ['-5deg', '4deg', '', '', '', '-3deg', '3deg', '-4deg', ''];
+---
+
+<section class="fach" aria-labelledby="loesung-titel">
+  <div class="huelle">
+    <FachKopf nr="02" id="loesung-titel">Nummer statt Name. In 3&nbsp;Schritten.</FachKopf>
+    <div class="loesung-raster">
+      <div class="regal einrasten" role="img" aria-label="Fünf Pakete liegen jetzt geordnet im Regal, mit den Nummern 1 bis 5.">
+        {
+          belegung.map((nr, i) => (
+            <div class="regal-fach">
+              {nr && (
+                <Paket
+                  nr={nr}
+                  breite={i % 2 ? '72%' : '84%'}
+                  hoehe={i % 3 ? '70%' : '78%'}
+                  dreh={dreh[i]}
+                  zettel={false}
+                  class="drop"
+                  style={`--i:${nr};--dreh-start:${nr % 2 ? 9 : -9}deg`}
+                />
+              )}
+            </div>
+          ))
+        }
+      </div>
+
+      <ol class="schritte">
+        <li class="schritt">
+          <div class="schritt-bild bild-rahmen" aria-hidden="true">
+            <div class="etikett-mini">
+              <span class="feld">AN:</span>
+              <b>Tom Becker</b>
+              Lindenstr. 4
+              <i></i>
+            </div>
+          </div>
+          <div>
+            <span class="schritt-nr">Schritt 1</span>
+            <h3>Paket kommt rein</h3>
+            <p>
+              Scanne das Label mit der Kamera. Die App liest Name und Paketdienst. Klappt das mal nicht, tippst du beides
+              ein. Dann bekommt das Paket seine Nummer.
+            </p>
+          </div>
+        </li>
+        <li class="schritt">
+          <div class="schritt-bild" aria-hidden="true">
+            <div class="regal" style="--brett:5px;grid-template-columns:1fr">
+              <div class="regal-fach" style="aspect-ratio:1/0.85;border:0;padding:12% 10% 0">
+                <Paket nr={17} breite="90%" hoehe="80%" dreh="-4deg" zettel={false} />
+              </div>
+            </div>
+          </div>
+          <div>
+            <span class="schritt-nr">Schritt 2</span>
+            <h3>Nummer drauf, ab ins Regal</h3>
+            <p>
+              Schreib die Nummer groß aufs Paket. Wenn du willst, gibst du in der App noch das Fach an, zum Beispiel
+              „Regal 2 · Fach 1“.
+            </p>
+          </div>
+        </li>
+        <li class="schritt">
+          <div class="schritt-bild bild-rahmen" aria-hidden="true">
+            <span class="drei-buchstaben"><mark>Bec</mark></span>
+          </div>
+          <div>
+            <span class="schritt-nr">Schritt 3</span>
+            <h3>Kunde kommt</h3>
+            <p>
+              Tippe 3 Buchstaben vom Vor- oder Nachnamen. Die App zeigt die Nummer. Paket greifen, als abgeholt markieren,
+              fertig. Die Nummer ist danach wieder frei.
+            </p>
+          </div>
+        </li>
+      </ol>
+    </div>
+    {
+      mitDemo && (
+        <div style="margin-top:56px">
+          <RegalDemo ebene="h3" />
+        </div>
+      )
+    }
+  </div>
+</section>

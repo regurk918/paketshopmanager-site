@@ -1,0 +1,13 @@
+---
+// Kopf eines Fachs: Edding-Nummer auf Kraftpapier-Schild + Überschrift.
+interface Props {
+  nr: string;
+  id: string;
+}
+const { nr, id } = Astro.props;
+---
+
+<div class="fach-kopf">
+  <span class="fach-nr" aria-hidden="true">{nr}</span>
+  <h2 id={id}><slot /></h2>
+</div>

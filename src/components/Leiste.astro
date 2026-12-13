@@ -1,0 +1,34 @@
+---
+// Sticky-Download-Leiste: erscheint, sobald der Hero-Knopf aus dem Bild ist; tritt zurück, solange
+// der Preis-Knopf, der Schluss-CTA oder das Plan-B-Blatt sichtbar ist. Kein Schließen-Knopf, kein Speicher.
+import { storeHref, type Kampagne } from '../lib/store';
+import { url } from '../lib/pfad';
+
+interface Props {
+  kampagne: Kampagne;
+}
+const { kampagne } = Astro.props;
+---
+
+<aside class="leiste" id="download-leiste" aria-label="App herunterladen" data-platz="sticky">
+  <p class="leiste-text"><b>30 Tage gratis</b> dann 1,99 €/Monat</p>
+  <a
+    class="knopf leiste-ios nur-ios"
+    href={storeHref('ios', kampagne)}
+    data-store="ios"
+    aria-label="Paketshop Manager im App Store laden, 30 Tage gratis"
+  >
+    <span>Laden</span><small>App Store</small>
+  </a>
+  <a
+    class="knopf leiste-android nur-android"
+    href={storeHref('android', kampagne)}
+    data-store="android"
+    aria-label="Paketshop Manager bei Google Play laden, 30 Tage gratis"
+  >
+    <span>Laden</span><small>Google Play</small>
+  </a>
+  <a class="knopf leiste-andere" href={url('/#download')}>
+    <span>App laden</span><small>iPhone oder Android</small>
+  </a>
+</aside>

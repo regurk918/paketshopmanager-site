@@ -1,0 +1,88 @@
+---
+// „Probier’s aus“: echte Mini-Suche über erfundene Beispieldaten (Konzept Abschnitt 4, Fach 03).
+// Verhält sich wie die App: ab 3 Buchstaben, Treffer irgendwo im Namen.
+import Paket from './Paket.astro';
+import Symbol from './Symbol.astro';
+
+interface Props {
+  /** Überschrift als h2 (Hero) oder h3 (innerhalb von Fach 03). */
+  ebene?: 'h2' | 'h3';
+}
+const { ebene = 'h2' } = Astro.props;
+const Titel = ebene;
+
+// Beispielliste aus dem Konzept: Nummer, Name, Lagerort. Alle Namen frei erfunden.
+const pakete: [number, string, string][] = [
+  [12, 'Anna Müller', 'Regal 1 · Fach 2'],
+  [13, 'Peter Lehmann', 'Regal 2'],
+  [14, 'Wald GmbH', 'Raum hinten'],
+  [15, 'Aylin Yılmaz', 'Regal 3 · Fach 1'],
+  [16, 'Sebastian Thomas', 'Regal 3 · Fach 1'],
+  [17, 'Tom Becker', 'Regal 2 · Fach 3'],
+];
+
+// Belegung des 3 × 3-Regals (null = leeres Fach). Größen variieren wie echte Pakete.
+const faecher: ({ nr: number; b: string; h: string; dreh: string } | null)[] = [
+  { nr: 12, b: '84%', h: '70%', dreh: '-5deg' },
+  { nr: 13, b: '66%', h: '86%', dreh: '3deg' },
+  null,
+  null,
+  { nr: 17, b: '92%', h: '66%', dreh: '0deg' },
+  { nr: 14, b: '88%', h: '82%', dreh: '-3deg' },
+  { nr: 15, b: '74%', h: '62%', dreh: '4deg' },
+  { nr: 16, b: '84%', h: '76%', dreh: '-2deg' },
+  null,
+];
+const id = 'demo-' + ebene;
+---
+
+<div class="demo" data-demo={JSON.stringify(pakete)}>
+  <Titel class="demo-titel" id={`${id}-titel`}>Probier’s aus</Titel>
+  <div class="demo-interaktiv">
+    <label class="demo-label" for={`${id}-feld`}>Tippe 3 Buchstaben vom Vor- oder Nachnamen.</label>
+    <div class="suchfeld">
+      <Symbol name="lupe" />
+      <input
+        id={`${id}-feld`}
+        type="text"
+        inputmode="search"
+        enterkeyhint="search"
+        autocomplete="off"
+        autocapitalize="words"
+        spellcheck="false"
+        maxlength="24"
+        placeholder="z. B. Mül oder Yıl"
+        aria-describedby={`${id}-hinweis ${id}-fuss`}
+      />
+    </div>
+    <div class="demo-zeile">
+      <p class="demo-hinweis" id={`${id}-hinweis`}>Mindestens 3 Buchstaben</p>
+      <div class="demo-chips" role="group" aria-label="Beispiel einsetzen">
+        <button type="button" data-wert="Mül">Mül</button>
+        <button type="button" data-wert="Yıl">Yıl</button>
+        <button type="button" data-wert="Bec">Bec</button>
+      </div>
+    </div>
+    <div class="demo-ergebnis" data-demo-ergebnis aria-live="polite">
+      <p class="treffer-leer" data-leer><span aria-hidden="true">#</span>Hier erscheint die Nummer.</p>
+    </div>
+  </div>
+  <div class="demo-statisch">
+    <p class="demo-label">So sieht ein Treffer aus, wenn du „Yıl“ tippst:</p>
+    <div class="treffer">
+      <span class="treffer-nr">15</span>
+      <span class="treffer-name">Aylin <mark>Yıl</mark>maz</span>
+      <span class="treffer-fach">Regal 3 · Fach 1</span>
+    </div>
+  </div>
+  <div class="regal" role="img" aria-label="Regal mit sechs Paketen, die Nummern 12 bis 17 stehen mit dickem Stift darauf.">
+    {
+      faecher.map((f) => (
+        <div class="regal-fach">
+          {f && <Paket nr={f.nr} breite={f.b} hoehe={f.h} dreh={f.dreh} zeichnen={f.nr === 17} zettel={f.nr !== 17} />}
+        </div>
+      ))
+    }
+  </div>
+  <p class="demo-fuss" id={`${id}-fuss`}>Beispieldaten, frei erfunden.</p>
+</div>

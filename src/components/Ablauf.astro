@@ -1,0 +1,95 @@
+---
+// Fach 04 „Vom Eingang bis zur Abholung“. Solange es kein Erklärvideo gibt, zeigen drei echte
+// Bildschirme der App den Ablauf. Liegt ein Clip mit slot: erklaervideo im Regal-Ordner,
+// erscheint er hier über den Bildschirmen (Start nur auf Tipp, Steuerelemente, kein Ton).
+import { Picture } from 'astro:assets';
+import FachKopf from './FachKopf.astro';
+import ClipFigur from './Clip.astro';
+import type { Clip } from '../lib/medien';
+import gespeichert from '../assets/screens/gespeichert-nr5.png';
+import suche from '../assets/screens/suche-muel.jpg';
+import abholung from '../assets/screens/abholung.jpg';
+
+interface Props {
+  clip: Clip | null;
+}
+const { clip } = Astro.props;
+
+const schirme = [
+  {
+    bild: gespeichert,
+    karte: true,
+    alt: 'Hinweis in der App: Paket erfolgreich gespeichert. Große Nummer 5. Schreibe diese Nummer auf das Paket von John Chen.',
+    titel: 'Eingang',
+    text: 'Nach dem Scan bekommt das Paket seine Nummer, hier die 5.',
+  },
+  {
+    bild: suche,
+    karte: false,
+    alt: 'Paket-Suche in der App: Eingabe „Mül“, darunter Peter Müller mit Nummer 3 und dem Lagerort Regal 1 + Fach 2.',
+    titel: 'Suche',
+    text: '„Mül“ getippt, schon steht die 3 mit Lagerort da.',
+  },
+  {
+    bild: abholung,
+    karte: false,
+    alt: 'Abholung in der App: Nummer 2, Hans Lehmann, Regal 2 + Fach 1, darunter der Knopf „Als abgeholt markieren“.',
+    titel: 'Abholung',
+    text: 'Paket raus, „Als abgeholt markieren“ – die Nummer ist wieder frei.',
+  },
+];
+---
+
+<section class="fach" aria-labelledby="ablauf-titel">
+  <div class="huelle">
+    <FachKopf nr="03" id="ablauf-titel">Vom Eingang bis zur Abholung</FachKopf>
+    {
+      clip ? (
+        <>
+          <p class="fach-einleitung">
+            Echte App, echte Bildschirmaufnahme, {clip.dauer} Sekunden. Ohne Ton, die Untertitel erklären alles.
+          </p>
+          <div style="max-width:22rem;margin-bottom:48px">
+            <ClipFigur clip={clip} id="erklaervideo" />
+          </div>
+        </>
+      ) : (
+        <p class="fach-einleitung">Echte App, echte Bildschirme. So sieht der Ablauf am Tresen aus.</p>
+      )
+    }
+    <ol class="ablauf">
+      {
+        schirme.map((s, i) => (
+          <li>
+            <figure>
+              <div class="handy">
+                <div class:list={['handy-schirm', s.karte && 'handy-schirm-karte']}>
+                  <Picture
+                    src={s.bild}
+                    alt={s.alt}
+                    widths={[240, 360, 480]}
+                    sizes="(min-width: 960px) 272px, 72vw"
+                    formats={['avif', 'webp']}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </div>
+              </div>
+              <figcaption>
+                <b>
+                  {i + 1}. {s.titel}
+                </b>
+                {s.text}
+              </figcaption>
+            </figure>
+          </li>
+        ))
+      }
+    </ol>
+    <p class="textfassung">
+      Textfassung: Drei echte Bildschirme der App mit erfundenen Namen. Nach dem Scan zeigt die App die Nummer 5 für John
+      Chen. In der Suche reicht „Mül“, und Peter Müller erscheint mit Nummer 3 und Lagerort. Bei der Abholung tippst du auf
+      „Als abgeholt markieren“.
+    </p>
+  </div>
+</section>

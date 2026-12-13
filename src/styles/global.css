@@ -1,0 +1,1570 @@
+/* Paketshop Manager – „Nummer drauf.“ Die Seite ist ein Regal.
+   Farben, Schriften und Abstände aus dem Konzept, Abschnitt 5. */
+
+@font-face {
+  font-family: 'Archivo Etikett';
+  src: url('../assets/fonts/archivo-display.woff2') format('woff2');
+  font-weight: 800;
+  font-style: normal;
+  /* optional: kein Umspringen der Überschrift (CLS 0). Die Datei ist vorgeladen und 11 KB klein. */
+  font-display: optional;
+  unicode-range: U+0000-00FF, U+0131, U+2009, U+2013-2014, U+2018-201E, U+2026, U+202F, U+20AC, U+2212;
+}
+@font-face {
+  font-family: 'Archivo Etikett';
+  src: url('../assets/fonts/archivo-display-tr.woff2') format('woff2');
+  font-weight: 800;
+  font-display: swap;
+  unicode-range: U+0130, U+011E-011F, U+015E-015F;
+}
+@font-face {
+  font-family: 'Edding';
+  src: url('../assets/fonts/marker-digits.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+0023, U+002B, U+0030-0039;
+}
+
+:root {
+  --papier: #ffffff;
+  --tinte: #1a1a2e;
+  --grau: #5b6472;
+  --teal-tinte: #0f766e;
+  --teal-tinte-dunkel: #0b5f58;
+  --teal: #14b8a6;
+  --teal-hauch: #f0fdfa;
+  --teal-treffer: #ccfbf1;
+  --kraft: #e7d3b5;
+  --kraft-kante: #c9ab7f;
+  --warnrot: #dc2626;
+
+  --etikett: 'Archivo Etikett', 'Arial Narrow', system-ui, sans-serif;
+  --text: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --edding: 'Edding', 'Marker Felt', 'Comic Sans MS', cursive;
+
+  --leiste-h: 64px;
+  --brett: 8px;
+  --rand: clamp(20px, 5vw, 40px);
+  --abschnitt: 72px;
+  color-scheme: light;
+}
+@media (min-width: 960px) {
+  :root {
+    --abschnitt: 112px;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-bottom: calc(var(--leiste-h) + env(safe-area-inset-bottom) + 16px);
+  scroll-behavior: smooth;
+}
+body {
+  margin: 0;
+  background: var(--papier);
+  color: var(--tinte);
+  font: 400 1.125rem/1.5 var(--text);
+  overflow-x: clip;
+}
+img,
+svg,
+video {
+  display: block;
+  max-width: 100%;
+}
+img {
+  height: auto;
+}
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--etikett);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(2.4rem, 9vw, 4.5rem);
+}
+h2 {
+  font-size: clamp(2rem, 6.4vw, 3.25rem);
+}
+h3 {
+  font-size: 1.375rem;
+  line-height: 1.15;
+}
+p {
+  margin: 0 0 1em;
+  text-wrap: pretty;
+}
+a {
+  color: var(--teal-tinte);
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1px;
+}
+a:hover {
+  text-decoration-thickness: 2px;
+}
+:focus-visible {
+  outline: 3px solid var(--teal-tinte);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+mark {
+  background: var(--teal-treffer);
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 0.06em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.zahl {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.huelle {
+  width: 100%;
+  max-width: 74rem;
+  margin-inline: auto;
+  padding-inline: var(--rand);
+}
+
+/* ── Sprunglink ───────────────────────────────────────────────────────── */
+.sprung {
+  position: absolute;
+  left: 12px;
+  top: -100px;
+  z-index: 50;
+  background: var(--teal-tinte);
+  color: #fff;
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-weight: 700;
+}
+.sprung:focus {
+  top: 12px;
+}
+
+/* ── Kopf ─────────────────────────────────────────────────────────────── */
+.kopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 14px;
+}
+.marke {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--tinte);
+  text-decoration: none;
+  font-size: 1.0625rem;
+  min-height: 48px;
+}
+.marke svg {
+  width: 34px;
+  height: 34px;
+  flex: none;
+}
+.marke b {
+  font-weight: 800;
+}
+.kopf-rechts {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.kopf-link {
+  font-size: 0.9375rem;
+  color: var(--grau);
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  padding-inline: 4px;
+}
+.kopf .kopf-laden {
+  display: none;
+}
+.sprachen {
+  display: flex;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sprachen a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1.5px solid var(--teal-tinte);
+  border-radius: 999px;
+  text-decoration: none;
+  font-size: 0.9375rem;
+}
+
+/* ── Knöpfe ───────────────────────────────────────────────────────────── */
+.knopf {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 56px;
+  padding: 10px 22px;
+  border-radius: 12px;
+  background: var(--teal-tinte);
+  color: #fff;
+  font: 700 1.125rem/1.15 var(--text);
+  text-decoration: none;
+  border: 0;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.knopf:hover {
+  background: var(--teal-tinte-dunkel);
+  text-decoration: none;
+}
+.knopf small {
+  font-weight: 500;
+  font-size: 0.875rem;
+  opacity: 0.92;
+}
+.knopf-hell {
+  background: #fff;
+  color: var(--teal-tinte);
+  box-shadow: inset 0 0 0 2px #fff;
+}
+.knopf-hell:hover {
+  background: var(--teal-hauch);
+}
+.knopf-rand {
+  background: transparent;
+  color: var(--teal-tinte);
+  box-shadow: inset 0 0 0 2px var(--teal-tinte);
+}
+.knopf-rand:hover {
+  background: var(--teal-hauch);
+}
+
+/* Store-CTA: Ohne JavaScript und auf „anderen“ Geräten stehen beide Knöpfe gleichwertig da.
+   Mit erkanntem iPhone/Android gewinnt der passende Store, der andere wird ein Textlink. */
+.cta-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.cta-knoepfe .knopf {
+  flex: 1 1 15rem;
+}
+.cta-alt {
+  display: none;
+  margin: 12px 0 0;
+  font-size: 1rem;
+}
+.cta-alt a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+}
+html[data-os='ios'] .nur-android,
+html[data-os='android'] .nur-ios {
+  display: none;
+}
+html[data-os='ios'] .cta-alt-android,
+html[data-os='android'] .cta-alt-ios {
+  display: block;
+}
+.preiszeile {
+  font-size: 1rem;
+  color: var(--grau);
+  margin: 12px 0 0;
+  max-width: 34rem;
+}
+
+/* ── Hero ─────────────────────────────────────────────────────────────── */
+.hero {
+  padding-top: 8px;
+  padding-bottom: var(--abschnitt);
+  display: grid;
+  gap: 40px;
+}
+.hero-text {
+  max-width: 36rem;
+}
+.anhaenger {
+  display: inline-block;
+  background: var(--kraft);
+  color: var(--tinte);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  padding: 4px 12px 4px 22px;
+  border-radius: 3px 8px 8px 3px;
+  margin: 0 0 16px;
+  position: relative;
+  transform: rotate(-1.5deg);
+}
+.anhaenger::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-top: -3.5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: inset 0 0 0 1.5px var(--kraft-kante);
+}
+.hero h1 {
+  margin-bottom: 18px;
+}
+.hero-unter {
+  font-size: 1.1875rem;
+  max-width: 34rem;
+  margin-bottom: 24px;
+}
+.fakten {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  list-style: none;
+  padding: 0;
+  margin: 22px 0 0;
+  font-size: 0.9375rem;
+  color: var(--tinte);
+}
+.fakten li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fakten svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--teal-tinte);
+}
+@media (min-width: 960px) {
+  .hero {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    align-items: center;
+    gap: 64px;
+    padding-top: 32px;
+  }
+}
+
+/* ── Regal-Demo (Hero) ────────────────────────────────────────────────── */
+.demo {
+  max-width: 30rem;
+  width: 100%;
+  justify-self: center;
+}
+.demo-titel {
+  font-size: 1.75rem;
+  margin-bottom: 4px;
+}
+.demo-label {
+  display: block;
+  color: var(--grau);
+  font-size: 1rem;
+  margin-bottom: 10px;
+}
+.suchfeld {
+  position: relative;
+}
+.suchfeld svg {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  transform: translateY(-50%);
+  color: var(--grau);
+  pointer-events: none;
+}
+.suchfeld input {
+  width: 100%;
+  min-height: 60px;
+  padding: 12px 16px 12px 50px;
+  font: 600 1.375rem/1 var(--text);
+  color: var(--tinte);
+  background: #fff;
+  border: 2px solid var(--tinte);
+  border-radius: 14px;
+  outline: none;
+}
+.suchfeld input::placeholder {
+  color: #6b7280;
+  font-weight: 400;
+}
+.suchfeld input:focus-visible {
+  border-color: var(--teal-tinte);
+  box-shadow: 0 0 0 3px var(--teal-treffer);
+}
+.demo-zeile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-top: 10px;
+}
+.demo-hinweis {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--grau);
+}
+.demo-chips {
+  display: flex;
+  gap: 8px;
+}
+.demo-chips button {
+  min-width: 56px;
+  min-height: 44px;
+  padding: 0 12px;
+  font: 600 1rem var(--text);
+  color: var(--teal-tinte);
+  background: var(--teal-hauch);
+  border: 1.5px dashed var(--teal-tinte);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.demo-chips button:hover {
+  background: var(--teal-treffer);
+}
+.demo-ergebnis {
+  min-height: 72px;
+  margin: 12px 0 16px;
+}
+.treffer-leer {
+  margin: 0;
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border: 2px dashed #c3c8cf;
+  border-radius: 10px;
+  color: var(--grau);
+  font-size: 1rem;
+}
+.treffer-leer span {
+  font: 2.4rem/1 var(--edding);
+  color: #c3c8cf;
+}
+.treffer {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 16px;
+  align-items: center;
+  padding: 10px 14px;
+  border: 2px dashed var(--teal-tinte);
+  border-radius: 10px;
+  background: #fff;
+}
+.treffer + .treffer {
+  margin-top: 8px;
+}
+.treffer-nr {
+  grid-row: span 2;
+  font: 2.75rem/1 var(--edding);
+  min-width: 2.2ch;
+  text-align: center;
+  animation: stempel 0.15s ease-out;
+}
+.treffer-name {
+  font-weight: 700;
+  font-size: 1.1875rem;
+}
+.treffer-fach {
+  color: var(--grau);
+  font-size: 0.9375rem;
+}
+.kein-treffer {
+  margin: 0;
+  padding: 12px 14px;
+  border: 2px dashed #c3c8cf;
+  border-radius: 10px;
+  font-size: 1rem;
+}
+@keyframes stempel {
+  from {
+    transform: scale(1.08);
+  }
+}
+.demo-statisch {
+  margin: 14px 0 18px;
+}
+.js .demo-statisch {
+  display: none;
+}
+.demo-interaktiv {
+  display: none;
+}
+.js .demo-interaktiv {
+  display: block;
+}
+.demo-fuss {
+  margin: 10px 0 0;
+  font-size: 0.875rem;
+  color: var(--grau);
+}
+
+/* Das Regal: 3 × 3 Fächer, Böden in Teal (wie das App-Icon, nur ohne Paketdienst-Farben) */
+.regal {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: var(--teal-hauch);
+  border: var(--brett) solid var(--teal);
+  border-radius: 6px;
+}
+.regal-fach {
+  aspect-ratio: 1 / 0.92;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border-bottom: var(--brett) solid var(--teal);
+  border-right: 6px solid var(--teal);
+  padding: 10% 8% 0;
+  min-width: 0;
+}
+.regal-fach:nth-child(3n) {
+  border-right: 0;
+}
+.regal-fach:nth-last-child(-n + 3) {
+  border-bottom: 0;
+}
+
+.paket {
+  position: relative;
+  width: var(--b, 82%);
+  height: var(--h, 72%);
+  background: var(--kraft);
+  border-radius: 3px;
+  box-shadow:
+    inset 0 -5px 0 rgb(120 85 40 / 0.16),
+    inset 0 0 0 1px rgb(120 85 40 / 0.28);
+  display: grid;
+  place-items: center;
+  transition:
+    transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.2),
+    opacity 0.2s,
+    box-shadow 0.2s;
+}
+.paket::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: 15%;
+  transform: translateX(-50%);
+  background: rgb(255 255 255 / 0.3);
+}
+.paket-zettel {
+  position: absolute;
+  right: 9%;
+  top: 12%;
+  width: 26%;
+  height: 18%;
+  background: #fff;
+  border-radius: 1px;
+  box-shadow: inset 0 -2px 0 #e5e7eb;
+}
+.paket-nr {
+  position: relative;
+  font: var(--nr-gr, clamp(1.6rem, 7.5vw, 2.6rem)) / 1 var(--edding);
+  color: var(--tinte);
+  transform: rotate(var(--nr-dreh, -4deg));
+}
+.paket-strich {
+  position: relative;
+  width: 78%;
+  height: auto;
+  overflow: visible;
+}
+.paket-strich path {
+  fill: none;
+  stroke: var(--tinte);
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: zeichnen 0.6s 0.5s ease-out forwards;
+}
+@keyframes zeichnen {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.paket.is-treffer {
+  transform: translateY(-8%);
+  box-shadow:
+    inset 0 -5px 0 rgb(120 85 40 / 0.16),
+    0 0 0 3px var(--teal-tinte);
+}
+.paket.is-gedimmt {
+  opacity: 0.35;
+}
+@media (min-width: 960px) {
+  .paket-nr {
+    --nr-gr: 2.4rem;
+  }
+}
+
+/* ── Abschnitte = Fächer, jedes steht auf einem Regalbrett ───────────────── */
+.fach {
+  position: relative;
+  padding-block: var(--abschnitt);
+}
+.fach::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--brett);
+  background: var(--teal);
+  box-shadow: 0 3px 0 rgb(15 118 110 / 0.18);
+}
+.fach-erstes::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: var(--brett);
+  background: var(--teal);
+  box-shadow: 0 3px 0 rgb(15 118 110 / 0.18);
+}
+.fach-kopf {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 32px;
+  max-width: 46rem;
+}
+.fach-nr {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  min-width: 3.4rem;
+  height: 3.1rem;
+  padding: 0 8px;
+  background: var(--kraft);
+  border-radius: 3px;
+  font: 2rem/1 var(--edding);
+  transform: rotate(-3deg);
+  margin-top: 0.1em;
+  box-shadow: inset 0 -4px 0 rgb(120 85 40 / 0.14);
+}
+.fach-einleitung {
+  max-width: 36rem;
+  margin: -12px 0 32px;
+}
+.zweispaltig {
+  display: grid;
+  gap: 40px;
+}
+@media (min-width: 960px) {
+  .fach-kopf {
+    gap: 22px;
+  }
+  .fach-nr {
+    min-width: 4.2rem;
+    height: 3.8rem;
+    font-size: 2.5rem;
+  }
+  .zweispaltig {
+    grid-template-columns: 1fr 1fr;
+    gap: 64px;
+    align-items: start;
+  }
+}
+
+/* Paketschein-Look: gestrichelter Rahmen wie der Scan-Rahmen der App, Feldnamen in Großbuchstaben */
+.feld {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--grau);
+}
+
+/* ── Fach 02: Kennst du das? Der Paketberg ────────────────────────────── */
+.stapel {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+.schein {
+  position: relative;
+  background: #fff;
+  border: 2px dashed #9aa1ab;
+  border-radius: 8px;
+  padding: 14px 18px 16px;
+  transform: rotate(var(--dreh, 0deg)) translateX(var(--schub, 0));
+  max-width: 34rem;
+}
+.schein-kopf {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  border-bottom: 1px solid #e3e6ea;
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+}
+.schein-kopf .feld {
+  display: inline;
+}
+.schein h3 {
+  font-size: 1.3125rem;
+}
+.schein p {
+  margin: 0;
+}
+.uebergang {
+  font: 800 clamp(1.6rem, 5.4vw, 2.5rem) / 1.12 var(--etikett);
+  max-width: 40rem;
+  margin: 48px 0 0;
+  text-wrap: balance;
+}
+@media (min-width: 720px) {
+  .stapel {
+    grid-template-columns: repeat(6, 1fr);
+    gap: 18px;
+  }
+  .schein {
+    grid-column: span 2;
+  }
+  .schein:nth-child(4) {
+    grid-column: 2 / span 2;
+  }
+}
+
+/* ── Fach 03: Lösung ──────────────────────────────────────────────────── */
+.einrasten {
+  max-width: 19rem;
+  --brett: 6px;
+  margin-bottom: 40px;
+}
+.einrasten .paket-nr {
+  --nr-gr: 2rem;
+}
+.schritte {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 36px;
+}
+.schritt {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr;
+  gap: 18px;
+  align-items: start;
+}
+.schritt h3 {
+  margin-bottom: 8px;
+}
+.schritt p {
+  margin: 0;
+}
+.schritt-bild {
+  width: 6.5rem;
+}
+.schritt-nr {
+  display: block;
+  font: 0.9375rem/1 var(--text);
+  font-weight: 700;
+  color: var(--teal-tinte);
+  margin-bottom: 6px;
+}
+.bild-rahmen {
+  border: 2px dashed var(--teal-tinte);
+  border-radius: 12px;
+  padding: 8px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background: var(--teal-hauch);
+}
+.etikett-mini {
+  width: 100%;
+  background: #fff;
+  border-radius: 4px;
+  padding: 6px 7px;
+  box-shadow: 0 0 0 1px #d5d9de;
+  font-size: 0.6875rem;
+  line-height: 1.25;
+}
+.etikett-mini b {
+  display: block;
+  font-size: 0.8125rem;
+}
+.etikett-mini i {
+  display: block;
+  height: 10px;
+  margin-top: 6px;
+  background: repeating-linear-gradient(90deg, var(--tinte) 0 2px, transparent 2px 4px, var(--tinte) 4px 5px, transparent 5px 8px);
+}
+.drei-buchstaben {
+  font: 800 1.9rem/1 var(--etikett);
+}
+.drei-buchstaben mark {
+  padding: 0 0.08em;
+}
+@media (min-width: 960px) {
+  .loesung-raster {
+    display: grid;
+    grid-template-columns: 19rem 1fr;
+    gap: 72px;
+    align-items: start;
+  }
+  .einrasten {
+    margin-bottom: 0;
+  }
+  .schritt {
+    grid-template-columns: 8rem 1fr;
+    gap: 24px;
+  }
+  .schritt-bild {
+    width: 8rem;
+  }
+}
+
+/* ── Fach 04: Ablauf mit echten Bildschirmen ──────────────────────────── */
+.ablauf {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0 12px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(15rem, 72%);
+  gap: 20px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+}
+.ablauf li {
+  scroll-snap-align: start;
+}
+.ablauf figure {
+  margin: 0;
+}
+.ablauf figcaption {
+  margin-top: 14px;
+  font-size: 1rem;
+}
+.ablauf figcaption b {
+  display: block;
+  font-size: 1.0625rem;
+}
+.handy {
+  border: 1px solid rgb(26 26 46 / 0.16);
+  border-radius: 30px;
+  padding: 7px;
+  background: #fff;
+}
+.handy-schirm {
+  border-radius: 23px;
+  overflow: hidden;
+  aspect-ratio: 720 / 1354;
+  background: #f3f4f6;
+  display: grid;
+  place-items: center;
+}
+.handy-schirm img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.handy-schirm-karte {
+  background: #121a33;
+}
+.handy-schirm-karte img {
+  width: 92%;
+  height: auto;
+  border-radius: 26px;
+}
+.textfassung {
+  max-width: 40rem;
+  margin-top: 24px;
+  font-size: 1rem;
+  color: var(--grau);
+}
+@media (min-width: 960px) {
+  .ablauf {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(3, 1fr);
+    overflow: visible;
+    gap: 40px;
+  }
+  .ablauf li {
+    max-width: 17rem;
+  }
+}
+
+/* Videoclips (Reels, Erklärvideo): Poster + sichtbarer Play-Knopf, nie Ton */
+.clip {
+  margin: 0;
+  position: relative;
+}
+.clip-rahmen {
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--tinte);
+  aspect-ratio: 9 / 16;
+}
+.clip-rahmen video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.clip-play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  min-width: 64px;
+  min-height: 64px;
+  border-radius: 999px;
+  border: 0;
+  background: rgb(255 255 255 / 0.94);
+  color: var(--teal-tinte);
+  font: 700 1rem var(--text);
+  padding: 0 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.clip.laeuft .clip-play {
+  opacity: 0;
+}
+.clip.laeuft .clip-play:focus-visible {
+  opacity: 1;
+}
+.clip figcaption {
+  font-size: 0.9375rem;
+  color: var(--grau);
+  margin-top: 10px;
+}
+
+/* ── Fach 05: Funktionen als Fächer ───────────────────────────────────── */
+.faecher {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  column-gap: 20px;
+}
+.faecher li {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  column-gap: 14px;
+  align-content: start;
+  padding: 18px 4px 18px;
+  border-bottom: 6px solid var(--teal);
+}
+.faecher svg {
+  width: 32px;
+  height: 32px;
+  color: var(--teal-tinte);
+  grid-row: span 2;
+}
+.faecher h3 {
+  margin: 4px 0 6px;
+}
+.faecher p {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+
+/* ── Fach 06: Daten ───────────────────────────────────────────────────── */
+.ehrlich {
+  border: 2px dashed var(--tinte);
+  border-radius: 10px;
+  padding: 20px 22px 18px;
+  background: #fff;
+}
+.ehrlich h3 {
+  margin: 4px 0 12px;
+}
+.ehrlich ul {
+  margin: 0;
+  padding-left: 1.2em;
+}
+.ehrlich li + li {
+  margin-top: 8px;
+}
+.ehrlich li::marker {
+  color: var(--teal-tinte);
+}
+
+/* ── Fach 07: Preis ───────────────────────────────────────────────────── */
+.preiskarte {
+  position: relative;
+  max-width: 30rem;
+  border: 2px dashed var(--tinte);
+  border-radius: 14px;
+  padding: 26px 24px 24px;
+  background: #fff;
+}
+.preiskarte::before {
+  content: '';
+  position: absolute;
+  top: 18px;
+  right: 22px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--tinte);
+}
+.preis-gratis {
+  font: 800 clamp(2.4rem, 9vw, 3.5rem) / 1 var(--etikett);
+  margin: 0 0 10px;
+}
+.preis-zeile {
+  font-size: 1.25rem;
+  margin: 0;
+}
+.preis-zeile b {
+  font: 800 1.75rem var(--etikett);
+}
+.preis-tag {
+  display: inline-block;
+  background: var(--teal-treffer);
+  padding: 2px 10px;
+  border-radius: 6px;
+  font-weight: 700;
+  margin: 14px 0 4px;
+}
+.haken {
+  list-style: none;
+  padding: 0;
+  margin: 18px 0 22px;
+  display: grid;
+  gap: 6px;
+}
+.haken li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.haken svg {
+  width: 20px;
+  height: 20px;
+  color: var(--teal-tinte);
+  flex: none;
+}
+.kleingedrucktes {
+  font-size: 1rem;
+  color: var(--tinte);
+  max-width: 36rem;
+}
+
+/* ── Fach 08: FAQ ─────────────────────────────────────────────────────── */
+.faq {
+  max-width: 46rem;
+  border-top: 1px solid #d5d9de;
+}
+.faq details {
+  border-bottom: 1px solid #d5d9de;
+}
+.faq summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  min-height: 56px;
+  padding: 12px 2px;
+  font-weight: 700;
+  font-size: 1.125rem;
+}
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+.faq summary::after {
+  content: '+';
+  flex: none;
+  font: 1.75rem/1 var(--edding);
+  color: var(--teal-tinte);
+  transition: transform 0.2s;
+}
+.faq details[open] summary::after {
+  transform: rotate(45deg);
+}
+.faq-antwort {
+  padding: 0 2px 18px;
+}
+.faq-antwort p:last-child {
+  margin-bottom: 0;
+}
+
+/* ── Fach 09: Das Regal ───────────────────────────────────────────────── */
+.regal-liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: 28px 22px;
+}
+.karte {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 18px 20px;
+  border-bottom: 6px solid var(--teal);
+  background: #fff;
+}
+.karte-art {
+  align-self: flex-start;
+  font-size: 0.875rem;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 3px;
+  background: var(--kraft);
+  margin-bottom: 12px;
+}
+.karte h3 {
+  margin-bottom: 8px;
+}
+.karte h3:focus {
+  outline: none;
+}
+.karte h3:focus-visible {
+  outline: 3px solid var(--teal-tinte);
+}
+.karte-text p {
+  margin: 0 0 0.6em;
+}
+.karte-text p:last-child {
+  margin: 0;
+}
+.karte-frage {
+  border: 2px dashed #9aa1ab;
+  border-bottom: 6px solid var(--teal);
+  border-radius: 8px 8px 0 0;
+}
+.karte-cta {
+  background: var(--teal-tinte);
+  color: #fff;
+  border-radius: 10px;
+  border-bottom: 0;
+  justify-content: space-between;
+  gap: 18px;
+}
+.karte-cta h3 {
+  font-size: 1.75rem;
+}
+.karte-cta p {
+  margin: 8px 0 0;
+  font-size: 1rem;
+}
+.karte-cta .knopf {
+  align-self: stretch;
+}
+.karte-cta .cta-alt a {
+  color: #fff;
+}
+.karte-cta .cta-alt {
+  margin-top: 8px;
+}
+.regal-unten {
+  margin-top: 36px;
+  display: grid;
+  gap: 24px;
+  justify-items: start;
+}
+.regal-waechter {
+  height: 1px;
+}
+.schlusskarte {
+  width: 100%;
+  border: 2px dashed var(--tinte);
+  border-radius: 12px;
+  padding: 24px;
+  display: grid;
+  gap: 16px;
+  max-width: 40rem;
+}
+.schlusskarte h3 {
+  font-size: clamp(1.6rem, 5vw, 2.2rem);
+}
+.schlusskarte p {
+  margin: 0;
+}
+
+/* ── Fach 10: Schluss ─────────────────────────────────────────────────── */
+.schluss {
+  padding-block: var(--abschnitt);
+  background: var(--teal-hauch);
+}
+.schluss-raster {
+  display: grid;
+  gap: 32px;
+}
+.schluss h2 {
+  margin-bottom: 14px;
+}
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  margin: 26px 0 0;
+}
+.badges a {
+  display: block;
+  border-radius: 10px;
+}
+.badges img {
+  height: 56px;
+  width: auto;
+}
+.qr {
+  display: none;
+}
+@media (min-width: 960px) {
+  .schluss-raster {
+    grid-template-columns: 1.2fr 1fr;
+    align-items: center;
+  }
+  html:not([data-os='ios']):not([data-os='android']) .qr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 11rem));
+    gap: 24px;
+    justify-content: end;
+  }
+}
+.qr figure {
+  margin: 0;
+  text-align: center;
+  font-size: 0.9375rem;
+}
+.qr svg {
+  width: 100%;
+  height: auto;
+  background: #fff;
+  border-radius: 8px;
+  padding: 6px;
+  margin-bottom: 8px;
+}
+.qr-hinweis {
+  grid-column: 1 / -1;
+  margin: 0;
+  text-align: right;
+  color: var(--grau);
+  font-size: 0.9375rem;
+}
+.app-zeichen {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+  font-weight: 700;
+}
+.app-zeichen img {
+  width: 56px;
+  height: 56px;
+  border-radius: 13px;
+  box-shadow: 0 0 0 1px #d5d9de;
+}
+
+/* ── Steckbrief und Fuß ───────────────────────────────────────────────── */
+.steckbrief {
+  padding-block: 48px;
+}
+.steckbrief h2 {
+  font-size: 1.5rem;
+  margin-bottom: 18px;
+}
+.steckbrief dl {
+  display: grid;
+  gap: 2px 20px;
+  margin: 0;
+  max-width: 52rem;
+  font-size: 1rem;
+}
+.steckbrief dt {
+  font-weight: 700;
+}
+.steckbrief dd {
+  margin: 0 0 10px;
+}
+@media (min-width: 600px) {
+  .steckbrief dl {
+    grid-template-columns: minmax(7rem, max-content) 1fr;
+    gap: 8px 20px;
+  }
+  .steckbrief dd {
+    margin: 0;
+  }
+}
+.fuss {
+  background: var(--tinte);
+  color: #e8eaee;
+  padding-block: 40px calc(32px + var(--leiste-h) + env(safe-area-inset-bottom));
+  font-size: 0.9375rem;
+}
+.fuss a {
+  color: #fff;
+}
+.fuss-links {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 22px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+}
+.fuss-links a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  font-size: 1.0625rem;
+}
+.fuss p {
+  max-width: 52rem;
+  margin: 0 0 10px;
+  color: #c9ced6;
+}
+
+/* ── Sticky-Download-Leiste: das unterste Regalbrett ────────────────────── */
+.leiste {
+  position: fixed;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  min-height: calc(var(--leiste-h) + env(safe-area-inset-bottom));
+  padding: 8px var(--rand) calc(8px + env(safe-area-inset-bottom));
+  background: #fff;
+  border-top: var(--brett) solid var(--teal);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  transition: transform 0.25s ease-out;
+}
+.js .leiste:not(.is-an) {
+  transform: translateY(110%);
+  visibility: hidden;
+  transition:
+    transform 0.25s ease-in,
+    visibility 0s 0.25s;
+}
+.leiste-text {
+  font-size: 0.9375rem;
+  line-height: 1.25;
+}
+.leiste-text b {
+  display: block;
+  font-size: 1.0625rem;
+}
+.leiste .knopf {
+  min-height: 48px;
+  padding: 6px 18px;
+  font-size: 1.0625rem;
+  flex: none;
+}
+.leiste .knopf small {
+  font-size: 0.8125rem;
+}
+.leiste-andere {
+  display: none;
+}
+html:not([data-os='ios']):not([data-os='android']) .leiste-ios,
+html:not([data-os='ios']):not([data-os='android']) .leiste-android {
+  display: none;
+}
+html:not([data-os='ios']):not([data-os='android']) .leiste-andere {
+  display: inline-flex;
+}
+@media (max-height: 479px) {
+  .leiste {
+    display: none;
+  }
+  .fuss {
+    padding-bottom: 32px;
+  }
+}
+@media (min-width: 960px) and (hover: hover) and (pointer: fine) {
+  .kopf .kopf-laden {
+    display: inline-flex;
+    min-height: 44px;
+    padding: 8px 16px;
+    font-size: 1rem;
+  }
+  .leiste {
+    left: auto;
+    right: 24px;
+    bottom: 24px;
+    min-height: 0;
+    padding: 10px 10px 10px 20px;
+    border: 2px solid var(--teal);
+    border-bottom-width: var(--brett);
+    border-radius: 12px;
+    gap: 20px;
+  }
+  .fuss {
+    padding-bottom: 40px;
+  }
+}
+
+/* ── Plan-B-Blatt (In-App-Browser) ──────────────────────────────────────── */
+.plan-b {
+  width: 100%;
+  max-width: 32rem;
+  margin: auto auto 0;
+  border: 0;
+  border-top: var(--brett) solid var(--teal);
+  border-radius: 16px 16px 0 0;
+  padding: 24px var(--rand) calc(20px + env(safe-area-inset-bottom));
+  max-height: 92dvh;
+  overflow-y: auto;
+  color: var(--tinte);
+}
+.plan-b[open] {
+  animation: hoch 0.25s ease-out;
+}
+.plan-b::backdrop {
+  background: rgb(26 26 46 / 0.55);
+}
+@keyframes hoch {
+  from {
+    transform: translateY(100%);
+  }
+}
+.plan-b h2 {
+  font-size: 1.75rem;
+  margin-bottom: 8px;
+}
+.plan-b ol {
+  padding-left: 1.4em;
+  margin: 14px 0;
+}
+.plan-b li + li {
+  margin-top: 6px;
+}
+.plan-b-skizze {
+  width: 100%;
+  max-width: 20rem;
+  margin: 8px 0 6px;
+}
+.plan-b-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 18px 0 14px;
+}
+.plan-b-knoepfe .knopf {
+  align-items: center;
+  flex: 1 1 10rem;
+}
+.plan-b input[data-link] {
+  width: 100%;
+  min-height: 44px;
+  font: 1rem var(--text);
+  padding: 8px;
+  margin-top: 8px;
+}
+.plan-b-zusatz {
+  font-size: 1rem;
+  color: var(--grau);
+  margin: 0;
+}
+.plan-b-zusatz img {
+  display: inline-block;
+  vertical-align: middle;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  margin-right: 6px;
+}
+
+/* ── Fallen, landen, einrasten (nur mit JS und ohne reduzierte Bewegung) ─── */
+.drop {
+  transition:
+    opacity 0.32s ease-out,
+    transform 0.38s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  transition-delay: calc(var(--i, 0) * 60ms);
+}
+.reveal .drop:not(.is-in) {
+  opacity: 0;
+  transform: translateY(-24px) rotate(var(--dreh-start, 0deg));
+}
+.reveal .schein.drop:not(.is-in) {
+  transform: translateY(-40px) rotate(calc(var(--dreh, 0deg) * 3));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .paket-strich path {
+    stroke-dashoffset: 0;
+  }
+  /* Der Paketberg ist gleich das sortierte Regal. */
+  .schein {
+    transform: none;
+  }
+}
+
+/* ── Seiten ohne Hero (Regal-Seiten, 404) ───────────────────────────────── */
+.seite-kopf {
+  padding-block: 24px 40px;
+}
+.seite-kopf p {
+  max-width: 36rem;
+}
+.zurueck {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+}
+/* Im Schluss stehen beide Badges; der passende Store kommt nach vorn. */
+html[data-os='android'] .badge-android {
+  order: -1;
+}
+/* Die „3 Buchstaben“ in Überschriften: Markierung sitzt bündig im Wort. */
+h1 mark,
+h2 mark {
+  padding: 0;
+  border-radius: 2px;
+}

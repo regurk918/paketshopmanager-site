@@ -1,0 +1,45 @@
+---
+// Fach 01 (ohne sichtbare Nummer). In 3 Sekunden: was, für wen, was es kostet, wo man es lädt.
+// Rechts/unten: der Reel-Clip, wenn es einen gibt, sonst das Regal mit der echten Mini-Suche.
+import StoreCta from './StoreCta.astro';
+import RegalDemo from './RegalDemo.astro';
+import ClipFigur from './Clip.astro';
+import Symbol from './Symbol.astro';
+import type { Clip } from '../lib/medien';
+import type { Kampagne } from '../lib/store';
+
+interface Props {
+  h1: string;
+  markiert?: string;
+  unterzeile: string;
+  kampagne: Kampagne;
+  clip: Clip | null;
+}
+const { h1, markiert, unterzeile, kampagne, clip } = Astro.props;
+
+// Die „3 Buchstaben“: der markierte Teil erscheint wie ein Suchtreffer.
+const teile = markiert && h1.includes(markiert) ? h1.split(markiert) : [h1];
+---
+
+<section class="hero huelle" aria-labelledby="hero-titel">
+  <div class="hero-text">
+    <p class="anhaenger">Die App für deinen Paketshop</p>
+    <h1 id="hero-titel">
+      {
+        teile.length > 1 ? (
+          <Fragment>{teile[0]}<mark>{markiert}</mark>{teile.slice(1).join(markiert)}</Fragment>
+        ) : (
+          h1
+        )
+      }
+    </h1>
+    <p class="hero-unter">{unterzeile}</p>
+    <StoreCta platz="hero" kampagne={kampagne} beobachten />
+    <ul class="fakten">
+      <li><Symbol name="handy" />Für iPhone und Android</li>
+      <li><Symbol name="sprachen" />Deutsch, Englisch, Türkisch, Arabisch</li>
+      <li><Symbol name="konto" />Ohne Konto</li>
+    </ul>
+  </div>
+  {clip ? <ClipFigur clip={clip} auto id="hero" eager /> : <RegalDemo ebene="h2" />}
+</section>

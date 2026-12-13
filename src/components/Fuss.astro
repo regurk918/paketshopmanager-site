@@ -1,0 +1,39 @@
+---
+// Footer auf jeder Seite: Rechtstexte liegen auf psm.regurk.ie (keine eigenen Rechtstexte hier).
+import { sprachSeiten } from '../lib/sprachen';
+import { APP, RECHT } from '../config/site';
+import { url } from '../lib/pfad';
+
+const sprachen = await sprachSeiten();
+---
+
+<footer class="fuss">
+  <div class="huelle">
+    <ul class="fuss-links">
+      <li><a href={RECHT.impressum}>Impressum</a></li>
+      <li><a href={RECHT.datenschutz}>Datenschutz</a></li>
+      <li><a href={RECHT.agb}>AGB</a></li>
+      <li><a href={RECHT.support}>Support</a></li>
+      <li><a href={`mailto:${APP.email}`}>{APP.email}</a></li>
+      {
+        sprachen.map((s) => (
+          <li>
+            <a href={url(`/${s.data.lang}/`)} lang={s.data.lang} hreflang={s.data.lang} data-lang={s.data.lang}>
+              {s.data.name}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <p>Paketshop Manager ist eine App der REGURK LIMITED, Dublin.</p>
+    <p>
+      DHL, UPS, GLS, Hermes und DPD sind Marken ihrer jeweiligen Inhaber. Paketshop Manager ist ein unabhängiges Produkt und
+      nicht mit diesen Unternehmen verbunden.
+    </p>
+    <p>
+      Apple und das Apple-Logo sind Marken der Apple Inc. App Store ist eine Dienstleistungsmarke der Apple Inc. Google Play und
+      das Google Play-Logo sind Marken von Google LLC.
+    </p>
+    <p>© {new Date().getFullYear()} REGURK LIMITED</p>
+  </div>
+</footer>

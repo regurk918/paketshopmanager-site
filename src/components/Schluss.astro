@@ -1,0 +1,58 @@
+---
+// Fach 10: Schluss-CTA mit den offiziellen deutschen Store-Badges. Auf dem Desktop zusätzlich
+// zwei QR-Codes, die auf /qr/?os=ios bzw. /qr/?os=android zeigen (eigene Domain, nicht der Flyer-Code).
+import QRCode from 'qrcode';
+import { Image } from 'astro:assets';
+import { storeHref, type Kampagne } from '../lib/store';
+import { absolut } from '../lib/pfad';
+import { TEXT } from '../config/site';
+import appStoreBadge from '../assets/badges/app-store-de.svg?url';
+import playBadge from '../assets/badges/google-play-de.svg?url';
+import icon from '../assets/brand/app-icon-512.png';
+
+interface Props {
+  kampagne: Kampagne;
+  titel?: string;
+}
+const { kampagne, titel = 'Deine erste Nummer wartet.' } = Astro.props;
+
+async function qr(os: 'ios' | 'android') {
+  const ziel = absolut(`/qr/?os=${os}&c=web`, Astro.site);
+  const svg = await QRCode.toString(ziel, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#1a1a2e', light: '#ffffff' } });
+  return svg.replace('<svg ', '<svg aria-hidden="true" focusable="false" ');
+}
+const [qrIos, qrAndroid] = await Promise.all([qr('ios'), qr('android')]);
+---
+
+<section class="schluss" id="download" aria-labelledby="schluss-titel" tabindex="-1">
+  <div class="huelle schluss-raster">
+    <div data-cta="ende" data-platz="ende">
+      <div class="app-zeichen">
+        <Image src={icon} alt="" width={56} height={56} densities={[1, 2]} loading="lazy" />
+        <span>Paketshop Manager</span>
+      </div>
+      <h2 id="schluss-titel">{titel}</h2>
+      <p style="max-width:34rem">Lade Paketshop Manager, starte die 30 Tage gratis und gib dem nächsten Paket die Nummer 1.</p>
+      <div class="badges">
+        <a class="badge-ios" href={storeHref('ios', kampagne)} data-store="ios">
+          <img src={appStoreBadge} width="168" height="56" alt="Laden im App Store" loading="lazy" />
+        </a>
+        <a class="badge-android" href={storeHref('android', kampagne)} data-store="android">
+          <img src={playBadge} width="189" height="56" alt="Jetzt bei Google Play" loading="lazy" />
+        </a>
+      </div>
+      <p class="preiszeile">{TEXT.preiszeileLang}</p>
+    </div>
+    <div class="qr">
+      <figure>
+        <Fragment set:html={qrIos} />
+        <figcaption>iPhone</figcaption>
+      </figure>
+      <figure>
+        <Fragment set:html={qrAndroid} />
+        <figcaption>Android</figcaption>
+      </figure>
+      <p class="qr-hinweis">Mit der Handy-Kamera scannen.</p>
+    </div>
+  </div>
+</section>

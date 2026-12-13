@@ -1,0 +1,39 @@
+---
+// Echte Seiten /regal/2/, /regal/3/ … für Suchmaschinen und Besucher ohne JavaScript.
+// Das Nachlade-Script holt sich genau diese Seiten und übernimmt die <li> aus der Liste.
+import type { GetStaticPaths } from 'astro';
+import Basis from '../../../layouts/Basis.astro';
+import RegalListe from '../../../components/RegalListe.astro';
+import Schluss from '../../../components/Schluss.astro';
+import { regalPlaetze, teil } from '../../../lib/regal';
+import { grundKampagne } from '../../../lib/store';
+import { url } from '../../../lib/pfad';
+
+export const getStaticPaths = (async () => {
+  const alle = await regalPlaetze();
+  const { anzahlTeile } = teil(alle, 1);
+  return Array.from({ length: Math.max(0, anzahlTeile - 1) }, (_, i) => ({ params: { seite: String(i + 2) } }));
+}) satisfies GetStaticPaths;
+
+const n = Number(Astro.params.seite);
+const alle = await regalPlaetze();
+const t = teil(alle, n);
+const kampagne = grundKampagne('web');
+---
+
+<Basis
+  title={`Aus dem Regal, Seite ${n} – Paketshop Manager`}
+  description="Clips und Tipps für deinen Paketshop: Pakete per Nummer finden, Regale beschriften, Lagerfristen im Blick."
+  kanonisch={`/regal/${n}/`}
+  kampagne={kampagne}
+>
+  <section class="huelle seite-kopf" aria-labelledby="regal-seite-titel">
+    <p><a class="zurueck" href={url('/#regal')}>Zur Startseite</a></p>
+    <h1 id="regal-seite-titel">Aus dem Regal, Seite {n}</h1>
+    <p>Clips und Tipps für deinen Paketshop.</p>
+  </section>
+  <section class="huelle" style="padding-bottom:72px" aria-label={`Beiträge, Seite ${n}`}>
+    <RegalListe plaetze={t.plaetze} naechster={t.naechster} kampagne={kampagne} />
+  </section>
+  <Schluss kampagne={kampagne} />
+</Basis>

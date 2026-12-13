@@ -1,0 +1,56 @@
+---
+// Ein Platz im Regal: Tipp, Frage, Clip/Reel oder CTA-Karte. Wird auf der Startseite und auf
+// /regal/<n>/ gleich gerendert; das Nachlade-Script übernimmt die <li> aus /regal/<n>/ unverändert.
+import { render } from 'astro:content';
+import StoreCta from './StoreCta.astro';
+import ClipFigur from './Clip.astro';
+import type { RegalPlatz } from '../lib/regal';
+import type { Kampagne } from '../lib/store';
+import { url } from '../lib/pfad';
+
+interface Props {
+  platz: RegalPlatz;
+  kampagne: Kampagne;
+}
+const { platz, kampagne } = Astro.props;
+
+const ARTEN = { reel: 'Reel', tipp: 'Tipp', frage: 'Kurz gefragt', clip: 'Clip', neu: 'Neu in der App' } as const;
+const Inhalt = platz.art === 'element' && platz.eintrag ? (await render(platz.eintrag)).Content : null;
+const titelId = `regal-${platz.id}`;
+---
+
+{
+  platz.art === 'cta' ? (
+    <li class="drop" id={`regal-${platz.id}`}>
+      <div class="karte karte-cta" data-platz="regal">
+        <div>
+          <h3 id={titelId} tabindex="-1">
+            Fach frei für dein erstes Paket.
+          </h3>
+        </div>
+        <StoreCta platz="regal" kampagne={kampagne} preiszeile={false} hell />
+        <p>danach 1,99 €/Monat</p>
+      </div>
+    </li>
+  ) : (
+    <li class="drop" id={`regal-${platz.id}`}>
+      <article class:list={['karte', platz.typ === 'frage' && 'karte-frage']} aria-labelledby={titelId}>
+        <span class="karte-art">{ARTEN[platz.typ]}</span>
+        <h3 id={titelId} tabindex="-1">
+          {platz.titel}
+        </h3>
+        {platz.clip && <ClipFigur clip={platz.clip} auto id={platz.id} />}
+        {Inhalt && (
+          <div class="karte-text">
+            <Inhalt />
+          </div>
+        )}
+        {platz.reelPfad && (
+          <p style="margin-top:auto;padding-top:12px">
+            <a href={url(platz.reelPfad)}>Mehr zu „{platz.titel}“</a>
+          </p>
+        )}
+      </article>
+    </li>
+  )
+}

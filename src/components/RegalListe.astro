@@ -1,0 +1,38 @@
+---
+// Liste + „Mehr aus dem Regal“ + Schlusskarte. Ohne JavaScript ist „Mehr“ ein normaler Link auf
+// /regal/<n>/; das Script wertet ihn zum Nachladen auf (höchstens 2× automatisch, dann per Knopf).
+import RegalPlatzKomponente from './RegalPlatz.astro';
+import StoreCta from './StoreCta.astro';
+import type { RegalPlatz } from '../lib/regal';
+import type { Kampagne } from '../lib/store';
+import { url } from '../lib/pfad';
+
+interface Props {
+  plaetze: RegalPlatz[];
+  naechster: number | null;
+  kampagne: Kampagne;
+  /** Auf der Startseite: Nachlade-Wächter einbauen. */
+  nachladen?: boolean;
+}
+const { plaetze, naechster, kampagne, nachladen = false } = Astro.props;
+---
+
+<ol class="regal-liste" data-regal-liste>
+  {plaetze.map((p) => <RegalPlatzKomponente platz={p} kampagne={kampagne} />)}
+</ol>
+<div class="regal-unten">
+  {nachladen && naechster && <div class="regal-waechter" data-regal-waechter aria-hidden="true" />}
+  {
+    naechster && (
+      <a class="knopf knopf-rand" href={url(`/regal/${naechster}/`)} data-regal-mehr>
+        Mehr aus dem Regal
+      </a>
+    )
+  }
+  <p class="sr-only" aria-live="polite" data-regal-live></p>
+  <div class="schlusskarte" data-regal-ende hidden={naechster ? true : undefined}>
+    <h3>Das Regal ist leer – fürs Erste.</h3>
+    <p>Zeit für deine erste Nummer.</p>
+    <StoreCta platz="regal" kampagne={kampagne} preiszeile="kurz" />
+  </div>
+</div>

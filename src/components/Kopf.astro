@@ -1,0 +1,31 @@
+---
+// Kopfbereich, nicht sticky (In-App-Browser haben oben schon eine Leiste). Kein Menü.
+// Sprach-Chips erscheinen erst, wenn es gegengelesene Sprachseiten gibt (src/content/sprachen/).
+import { sprachSeiten } from '../lib/sprachen';
+import Marke from './Marke.astro';
+import { RECHT } from '../config/site';
+import { url } from '../lib/pfad';
+
+const sprachen = await sprachSeiten();
+---
+
+<header class="kopf huelle">
+  <Marke />
+  <div class="kopf-rechts">
+    {
+      sprachen.length > 0 && (
+        <ul class="sprachen" aria-label="Andere Sprachen">
+          {sprachen.map((s) => (
+            <li>
+              <a href={url(`/${s.data.lang}/`)} lang={s.data.lang} hreflang={s.data.lang} data-lang={s.data.lang}>
+                {s.data.name}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+    <a class="knopf kopf-laden" href={url('/#download')}>App laden</a>
+    <a class="kopf-link" href={RECHT.impressum}>Impressum</a>
+  </div>
+</header>

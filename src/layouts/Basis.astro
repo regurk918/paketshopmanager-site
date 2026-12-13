@@ -1,0 +1,127 @@
+---
+import '../styles/global.css';
+import { sprachSeiten } from '../lib/sprachen';
+import archivo from '../assets/fonts/archivo-display.woff2?url';
+import Kopf from '../components/Kopf.astro';
+import Fuss from '../components/Fuss.astro';
+import Leiste from '../components/Leiste.astro';
+import PlanB from '../components/PlanB.astro';
+import { APP, LAUNCHED, TEXT } from '../config/site';
+import { absolut, url } from '../lib/pfad';
+import { grundKampagne, type Kampagne } from '../lib/store';
+
+interface Props {
+  title?: string;
+  description?: string;
+  /** Pfad der kanonischen Seite, z. B. '/' (Reel-Pfade zeigen auf '/'). */
+  kanonisch: string;
+  ogTitle?: string;
+  ogDescription?: string;
+  /** Pfad unter public/, z. B. '/og/start.jpg' */
+  ogBild?: string;
+  kampagne?: Kampagne;
+  /** Seiten, die nie in den Index gehören (QR-Weiche, 404), unabhängig vom Startschalter. */
+  nieIndexieren?: boolean;
+  jsonLd?: object[];
+  lang?: 'de' | 'tr' | 'ar';
+  dir?: 'ltr' | 'rtl';
+}
+
+const {
+  title = TEXT.meta.title,
+  description = TEXT.meta.description,
+  kanonisch,
+  ogTitle = TEXT.meta.ogTitle,
+  ogDescription = TEXT.meta.ogDescription,
+  ogBild = '/og/start.jpg',
+  kampagne = grundKampagne('web'),
+  nieIndexieren = false,
+  jsonLd = [],
+  lang = 'de',
+  dir = 'ltr',
+} = Astro.props;
+
+const indexierbar = LAUNCHED && !nieIndexieren;
+const kanonischUrl = absolut(kanonisch, Astro.site);
+const sprachen = await sprachSeiten();
+---
+
+<!doctype html>
+<html lang={lang} dir={dir} data-kampagne={kampagne.campaign} data-ct={kampagne.ct}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {/* VORSCHAU-SCHALTER: Bis zum Start (SITE_LAUNCHED nicht gesetzt) trägt jede Seite noindex. */}
+    {!indexierbar && <meta name="robots" content="noindex, nofollow" />}
+    <link rel="canonical" href={kanonischUrl} />
+    {
+      sprachen.length > 0 && (
+        <>
+          <link rel="alternate" hreflang="de" href={absolut('/', Astro.site)} />
+          {sprachen.map((s) => (
+            <link rel="alternate" hreflang={s.data.lang} href={absolut(`/${s.data.lang}/`, Astro.site)} />
+          ))}
+          <link rel="alternate" hreflang="x-default" href={absolut('/', Astro.site)} />
+        </>
+      )
+    }
+
+    <!-- Geräteerkennung vor dem ersten Rendern: setzt data-os/data-inapp am <html>, CSS blendet den passenden Store ein. -->
+    <script is:inline>
+      (function () {
+        var ua = navigator.userAgent || '';
+        var os = /iPhone|iPod/.test(ua) ? 'ios' : /Android/i.test(ua) ? 'android' : 'other';
+        var inapp = /Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly|BytedanceWebview/i.test(ua);
+        var d = document.documentElement;
+        d.dataset.os = os;
+        if (inapp) d.dataset.inapp = '1';
+        d.classList.add('js');
+      })();
+    </script>
+
+    <link rel="preload" href={archivo} as="font" type="font/woff2" crossorigin />
+    <link rel="icon" href={url('/favicon-32.png')} sizes="32x32" type="image/png" />
+    <link rel="icon" href={url('/icon-192.png')} sizes="192x192" type="image/png" />
+    <link rel="apple-touch-icon" href={url('/apple-touch-icon.png')} />
+    <meta name="apple-itunes-app" content={`app-id=${APP.appStoreId}`} />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Paketshop Manager" />
+    <meta property="og:locale" content="de_DE" />
+    <meta property="og:title" content={ogTitle} />
+    <meta property="og:description" content={ogDescription} />
+    <meta property="og:url" content={absolut(Astro.url.pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, ''), '') || '/', Astro.site)} />
+    <meta property="og:image" content={absolut(ogBild, Astro.site)} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Kraftpapier-Paket mit großer Nummer 17 im Regal und der Zeile: 3 Buchstaben tippen. Paket gefunden." />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    {jsonLd.map((j) => <script type="application/ld+json" set:html={JSON.stringify(j)} />)}
+
+    {
+      /*
+       * ANALYTICS: Hier ist absichtlich kein Script. Die Messung kommt in src/scripts/track.ts
+       * (eine Funktion, heute ohne Wirkung). Kein Anbieter-Snippet hier einfügen, siehe README.
+       */
+    }
+  </head>
+  <body>
+    <a class="sprung" href="#download">Zum Download</a>
+    <Kopf />
+    <main id="inhalt">
+      <slot />
+    </main>
+    <slot name="vor-fuss" />
+    <Fuss />
+    <Leiste kampagne={kampagne} />
+    <PlanB />
+    <script>
+      import '../scripts/main.ts';
+    </script>
+  </body>
+</html>

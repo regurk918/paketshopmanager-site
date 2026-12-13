@@ -1,0 +1,49 @@
+---
+// Linien-Icons, 24 × 24, Strich in currentColor. Klein gehalten, inline statt Sprite.
+interface Props {
+  name:
+    | 'lupe'
+    | 'haken'
+    | 'handy'
+    | 'sprachen'
+    | 'konto'
+    | 'regal'
+    | 'uhr'
+    | 'liste'
+    | 'kreis'
+    | 'schrift'
+    | 'lernen'
+    | 'play';
+  class?: string;
+}
+const { name, class: klasse } = Astro.props;
+const pfade: Record<Props['name'], string> = {
+  lupe: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>',
+  haken: '<path d="m4.5 12.5 5 5 10-11"/>',
+  handy: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>',
+  sprachen:
+    '<path d="M4 5.5h9M8.5 3.5v2M6 5.5c.6 3 2.6 5.6 5.5 7M11 5.5c-.7 3.4-3.2 6.3-6.5 7.5"/><path d="m12.5 20.5 4-9 4 9M14 17.5h5"/>',
+  konto: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5 1.6 0 3 .4 4.2 1.1"/><path d="m15.5 17.5 5 5M20.5 17.5l-5 5"/>',
+  regal:
+    '<rect x="3.5" y="3.5" width="17" height="17" rx="1.5"/><path d="M3.5 12h17M12 3.5v17"/><path d="M6.5 9h3v3h-3zM14.5 17h3v3h-3z"/>',
+  uhr: '<circle cx="12" cy="12.5" r="8"/><path d="M12 8v5l3 2M9.5 2.5h5"/>',
+  liste: '<path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.75" cy="6.5" r="1"/><circle cx="4.75" cy="12" r="1"/><circle cx="4.75" cy="17.5" r="1"/>',
+  kreis: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4v4h-4"/><path d="M10 9.5h4l-2.5 6"/>',
+  schrift: '<path d="m3.5 18.5 5-13 5 13M5.3 14h6.4"/><path d="M15.5 11.5c.6-.7 1.5-1 2.4-1 1.6 0 2.6 1 2.6 2.6v5.4M20.5 15c-3.2 0-5 .6-5 2.1 0 1 .8 1.6 1.9 1.6 1.7 0 3.1-1.2 3.1-3"/>',
+  lernen: '<path d="M4 20l1-4.5L16 4.5l3.5 3.5-11 11z"/><path d="m13.5 7 3.5 3.5"/><path d="M14 20.5h6"/>',
+  play: '<path d="M8 5.5v13l10-6.5z"/>',
+};
+---
+
+<svg
+  class={klasse}
+  viewBox="0 0 24 24"
+  fill={name === 'play' ? 'currentColor' : 'none'}
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden="true"
+  focusable="false"
+  set:html={pfade[name]}
+/>

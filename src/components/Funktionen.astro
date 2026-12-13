@@ -1,0 +1,37 @@
+---
+// Fach 05 „Alles, was du am Tresen brauchst.“ 8 Fächer im Regalraster.
+import FachKopf from './FachKopf.astro';
+import Symbol from './Symbol.astro';
+
+const kacheln = [
+  { icon: 'regal', titel: 'Lagerorte', text: 'Leg Regale und Fächer an. Die App sagt dir, wo das Paket liegt.' },
+  {
+    icon: 'uhr',
+    titel: 'Lagerfrist',
+    text: 'Pro Paketdienst einstellbar, Standard 7 Tage. Überfällige Pakete werden rot markiert, auf Wunsch mit Benachrichtigung.',
+  },
+  { icon: 'liste', titel: 'Alle Pakete', text: 'Eine Liste mit allem, was gerade im Laden liegt, mit Filter für überfällige Pakete.' },
+  { icon: 'kreis', titel: 'Nummern kommen wieder', text: 'Paket abgeholt? Dann ist die Nummer wieder frei. So bleiben die Zahlen klein.' },
+  { icon: 'sprachen', titel: '4 Sprachen', text: 'Deutsch, Englisch, Türkisch, Arabisch. Arabisch auch von rechts nach links.' },
+  { icon: 'schrift', titel: 'Gut lesbar', text: 'Hell oder dunkel, vier Schriftgrößen.' },
+  { icon: 'konto', titel: 'Ohne Konto', text: 'Keine Anmeldung, kein Passwort.' },
+  { icon: 'lernen', titel: 'Lernt mit', text: 'Korrigierst du eine Erkennung, merkt sich die App das Muster, direkt auf deinem Handy.' },
+] as const;
+---
+
+<section class="fach" aria-labelledby="funktionen-titel">
+  <div class="huelle">
+    <FachKopf nr="04" id="funktionen-titel">Alles, was du am Tresen brauchst.</FachKopf>
+    <ul class="faecher">
+      {
+        kacheln.map((k, i) => (
+          <li class="drop" style={`--i:${i % 4}`}>
+            <Symbol name={k.icon} />
+            <h3>{k.titel}</h3>
+            <p>{k.text}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>

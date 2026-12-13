@@ -16,17 +16,15 @@ const { kampagne } = Astro.props;
     class="knopf leiste-ios nur-ios"
     href={storeHref('ios', kampagne)}
     data-store="ios"
-    aria-label="Paketshop Manager im App Store laden, 30 Tage gratis"
   >
-    <span>Laden</span><small>App Store</small>
+    <span>Laden</span><small>App Store</small><span class="sr-only">: Paketshop Manager, 30 Tage gratis</span>
   </a>
   <a
     class="knopf leiste-android nur-android"
     href={storeHref('android', kampagne)}
     data-store="android"
-    aria-label="Paketshop Manager bei Google Play laden, 30 Tage gratis"
   >
-    <span>Laden</span><small>Google Play</small>
+    <span>Laden</span><small>Google Play</small><span class="sr-only">: Paketshop Manager, 30 Tage gratis</span>
   </a>
   <a class="knopf leiste-andere" href={url('/#download')}>
     <span>App laden</span><small>iPhone oder Android</small>

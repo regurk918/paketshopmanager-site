@@ -412,7 +412,6 @@ html[data-os='android'] .cta-alt-ios {
   background: #fff;
   border: 2px solid var(--tinte);
   border-radius: 14px;
-  outline: none;
 }
 .suchfeld input::placeholder {
   color: #6b7280;
@@ -420,7 +419,8 @@ html[data-os='android'] .cta-alt-ios {
 }
 .suchfeld input:focus-visible {
   border-color: var(--teal-tinte);
-  box-shadow: 0 0 0 3px var(--teal-treffer);
+  outline: 3px solid var(--teal-tinte);
+  outline-offset: 2px;
 }
 .demo-zeile {
   display: flex;
@@ -871,6 +871,9 @@ html[data-os='android'] .cta-alt-ios {
 }
 .ablauf li {
   scroll-snap-align: start;
+}
+.ablauf:focus-visible {
+  outline-offset: 6px;
 }
 .ablauf figure {
   margin: 0;

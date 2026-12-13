@@ -1,6 +1,5 @@
 // Sitemap der indexierbaren Seiten. Reel-Pfade fehlen absichtlich (canonical zeigt auf /).
 import type { APIRoute } from 'astro';
-import { getCollection } from 'astro:content';
 import { sprachSeiten } from '../lib/sprachen';
 import { regalPlaetze, teil } from '../lib/regal';
 import { absolut } from '../lib/pfad';

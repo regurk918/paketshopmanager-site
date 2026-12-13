@@ -105,7 +105,7 @@ h3 {
 }
 p {
   margin: 0 0 1em;
-  text-wrap: pretty;
+  /* Kein text-wrap: pretty – kostet auf schwachen Handys rund ein Viertel der Layout-Zeit. */
 }
 a {
   color: var(--teal-tinte);
@@ -1572,14 +1572,4 @@ h2 mark {
   width: 100%;
   max-width: 21rem;
   justify-self: center;
-}
-
-/* Abschnitte unterhalb des ersten Bildschirms erst rendern, wenn sie in die Nähe kommen.
-   Spart auf schwachen Handys Layout-Zeit beim Laden (TBT). Inhalt bleibt für Screenreader und Suche da. */
-.fach,
-.schluss,
-.steckbrief,
-.fuss {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 900px;
 }

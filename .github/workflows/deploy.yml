@@ -45,6 +45,9 @@ jobs:
 
       - run: npm ci
 
+      - name: Typen prüfen
+        run: npx astro check
+
       # Bricht ab, wenn eine Inhaltsdatei gegen Schema oder Leitplanken verstößt (deutsche Meldung im Log).
       - name: Bauen
         run: npm run build

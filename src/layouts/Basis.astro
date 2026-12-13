@@ -80,6 +80,14 @@ const sprachen = await sprachSeiten();
         d.dataset.os = os;
         if (inapp) d.dataset.inapp = '1';
         d.classList.add('js');
+        // Fall-Animation vorbereiten, bevor gerendert wird (spart eine Neuberechnung nach dem Laden).
+        // Sicherheitsnetz: Läuft das Haupt-Script nach 2 s noch nicht, wird alles sofort gezeigt.
+        if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          d.classList.add('reveal');
+          setTimeout(function () {
+            if (!d.dataset.bereit) d.classList.remove('reveal');
+          }, 2000);
+        }
       })();
     </script>
 

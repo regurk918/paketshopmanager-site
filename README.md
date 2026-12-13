@@ -70,6 +70,7 @@ Für die eigene Domain: unter **Settings → Pages → Custom domain** `paketsho
 
 ```bash
 npm run build                                  # Inhaltsprüfung + Schema laufen automatisch mit
+npm run check                                  # Typprüfung (astro check), läuft auch im Workflow
 SITE_URL=https://regurk918.github.io BASE_PATH=/paketshopmanager-site npm run build
 npx astro preview --port 4321 --host 127.0.0.1
 npm run pruefen                                # Ende-zu-Ende im Browser (Playwright, System-Chrome)

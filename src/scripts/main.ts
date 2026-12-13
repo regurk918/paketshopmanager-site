@@ -120,10 +120,10 @@ const drop = reduziert || !('IntersectionObserver' in window)
 function dropBeobachten(root: ParentNode = document) {
   if (drop) $$('.drop:not(.is-in)', root).forEach((el) => drop.observe(el));
 }
-if (drop) {
-  dropBeobachten();
-  d.classList.add('reveal');
-}
+// Die Klasse „reveal“ setzt schon das Kopf-Script. Kam dieses Script zu spät (Sicherheitsnetz hat
+// alles gezeigt), bleibt alles sichtbar und nichts wird nachträglich versteckt.
+if (drop && d.classList.contains('reveal')) dropBeobachten();
+d.dataset.bereit = '1';
 
 // ── Videos: nur Poster laden, stumm abspielen ab 60 % Sichtbarkeit, immer nur eins ────────────────
 let aktiv: HTMLVideoElement | null = null;

@@ -63,7 +63,9 @@ async function seite(ctx, pfad) {
   const p = await ctx.newPage();
   p.on('pageerror', (e) => fehlerKonsole.push(`${pfad}: ${e.message}`));
   p.on('console', (m) => {
-    if (m.type() === 'error' && !/ERR_FAILED|ERR_BLOCKED|net::/.test(m.text())) fehlerKonsole.push(`${pfad}: ${m.text()}`);
+    // Die absichtlich aufgerufene unbekannte Seite meldet ihren eigenen 404 – das ist gewollt.
+    const erwartet404 = pfad === '/gibt-es-nicht/' && /status of 404/.test(m.text());
+    if (m.type() === 'error' && !erwartet404 && !/ERR_FAILED|ERR_BLOCKED|net::/.test(m.text())) fehlerKonsole.push(`${pfad}: ${m.text()}`);
   });
   await p.goto(BASIS + pfad, { waitUntil: 'networkidle' });
   return p;

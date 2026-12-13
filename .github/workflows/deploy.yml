@@ -1,0 +1,68 @@
+# Baut die Seite und veröffentlicht sie auf GitHub Pages.
+# Derselbe Workflow dient Vorschau und Produktion; der Unterschied steckt nur in Repository-Variablen
+# (Settings → Secrets and variables → Actions → Variables):
+#
+#   Vorschau (regurk918.github.io/paketshopmanager-site/):
+#     SITE_URL      = https://regurk918.github.io
+#     BASE_PATH     = /paketshopmanager-site
+#     SITE_LAUNCHED = (leer lassen)          → noindex auf jeder Seite, robots.txt sperrt alles
+#
+#   Produktion (paketshopmanager.app):
+#     SITE_URL      = https://paketshopmanager.app
+#     BASE_PATH     = /                     (oder leer)
+#     SITE_LAUNCHED = true                   → erst setzen, wenn die Seite in Suchmaschinen darf
+#
+# Fehlen SITE_URL/BASE_PATH, nimmt der Build, was GitHub Pages selbst meldet (configure-pages).
+name: Seite bauen und veröffentlichen
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - id: pages
+        uses: actions/configure-pages@v6
+
+      - run: npm ci
+
+      # Bricht ab, wenn eine Inhaltsdatei gegen Schema oder Leitplanken verstößt (deutsche Meldung im Log).
+      - name: Bauen
+        run: npm run build
+        env:
+          SITE_URL: ${{ vars.SITE_URL || steps.pages.outputs.origin }}
+          BASE_PATH: ${{ vars.BASE_PATH || steps.pages.outputs.base_path }}
+          SITE_LAUNCHED: ${{ vars.SITE_LAUNCHED }}
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: ./dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

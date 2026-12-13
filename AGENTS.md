@@ -55,14 +55,15 @@ transcript: "Textfassung des Reels in 1–2 Sätzen."
 duration_s: 9
 ```
 
-Ergebnis: Auf `/schlange/` ersetzt der Clip im Hero das Regal (die Mini-Suche rückt in Fach 02), und der Reel erscheint
+Ergebnis: Auf `/schlange/` läuft der Clip im Hero im Handy-Rahmen (statt des Such-Bildschirms, die Mini-Suche bleibt als
+Sticker davor, die Textfassung steht darunter), und der Reel erscheint
 automatisch im Regal der Startseite (`in_feed: false` verhindert das). **Rohdateien nie ins Repo** (GitHub lehnt > 100 MB ab).
 
 Neuer Landepfad: neuen Ordner `src/content/reels/<pfad>/index.md` mit `title`, `date`, `h1`, optional `h1_markiert`
 (die 3 Buchstaben, die wie ein Suchtreffer markiert werden, müssen wörtlich in `h1` stehen), `subline`, `ct` (≤ 30 Zeichen),
 `utm_campaign`. Danach `npm run og` für das Vorschaubild. Reservierte Namen: regal, qr, 404, tr, ar, en, de, og.
 
-## 3. Hero-Clip für `/` oder Erklärvideo für Fach 03 („Vom Eingang bis zur Abholung“)
+## 3. Hero-Clip für `/` oder Erklärvideo für Slide 03 („Vom Eingang bis zur Abholung“)
 
 Ordner im Regal mit `slot`:
 
@@ -106,7 +107,7 @@ einen Kampagnen-Link erzeugen, das `pt=…` daraus in `APP_STORE_PROVIDER_TOKEN`
 
 Erst nach Gegenlesung durch Muttersprachler. Datei `src/content/sprachen/tr.md` (bzw. `ar.md` mit `dir: rtl`), Felder laut
 Schema `sprachen`, Texte im Konzept Abschnitt 4. Pflichtfeld `gegengelesen_von`. Dann entstehen `/tr/` bzw. `/ar/`,
-Sprach-Chips im Kopf und Footer und `hreflang`. Schrift für ş/ğ/İ ist schon da (`archivo-display-tr.woff2`).
+Sprach-Chips im Kopf und Footer und `hreflang`. Schrift für ş/ğ/İ ist schon da (`bricolage-800-tr.woff2`).
 
 ## 6. Analytics einbauen
 
@@ -123,9 +124,18 @@ in den `<head>`, kein Cookie, kein localStorage. Datenschutzerklärung auf psm.r
 ## 8. Performance-Budget (Konzept Abschnitt 6)
 
 Erster Bildschirm ≤ 150 KB übertragen, Lighthouse mobil Performance ≥ 95, ganze Seite ohne Videos ≤ 300 KB.
-Heute: ca. 40 KB im ersten Bildschirm. Neue Bilder nur über `astro:assets` (`<Picture>` mit AVIF/WebP), unterhalb des ersten
+Heute: ca. 55 KB im ersten Bildschirm (Hero mit Handy-Bild und Story-Schrift). Neue Bilder nur über `astro:assets` (`<Picture>` mit AVIF/WebP), unterhalb des ersten
 Bildschirms mit `loading="lazy"`. Kein Fremd-Request (keine Fonts, CDNs, YouTube).
 
 ## 9. Vorschaubilder fürs Teilen
 
-`npm run og` erzeugt `public/og/start.jpg` und je Reel-Ordner `public/og/<name>.jpg` (1200 × 630). Braucht Chrome lokal.
+`npm run og` erzeugt `public/og/start.jpg` und je Reel-Ordner `public/og/<name>.jpg` (1200 × 630, Story-Design mit
+Reel-Überschrift und echtem Such-Bildschirm) sowie die Icons `favicon-32.png`, `apple-touch-icon.png`, `icon-192.png`,
+`icon-512.png` aus `public/favicon.svg`. Braucht Chrome lokal.
+
+## 10. Gestaltung ändern
+
+Alles steht in `src/styles/global.css` („Story“, Tabelle der Slides im README). Eine Slide bekommt ihre Farbe über eine
+Klasse am `<section>` (`slide slide-violett|teal|flieder|dunkel|weiss`), nicht über ihre Position. Neue Farben nur mit
+geprüftem Kontrast (AA): `npm run pruefen` misst mit axe-core alle Seiten und die Fokusrahmen nach.
+Nie Weiß auf Teal `#14B8A6`; keine Paketdienst-Farben (Gelb/Rot, Rot, Braun/Gold, Hellblau, Dunkelblau/Gelb).

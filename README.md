@@ -3,7 +3,7 @@
 Statische Marketingseite für die App **Paketshop Manager** (iOS und Android), gebaut mit Astro, ausgeliefert über GitHub Pages.
 Grundlage ist das freigegebene Konzept `Konzepte/landingpage-konzept.md` (liegt außerhalb dieses Repos).
 
-- Startseite `/` mit der ganzen Scroll-Geschichte (Fach 01–10), Sticky-Download-Leiste, Plan-B-Blatt für Instagram/TikTok
+- Startseite `/` als Story aus farbigen Slides (Hero + Slides 01–08 + Schluss), Story-Leiste oben, Sticky-Download-Leiste, Plan-B-Blatt für Instagram/TikTok
 - Reel-Landepfade `/schlange/`, `/paketberg/`, `/preis/` (eigener Hero, eigene Kampagnen-Kennung, eigenes Vorschaubild)
 - Das Regal: begrenzter Feed, Seiten `/regal/2/` … zum Nachladen und für Besucher ohne JavaScript
 - `/qr/`: Weiche für QR-Codes (schickt je nach Handy in den passenden Store)
@@ -75,16 +75,28 @@ SITE_URL=https://regurk918.github.io BASE_PATH=/paketshopmanager-site npm run bu
 npx astro preview --port 4321 --host 127.0.0.1
 npm run pruefen                                # Ende-zu-Ende im Browser (Playwright, System-Chrome)
 BILDER=1 npm run pruefen                       # dazu Screenshots nach docs/screenshots/
-START=/mood/2/ npm run pruefen                 # dieselben Prüfungen gegen eine Mood-Vorschau
 ```
 
 `npm run pruefen` crawlt alle Seiten, Links und Bilder, testet Mini-Suche, Sticky-Leiste, Plan-B-Blatt, Feed (2× automatisch, dann Knopf, dann Schlusskarte), reduzierte Bewegung, Reel-Pfade, Kampagnen-Kennungen, Geräteerkennung und die Seite ohne JavaScript. Es schickt keine Anfrage nach außen (Stores, psm.regurk.ie werden abgefangen).
 
-## Gestaltungsvarianten (Moods)
+## Gestaltung: „Story“
 
-Zum Vergleich gibt es drei Gestaltungen derselben Startseite unter `/mood/1/`, `/mood/2/`, `/mood/3/` und eine Übersicht
-unter `/mood/` (alle `noindex`, nicht in der Sitemap, von nirgends verlinkt). Aufbau, Entfernen und Übernehmen:
-[src/moods/LIESMICH.md](src/moods/LIESMICH.md).
+Die Besucher kommen aus Reels, also fühlt sich die Seite an wie eine Story: Jeder Abschnitt ist eine abgerundete, farbige
+Slide auf Pflaume (`#1B1036`), oben füllt sich die Story-Leiste beim Scrollen, Sticker statt Karten. Alles in
+`src/styles/global.css`, Farben als Variablen am Anfang.
+
+| Slide | Farbe | Klasse |
+|---|---|---|
+| Hero, Schluss | Violett `#5B2BE0`, weiße Schrift (7,3:1) | `slide-violett` |
+| 01 Kennst du das?, 06 Preis | Teal `#14B8A6` mit Schein `#2DD4BF`, Schrift Pflaume (6,8:1); Sticker mit Weiß auf `#0F766E` (5,5:1) | `slide-teal` |
+| 02 Lösung, 05 Daten, 08 Regal | Flieder `#EDE7FF` | `slide-flieder` |
+| 03 Ablauf | Pflaume hell `#2A1A52`, weiße Schrift | `slide-dunkel` |
+| 04 Funktionen, 07 FAQ, Steckbrief | Weiß | `slide-weiss` |
+
+Regeln: nie Weiß auf `#14B8A6` (2,5:1). Fokusrahmen Weiß auf dunklen, Pflaume auf hellen Slides. Pink (`#FF7EB6`) nur als
+kleiner Sticker-Akzent (Chips, Typ-Etiketten, Farbkante des Frage-Stickers). Schrift: Bricolage Grotesque 800 für
+Überschriften und Zahlen (Untermenge, 18 KB, plus 2 KB für ş/ğ/İ), sonst Systemschrift. Bewegung: Sticker ploppen federnd
+auf; bei reduzierter Bewegung steht alles still und gerade.
 
 ## Analytics
 
@@ -97,13 +109,14 @@ src/
   content/            Inhalte (Drop-in): regal/, reels/, fragen/, sprachen/
   content.config.ts   Schema mit deutschen Fehlermeldungen
   integrations/       inhalt-pruefung.mjs: Tabu-Wörter, „gratis“ ohne Preis, Dateigrößen, Paketdienst-Farben, Datum
-  components/         Abschnitte der Seite (Hero, Problem, Loesung, Ablauf, Funktionen, Daten, Preis, Faq, Regal…, Schluss)
+  components/         Slides der Seite (Hero, Problem, Loesung, Ablauf, Funktionen, Daten, Preis, Faq, Regal…, Schluss),
+                      MiniSuche (Frage-Sticker), StoryLeiste
   layouts/Basis.astro Kopf (Meta, noindex-Schalter, OS-Erkennung, OG, JSON-LD), Fuß, Leiste, Plan B
   lib/                pfad.ts (Basis-Pfad), store.ts (Store-Links, Kampagnen), regal.ts (Feed), medien.ts (Videos)
   scripts/            main.ts (das einzige Script, < 8 KB), track.ts (Analytics-Platz)
-  styles/global.css   Gestaltung („Nummer drauf.“ – die Seite ist ein Regal)
-  assets/             Schriften (Untermengen), Screenshots, Store-Badges, App-Icon
-public/og/            Vorschaubilder fürs Teilen (npm run og)
+  styles/global.css   Gestaltung „Story“ (Farben, Slides, Sticker, Bewegung)
+  assets/             Schrift (Untermenge), Screenshots, Store-Badges, App-Icon
+public/og/            Vorschaubilder fürs Teilen; public/favicon.svg + PNG-Icons (beides: npm run og)
 scripts/              og-bilder.mjs, pruefen.mjs
 docs/screenshots/     Screenshots der Prüfung
 ```
@@ -111,4 +124,4 @@ docs/screenshots/     Screenshots der Prüfung
 ## Rechtliches
 
 Impressum, Datenschutz, AGB und Support liegen auf `psm.regurk.ie` und werden im Footer (und Impressum zusätzlich im Kopf) verlinkt. Diese Seite enthält keine eigenen Rechtstexte.
-Schriften: Archivo (SIL OFL 1.1) und Permanent Marker (Apache 2.0), selbst gehostet, Lizenzen in `src/assets/fonts/lizenzen/`.
+Schrift: Bricolage Grotesque (SIL OFL 1.1), selbst gehostet, Lizenz in `src/assets/fonts/lizenzen/`.

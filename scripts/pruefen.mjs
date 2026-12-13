@@ -3,19 +3,24 @@
 //
 //   SITE_URL=https://regurk918.github.io BASE_PATH=/paketshopmanager-site npm run build
 //   SITE_URL=https://regurk918.github.io BASE_PATH=/paketshopmanager-site npx astro preview --port 4321
-//   npm run pruefen            (optional: PRUEF_URL=http://127.0.0.1:4321/paketshopmanager-site  BILDER=1)
+//   npm run pruefen            (optional: PRUEF_URL=http://127.0.0.1:4321/paketshopmanager-site  BILDER=1  START=/mood/2/)
 //
-// BILDER=1 legt Screenshots in docs/screenshots/ ab.
+// BILDER=1 legt Screenshots in docs/screenshots/ ab (für START=/mood/<n>/ in docs/screenshots/moods/).
+// START wählt die Seite mit Hero, Mini-Suche, Leiste, Plan B und Regal (Standard: die Startseite /).
 import { chromium } from 'playwright';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const BASIS = (process.env.PRUEF_URL || 'http://127.0.0.1:4321/paketshopmanager-site').replace(/\/$/, '');
 const LOKAL = new URL(BASIS).origin;
 const BASIS_PFAD = new URL(BASIS).pathname;
 const BILDER = process.env.BILDER === '1';
-const bildOrdner = resolve(import.meta.dirname, '../docs/screenshots');
+const START = process.env.START || '/';
+const MOOD = START.match(/^\/mood\/(\d+)\/$/)?.[1];
+const bildOrdner = resolve(import.meta.dirname, MOOD ? '../docs/screenshots/moods' : '../docs/screenshots');
+const bild = (name) => join(bildOrdner, MOOD ? `mood-${MOOD}-${name}` : name);
 if (BILDER) mkdirSync(bildOrdner, { recursive: true });
+const AXE = readFileSync(resolve(import.meta.dirname, '../node_modules/axe-core/axe.min.js'), 'utf8');
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 const IPHONE_INSTAGRAM = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 400.0.0.24.77';
@@ -88,7 +93,7 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
   const ctx = await kontext({ ua: null, breite: 1280, hoehe: 900 });
   const p = await ctx.newPage();
   // Reel-Pfade und QR-Weiche sind nicht von der Startseite verlinkt, deshalb mit aufnehmen.
-  const offen = ['/', '/schlange/', '/paketberg/', '/preis/', '/qr/'].map((x) => BASIS + x);
+  const offen = [START, '/', '/schlange/', '/paketberg/', '/preis/', '/qr/'].map((x) => BASIS + x);
   const gesehen = new Set();
   const ressourcen = new Set();
   const extern = new Set();
@@ -162,8 +167,9 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
 // ── 2. Mini-Suche ──────────────────────────────────────────────────────────────────────────────
 {
   const ctx = await kontext();
-  const p = await seite(ctx, '/');
+  const p = await seite(ctx, START);
   const feld = p.locator('.hero [data-demo] input');
+  const mitRegal = (await p.locator('.hero [data-nr]').count()) > 0;
   const faelle = [
     ['Mül', '12'],
     ['Leh', '13'],
@@ -176,8 +182,8 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
   for (const [eingabe, nr] of faelle) {
     await feld.fill(eingabe);
     const nummern = await p.locator('.hero [data-demo-ergebnis] .treffer-nr').allTextContents();
-    const regal = await p.locator('.hero .paket.is-treffer').evaluateAll((e) => e.map((x) => x.dataset.nr));
-    pruefe(`Mini-Suche „${eingabe}“ → ${nr}`, nummern.join() === nr && regal.join() === nr, `${nummern} / Regal ${regal}`);
+    const regal = await p.locator('.hero [data-nr].is-treffer').evaluateAll((e) => e.map((x) => x.dataset.nr));
+    pruefe(`Mini-Suche „${eingabe}“ → ${nr}`, nummern.join() === nr && (!mitRegal || regal.join() === nr), `${nummern} / Regal ${regal}`);
   }
   await feld.fill('Mü');
   pruefe('Mini-Suche unter 3 Buchstaben zeigt keinen Treffer', (await p.locator('.hero [data-demo-ergebnis] .treffer').count()) === 0 && (await p.locator('.hero [data-leer]').isVisible()));
@@ -187,7 +193,7 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
   await feld.fill('');
   await p.locator('.hero [data-wert="Yıl"]').click();
   pruefe('Beispiel-Knopf „Yıl“ → 15', (await p.locator('.hero [data-demo-ergebnis] .treffer-nr').textContent()) === '15');
-  if (BILDER) await p.locator('.hero .demo').screenshot({ path: join(bildOrdner, 'mobil-mini-suche.png') });
+  if (BILDER) await p.locator('.hero .demo').screenshot({ path: bild('mobil-mini-suche.png') });
   const ereignisse = await p.evaluate(() => window.__ereignisse.map((e) => e.ereignis));
   pruefe('demo_used genau einmal gemeldet', ereignisse.filter((e) => e === 'demo_used').length === 1);
   await ctx.close();
@@ -196,7 +202,7 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
 // ── 3. Sticky-Leiste ───────────────────────────────────────────────────────────────────────────
 {
   const ctx = await kontext();
-  const p = await seite(ctx, '/');
+  const p = await seite(ctx, START);
   const an = () => p.evaluate(() => document.getElementById('download-leiste').classList.contains('is-an'));
   pruefe('Leiste aus, solange der Hero-Knopf sichtbar ist', !(await an()));
   await p.locator('#problem-titel').scrollIntoViewIfNeeded();
@@ -211,7 +217,7 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
   await p.evaluate(() => scrollBy(0, 300));
   await p.waitForTimeout(400);
   pruefe('Leiste wieder an zwischen Preis und Schluss', await an());
-  if (BILDER) await p.screenshot({ path: join(bildOrdner, 'mobil-sticky-leiste.png') });
+  if (BILDER) await p.screenshot({ path: bild('mobil-sticky-leiste.png') });
   await p.locator('#download').scrollIntoViewIfNeeded();
   await p.waitForTimeout(400);
   pruefe('Leiste aus beim Schluss-CTA', !(await an()));
@@ -232,19 +238,20 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
 {
   const ctx = await kontext({ ua: IPHONE_INSTAGRAM });
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: LOKAL });
-  const p = await seite(ctx, '/schlange/?utm_source=instagram&utm_medium=story');
+  const planBPfad = START === '/' ? '/schlange/' : START;
+  const p = await seite(ctx, planBPfad + '?utm_source=instagram&utm_medium=story');
   pruefe('In-App-Browser erkannt (data-inapp)', (await p.evaluate(() => document.documentElement.dataset.inapp)) === '1');
   pruefe('Plan-B-Blatt anfangs zu', !(await p.locator('#plan-b').isVisible()));
   await p.locator('.hero a.knopf[data-store="ios"]').click();
   await p.waitForTimeout(1900);
   pruefe('Plan-B-Blatt erscheint nach 1,5 s, wenn der Store nicht aufgeht', await p.locator('#plan-b').isVisible());
   pruefe('Leiste tritt zurück, solange das Blatt offen ist', !(await p.evaluate(() => document.getElementById('download-leiste').classList.contains('is-an'))));
-  if (BILDER) await p.screenshot({ path: join(bildOrdner, 'mobil-plan-b.png') });
+  if (BILDER) await p.screenshot({ path: bild('mobil-plan-b.png') });
   await p.locator('[data-kopieren]').click();
   await p.waitForTimeout(200);
   pruefe('„Link kopieren“ meldet „Kopiert ✓“', (await p.locator('[data-kopieren]').textContent()) === 'Kopiert ✓');
   const kopiert = await p.evaluate(() => navigator.clipboard.readText());
-  pruefe('Kopierter Link führt auf diese Seite, mit Kampagne', kopiert.includes(BASIS_PFAD + '/schlange/') && kopiert.includes('utm_source=instagram'), kopiert);
+  pruefe('Kopierter Link führt auf diese Seite, mit Kampagne', kopiert.includes(BASIS_PFAD + planBPfad) && kopiert.includes('utm_source=instagram'), kopiert);
   const fokusImBlatt = await p.evaluate(() => document.getElementById('plan-b').contains(document.activeElement));
   pruefe('Fokus bleibt im Blatt', fokusImBlatt);
   await p.keyboard.press('Escape');
@@ -255,7 +262,7 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
   await ctx.close();
 
   const normal = await kontext({ ua: IPHONE });
-  const q = await seite(normal, '/');
+  const q = await seite(normal, START);
   await q.locator('.hero a.knopf[data-store="ios"]').click();
   await q.waitForTimeout(1900);
   pruefe('Ohne In-App-Browser kein Plan-B-Blatt', !(await q.locator('#plan-b').isVisible()));
@@ -265,7 +272,7 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
 // ── 5. Das Regal: 2× automatisch, dann Knopf, dann Schlusskarte ──────────────────────────────────
 {
   const ctx = await kontext();
-  const p = await seite(ctx, '/');
+  const p = await seite(ctx, START);
   const anzahl = () => p.locator('[data-regal-liste] > li').count();
   pruefe('Regal startet mit 6 Plätzen im HTML', (await anzahl()) === 6);
   await p.locator('[data-regal-mehr]').scrollIntoViewIfNeeded();
@@ -300,7 +307,7 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
 // ── 6. Reduzierte Bewegung ──────────────────────────────────────────────────────────────────────
 {
   const ctx = await kontext({ bewegung: 'reduce' });
-  const p = await seite(ctx, '/');
+  const p = await seite(ctx, START);
   pruefe('Keine Reveal-Klasse bei reduzierter Bewegung', !(await p.evaluate(() => document.documentElement.classList.contains('reveal'))));
   await durchscrollen(p, 700, 40);
   const unsichtbar = await p.evaluate(() => [...document.querySelectorAll('.drop')].filter((e) => getComputedStyle(e).opacity !== '1').length);
@@ -316,13 +323,13 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
   pruefe('Regal lädt per Knopf', (await p.locator('[data-regal-liste] > li').count()) === 12);
   if (BILDER) {
     await p.evaluate(() => scrollTo(0, 0));
-    await p.screenshot({ path: join(bildOrdner, 'mobil-start-reduzierte-bewegung.jpg'), fullPage: true, type: 'jpeg', quality: 78 });
+    await p.screenshot({ path: bild('mobil-start-reduzierte-bewegung.jpg'), fullPage: true, type: 'jpeg', quality: 78 });
   }
   await ctx.close();
 }
 
-// ── 7. Reel-Landepfade und Kampagnen ────────────────────────────────────────────────────────────
-{
+// ── 7. Reel-Landepfade und Kampagnen (nur für die Startseite) ─────────────────────────────────────
+if (START === '/') {
   const reels = [
     ['/schlange/', 'Die Schlange wird kürzer.', 'schlange'],
     ['/paketberg/', 'Aus dem Paketberg wird ein Regal mit Nummern.', 'paketberg'],
@@ -340,7 +347,7 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
     pruefe(`${pfad} canonical zeigt auf /`, kan.endsWith(BASIS_PFAD + '/'), kan);
     const og = await p.locator('meta[property="og:image"]').getAttribute('content');
     pruefe(`${pfad} eigenes OG-Bild`, og.endsWith(`/og/${ct}.jpg`), og);
-    if (BILDER) await p.screenshot({ path: join(bildOrdner, `mobil-reel-${ct}.png`) });
+    if (BILDER) await p.screenshot({ path: bild(`mobil-reel-${ct}.png`) });
     await p.close();
   }
   const faelle = [
@@ -362,7 +369,7 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
 }
 
 // ── 7b. QR-Weiche ──────────────────────────────────────────────────────────────────────────────
-{
+if (START === '/') {
   const ctx = await kontext({ ua: IPHONE });
   const p = await ctx.newPage();
   storeAnfragen.length = 0;
@@ -379,32 +386,33 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
 // ── 8. Geräteerkennung ──────────────────────────────────────────────────────────────────────────
 {
   const a = await kontext({ ua: ANDROID });
-  const p = await seite(a, '/');
+  const p = await seite(a, START);
   pruefe('Android: Google-Play-Knopf sichtbar', await p.locator('.hero a.knopf[data-store="android"]').isVisible());
   pruefe('Android: App-Store-Knopf versteckt', !(await p.locator('.hero a.knopf[data-store="ios"]').isVisible()));
   pruefe('Android: Zweitlink „iPhone? Hier zum App Store.“', await p.locator('.hero .cta-alt-ios').isVisible());
-  if (BILDER) await p.screenshot({ path: join(bildOrdner, 'mobil-android-erster-bildschirm.png') });
+  if (BILDER) await p.screenshot({ path: bild('mobil-android-erster-bildschirm.png') });
   await a.close();
   const d = await kontext({ ua: null, breite: 1440, hoehe: 900 });
-  const q = await seite(d, '/');
+  const q = await seite(d, START);
   pruefe('Desktop: beide Store-Knöpfe gleichwertig', (await q.locator('.hero a.knopf[data-store="ios"]').isVisible()) && (await q.locator('.hero a.knopf[data-store="android"]').isVisible()));
   pruefe('Desktop: Knopf „App laden“ im Kopf', await q.locator('.kopf-laden').isVisible());
   await q.locator('#download').scrollIntoViewIfNeeded();
   pruefe('Desktop: QR-Codes im Schluss-CTA', await q.locator('.qr').isVisible());
   if (BILDER) {
     await q.evaluate(() => scrollTo(0, 0));
-    await q.screenshot({ path: join(bildOrdner, 'desktop-erster-bildschirm.png') });
+    await q.waitForTimeout(1600);
+    await q.screenshot({ path: bild('desktop-erster-bildschirm.png') });
     await durchscrollen(q, 600, 80);
     await q.evaluate(() => scrollTo(0, 0));
     await q.waitForTimeout(500);
-    await q.screenshot({ path: join(bildOrdner, 'desktop-start-voll.jpg'), fullPage: true, type: 'jpeg', quality: 78 });
+    await q.screenshot({ path: bild('desktop-start-voll.jpg'), fullPage: true, type: 'jpeg', quality: 78 });
   }
   await d.close();
   // Ohne JavaScript: beide Knöpfe, nichts versteckt
   const nojs = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 }, userAgent: IPHONE });
   await nojs.route('**/*', (r) => (r.request().url().startsWith(LOKAL) ? r.continue() : r.abort()));
   const n = await nojs.newPage();
-  await n.goto(BASIS + '/', { waitUntil: 'networkidle' });
+  await n.goto(BASIS + START, { waitUntil: 'networkidle' });
   pruefe('Ohne JS: beide Store-Knöpfe sichtbar', (await n.locator('.hero a.knopf[data-store="ios"]').isVisible()) && (await n.locator('.hero a.knopf[data-store="android"]').isVisible()));
   pruefe('Ohne JS: Regal-Link führt auf /regal/2/', (await n.locator('[data-regal-mehr]').getAttribute('href')) === BASIS_PFAD + '/regal/2/');
   pruefe('Ohne JS: Problem-Karten sichtbar', (await n.locator('.schein').first().evaluate((e) => getComputedStyle(e).opacity)) === '1');
@@ -414,24 +422,102 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
 // ── 9. Ganzseitige Screenshots (normale Bewegung, nach dem Durchscrollen) ────────────────────────
 if (BILDER) {
   const ctx = await kontext();
-  const p = await seite(ctx, '/');
-  await p.screenshot({ path: join(bildOrdner, 'mobil-erster-bildschirm.png') });
+  const p = await seite(ctx, START);
+  await p.waitForTimeout(1600); // Einstiegs-Animationen (z. B. Leuchtanzeige) abwarten
+  await p.screenshot({ path: bild('mobil-erster-bildschirm.png') });
   await durchscrollen(p);
   await p.waitForTimeout(800);
   await p.evaluate(() => scrollTo(0, 0));
   await p.waitForTimeout(500);
-  await p.screenshot({ path: join(bildOrdner, 'mobil-start-voll.jpg'), fullPage: true, type: 'jpeg', quality: 78 });
-  for (const pfad of ['/schlange/', '/paketberg/', '/preis/']) {
+  await p.screenshot({ path: bild('mobil-start-voll.jpg'), fullPage: true, type: 'jpeg', quality: 78 });
+  for (const pfad of START === '/' ? ['/schlange/', '/paketberg/', '/preis/'] : []) {
     const r = await seite(ctx, pfad);
     await durchscrollen(r, 900, 60);
     await r.evaluate(() => scrollTo(0, 0));
     await r.waitForTimeout(400);
-    await r.screenshot({ path: join(bildOrdner, `mobil-reel-${pfad.replaceAll('/', '')}-voll.jpg`), fullPage: true, type: 'jpeg', quality: 72 });
+    await r.screenshot({ path: bild(`mobil-reel-${pfad.replaceAll('/', '')}-voll.jpg`), fullPage: true, type: 'jpeg', quality: 72 });
     await r.close();
   }
-  const n404 = await seite(ctx, '/gibt-es-nicht/');
-  await n404.screenshot({ path: join(bildOrdner, 'mobil-404.png') });
+  if (START === '/') {
+    const n404 = await seite(ctx, '/gibt-es-nicht/');
+    await n404.screenshot({ path: bild('mobil-404.png') });
+  }
   await ctx.close();
+}
+
+// ── 10. Barrierefreiheit: axe-core (WCAG 2.2 A/AA inkl. Kontrast) in mehreren Zuständen + Fokusrahmen ──
+{
+  const regeln = { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } };
+  const pruefAxe = async (p, zustand) => {
+    await p.addScriptTag({ content: AXE });
+    const r = await p.evaluate(async (o) => {
+      const e = await window.axe.run(document, o);
+      return e.violations.map((v) => `${v.id} (${v.nodes.length}): ${v.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(' | ')}`);
+    }, regeln);
+    pruefe(`axe WCAG 2.2 AA ohne Verstoß: ${zustand}`, r.length === 0, r.join(' ; '));
+  };
+  for (const [breite, hoehe, ua, name] of [
+    [390, 844, IPHONE, 'mobil'],
+    [1440, 900, null, 'desktop'],
+  ]) {
+    const ctx = await kontext({ ua, breite, hoehe });
+    const p = await seite(ctx, START);
+    await durchscrollen(p, 700, 60);
+    await p.waitForTimeout(900);
+    await pruefAxe(p, `${name}, ganze Seite`);
+    await p.evaluate(() => scrollTo(0, 0));
+    const feld = p.locator('.hero [data-demo] input');
+    await feld.fill('Bec');
+    await p.waitForTimeout(500);
+    await pruefAxe(p, `${name}, Suchtreffer`);
+    await feld.fill('xyz');
+    await p.waitForTimeout(300);
+    await pruefAxe(p, `${name}, kein Treffer`);
+    // Fokusrahmen: Kontrast zur Fläche dahinter mindestens 3:1
+    const fokus = await p.evaluate(() => {
+      const lum = (c) => {
+        const m = c.match(/[\d.]+/g).map(Number);
+        const f = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+        return 0.2126 * f(m[0]) + 0.7152 * f(m[1]) + 0.0722 * f(m[2]);
+      };
+      const flaeche = (el) => {
+        for (let e = el.parentElement; e; e = e.parentElement) {
+          const b = getComputedStyle(e).backgroundColor;
+          const m = b.match(/[\d.]+/g);
+          if (m && (m.length < 4 || +m[3] > 0.5)) return b;
+        }
+        return getComputedStyle(document.documentElement).backgroundColor || 'rgb(255,255,255)';
+      };
+      const ziele = ['.hero a.knopf', '.hero [data-demo] input', '.hero [data-wert]', '.faq summary', '.fuss a', '#preis a.knopf'];
+      return ziele.map((sel) => {
+        const el = [...document.querySelectorAll(sel)].find((x) => x.offsetParent !== null);
+        if (!el) return `${sel}: fehlt`;
+        el.focus({ focusVisible: true });
+        const cs = getComputedStyle(el);
+        // Fokus zählt als Rahmen (outline), als Schatten-Ring oder als Randfarbe (Eingabefelder).
+        const schatten = cs.boxShadow !== 'none' ? cs.boxShadow.match(/rgba?\([^)]+\)/)?.[0] : null;
+        const ring =
+          cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) >= 2
+            ? cs.outlineColor
+            : el.tagName === 'INPUT'
+              ? schatten || cs.borderColor
+              : null;
+        const hinter = flaeche(el);
+        if (!ring) return `${sel}: kein Fokusrahmen`;
+        const [a, b] = [lum(ring), lum(hinter)].sort((x, y) => y - x);
+        const k = (a + 0.05) / (b + 0.05);
+        return k >= 3 ? null : `${sel}: ${k.toFixed(2)}:1 (${ring} auf ${hinter})`;
+      }).filter(Boolean);
+    });
+    pruefe(`Fokusrahmen mit mindestens 3:1 (${name})`, fokus.length === 0, fokus.join(' ; '));
+    await ctx.close();
+  }
+  const ig = await kontext({ ua: IPHONE_INSTAGRAM });
+  const p = await seite(ig, START);
+  await p.locator('.hero a.knopf[data-store="ios"]').click();
+  await p.waitForTimeout(1900);
+  await pruefAxe(p, 'Plan-B-Blatt offen');
+  await ig.close();
 }
 
 pruefe('Keine JavaScript-Fehler in der Konsole', fehlerKonsole.length === 0, fehlerKonsole.slice(0, 3).join(' | '));

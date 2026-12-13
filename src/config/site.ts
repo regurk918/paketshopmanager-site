@@ -41,7 +41,7 @@ export const TEXT = {
   },
 } as const;
 
-/** Hero der Startseite (auch für die Mood-Vorschauen). */
+/** Hero der Startseite. */
 export const HERO_START = {
   h1: '3 Buchstaben tippen. Paket gefunden.',
   markiert: 'Pak',

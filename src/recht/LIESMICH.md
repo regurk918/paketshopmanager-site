@@ -4,6 +4,15 @@ Diese Dateien sind die Rechtstexte der Seite, übernommen am 13.12.2026 unverän
 Repository `psm-legal` (Stand: Commit f850348, bis dahin veröffentlicht unter psm.regurk.ie).
 Sie sind ab jetzt die einzige Quelle: Änderungen am Wortlaut nur hier und nur nach Freigabe.
 
+Änderungen seit der Übernahme (jeweils vom Owner freigegeben):
+
+- 13.12.2026, nur `de/support.html` und `en/support.html`: neue Kontaktadresse
+  support@paketshopmanager.app; Antworten zu Internet, lokalem Lernen (wie Datenschutzerklärung 3.2),
+  Kündigungsweg (Menünamen wie Apple und Google sie heute zeigen), Kündigungsfrist der Testphase
+  (24 Stunden wie AGB 3.3) und Korrektur vor dem Speichern angeglichen.
+- `impressum.html`, `de|en/privacy.html`, `de|en/terms.html` sind unverändert (Anwalt); sie nennen
+  weiter psm@regurk.ie.
+
 | Datei | Seite |
 | --- | --- |
 | `impressum.html` | `/impressum/` (eine zweisprachige Seite für alle Sprachen) |

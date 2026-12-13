@@ -4,4 +4,4 @@ title: "Brauche ich Internet?"
 date: 2026-11-30
 ---
 
-Scannen, Texterkennung und Suche laufen direkt auf dem Handy. Internet brauchst du für den Download, für Updates und für dein Abo im Store.
+Texterkennung, Speichern, Suchen und die Paketliste laufen direkt auf dem Handy und brauchen keine Verbindung. Internet brauchst du beim ersten Start, für die Prüfung deines Abos über den App Store oder Google Play und für Updates.

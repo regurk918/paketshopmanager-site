@@ -157,6 +157,7 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
   const offen = SPRACHEN.flatMap((l) => ['/', '/schlange/', '/paketberg/', '/preis/', '/qr/'].map((x) => BASIS + vor(l) + x));
   const jeSprache = Object.fromEntries(SPRACHEN.map((l) => [l, 0]));
   const sprachFehler = [];
+  const kontaktFehler = [];
   const gesehen = new Set();
   const ressourcen = new Set();
   const extern = new Set();
@@ -189,6 +190,8 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
         hreflang: [...document.querySelectorAll('link[rel=alternate][hreflang]')].map((l) => l.hreflang).sort().join(','),
         ogLocale: document.querySelector('meta[property="og:locale"]')?.content || '',
         fussRecht: [...document.querySelectorAll('.fuss-links a')].slice(0, 4).map((a) => a.href),
+        mailtos: [...document.querySelectorAll('a[href^="mailto:"]')].map((a) => a.getAttribute('href')),
+        fussMail: document.querySelector('.fuss-links a[href^="mailto:"]')?.getAttribute('href') || '',
       };
     });
     const pfad = u.replace(BASIS, '') || '/';
@@ -209,6 +212,11 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
     const soll = sprache === 'de' ? ['/impressum/', '/datenschutz/', '/agb/', '/support/'] : ['/impressum/', '/en/privacy/', '/en/terms/', '/en/support/'];
     const ist = daten.fussRecht.map((h) => new URL(h).pathname.replace(BASIS_PFAD, ''));
     if (ist.join() !== soll.join()) sprachFehler.push(`${pfad}: Footer-Rechtslinks ${ist.join(' ')}`);
+    // Kontakt: überall support@paketshopmanager.app; die alte Adresse nur noch in Datenschutz, AGB und Impressum
+    // (veröffentlichte Rechtstexte, die unverändert bleiben).
+    if (daten.fussMail !== 'mailto:support@paketshopmanager.app') kontaktFehler.push(`${pfad}: Footer ${daten.fussMail}`);
+    const altErlaubt = ['/datenschutz/', '/agb/', '/impressum/', '/en/privacy/', '/en/terms/'].includes(pfad);
+    if (!altErlaubt && daten.mailtos.some((m) => m.includes('psm@regurk.ie'))) kontaktFehler.push(`${pfad}: alte Adresse`);
     if (!daten.ogLocale.startsWith(sprache)) sprachFehler.push(`${pfad}: og:locale ${daten.ogLocale}`);
     for (const l of daten.links) {
       const ohneAnker = l.split('#')[0];
@@ -241,6 +249,11 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
   pruefe(`Alle ${ressourcen.size} Bilder/Scripts/Schriften/Icons erreichbar`, kaputt === 0);
   pruefe(`lang, dir, canonical, hreflang (4 + x-default), og:locale, Store- und Rechtslinks passen zur Sprache (${gesehen.size} Seiten)`, sprachFehler.length === 0, sprachFehler.slice(0, 4).join(' ; '));
   pruefe(`Jede Sprache gleich viele Seiten (${Object.entries(jeSprache).map(([l, n]) => l + ' ' + n).join(', ')})`, new Set(Object.values(jeSprache)).size === 1);
+  pruefe(
+    'Kontaktadresse überall support@paketshopmanager.app; psm@regurk.ie nur in Datenschutz, AGB, Impressum',
+    kontaktFehler.length === 0,
+    kontaktFehler.slice(0, 4).join(' ; '),
+  );
   const rechtGefunden = RECHT_SEITEN.filter((x) => gesehen.has(BASIS + x));
   pruefe(`Alle ${RECHT_SEITEN.length} Rechtsseiten über Links erreichbar`, rechtGefunden.length === RECHT_SEITEN.length, RECHT_SEITEN.filter((x) => !rechtGefunden.includes(x)).join(' '));
   const erlaubtExtern = [
@@ -248,7 +261,7 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
     /^https:\/\/play\.google\.com\/store\/apps\/details\?id=com\.paketshop\.manager&hl=(de|en|tr|ar)&referrer=/,
     // Nur aus den Rechtstexten (Datenschutzerklärung 5.1 und 13):
     /^https:\/\/(www\.apple\.com\/legal\/privacy\/|policies\.google\.com\/privacy|www\.dataprotection\.ie\/?)$/,
-    /^mailto:psm@regurk\.ie$/,
+    /^mailto:(support@paketshopmanager\.app|psm@regurk\.ie)$/,
   ];
   const unbekannt = [...extern].filter((x) => !erlaubtExtern.some((m) => m.test(x)));
   pruefe(`Externe Links nur Stores, Datenschutz-Verweise, E-Mail – nichts mehr auf psm.regurk.ie (${extern.size} geprüft, nicht abgerufen)`, unbekannt.length === 0, unbekannt.join(' '));

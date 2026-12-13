@@ -9,7 +9,9 @@ export const APP = {
   name: 'Paketshop Manager',
   anbieter: 'REGURK LIMITED',
   ort: 'Dublin',
-  email: 'psm@regurk.ie',
+  /** Kontakt für Support, Fehler und Vorschläge (Footer, FAQ, Support-Seiten, JSON-LD). Datenschutz, AGB und
+   *  Impressum nennen weiter ihre eigene, veröffentlichte Adresse (src/recht/). */
+  email: 'support@paketshopmanager.app',
   appStoreId: '6777671866',
   playId: 'com.paketshop.manager',
 } as const;

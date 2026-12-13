@@ -9,19 +9,29 @@ import { fileURLToPath } from 'node:url';
 const KB = 1024;
 const MB = 1024 * 1024;
 
-// Wörter, die auf der Seite nichts verloren haben (Owner-Regel: nichts Erfundenes, nichts Absolutes).
+// Wörter, die auf der Seite nichts verloren haben (Owner-Regel: nichts Erfundenes, nichts Absolutes) –
+// in allen vier Sprachen. Gilt für jede Inhaltsdatei und für die Oberflächentexte in src/i18n/.
 const TABU = [
-  { muster: /bewertung/i, grund: 'Es gibt keine Bewertungen auf der Seite.' },
+  { muster: /bewertung|\bratings?\b|\breviews?\b|değerlendirme|puanla|تقييم|مراجعات/iu, grund: 'Es gibt keine Bewertungen auf der Seite.' },
   { muster: /[★☆⭐]/u, grund: 'Keine Sterne: es gibt keine Bewertungen.' },
-  { muster: /kunden sagen/i, grund: 'Keine Testimonials.' },
-  { muster: /nutzer vertrauen/i, grund: 'Keine Nutzerzahlen.' },
-  { muster: /dsgvo-konform/i, grund: 'Keine absoluten Rechtsaussagen. Besser: „Daten bleiben auf deinem Handy“.' },
-  { muster: /testsieger|marktführer/i, grund: 'Keine erfundenen Auszeichnungen.' },
+  { muster: /kunden sagen|customers say|müşterilerimiz|müşteriler diyor|يقول عملاؤنا|آراء العملاء/iu, grund: 'Keine Testimonials.' },
+  { muster: /nutzer vertrauen|trusted by|kullanıcı güveniyor|يثق بنا/iu, grund: 'Keine Nutzerzahlen.' },
   {
-    muster: /offline/i,
+    muster: /dsgvo-konform|gdpr[- ]compliant|kvkk uyumlu|gdpr uyumlu|متوافق مع (?:اللائحة|gdpr)/iu,
+    grund: 'Keine absoluten Rechtsaussagen. Besser: „Daten bleiben auf deinem Handy“.',
+  },
+  { muster: /testsieger|marktführer|\bawards?\b|market leader|ödül|pazar lideri|جائزة|الرائد في السوق/iu, grund: 'Keine erfundenen Auszeichnungen.' },
+  {
+    muster: /offline|ohne internet|kein internet|without (?:an )?internet|no internet|internet gerekmez|لا يحتاج (?:إلى )?(?:ال)?إنترنت|çevrimdışı|internetsiz|internet olmadan|بدون إنترنت|دون اتصال|بلا إنترنت/iu,
     grund: '„Offline“ ist noch nicht geprüft (Flugmodus-Test, Konzept Abschnitt 13). Bis dahin nicht bewerben.',
   },
 ];
+
+// „Gratis“ in jeder Sprache: steht es da, muss im selben Block (Datei) auch der Preis stehen.
+const GRATIS = /gratis|kostenlos|\bfree\b|ücretsiz|bedava|مجان/iu;
+
+// Status „noch nicht gegengelesen“ (Standardwert der Übersetzungen). Blockiert nichts, wird nur gezählt.
+const NICHT_GEGENGELESEN = /^(not yet proofread|henüz anadili|لم يراجعها)/;
 
 // Signalfarben der Paketdienste und die Farben aus App-Icon/Feature-Grafik. Tabu in SVGs.
 const PAKETDIENST_FARBEN = [
@@ -33,8 +43,8 @@ const PAKETDIENST_FARBEN = [
   '0091cd', '008bca', '0099da', '00a0e1', // Hellblau
 ];
 
-// Preis im selben Block, z. B. „1,99 €“ oder „19,99 €“.
-const PREIS = /\d+,\d{2}\s?€/;
+// Preis im selben Block, z. B. „1,99 €“, „19,99 €“ oder „€1.99“.
+const PREIS = /\d+[,.]\d{2}\s?€|€\s?\d+[.,]\d{2}/;
 
 function alleDateien(ordner) {
   if (!existsSync(ordner)) return [];
@@ -59,10 +69,58 @@ function feld(kopf, name) {
   return m[1].trim().replace(/^["']|["']$/g, '');
 }
 
+/** Typ des deutschen Regal-Elements zu einer Übersetzung regal/<sprache>/<ordner>.md (oder null). */
+function quellTyp(inhalt, datei) {
+  const m = relative(inhalt, datei).split(/[\\/]/);
+  if (m[0] !== 'regal' || m[1] === 'de' || m.length !== 3) return null;
+  const quelle = join(inhalt, 'regal', 'de', m[2].replace(/\.md$/, ''), 'index.md');
+  return existsSync(quelle) ? feld(frontmatterUndText(readFileSync(quelle, 'utf8')).kopf, 'type') ?? null : undefined;
+}
+
+/** Wo eine Übersetzung ihre deutsche Quelle hat (für „Übersetzung ohne Quelle“). */
+function quelleFuer(inhalt, datei) {
+  const [art, sprache, name] = relative(inhalt, datei).split(/[\\/]/);
+  if (!['en', 'tr', 'ar'].includes(sprache) || !name) return null;
+  const ohne = name.replace(/\.md$/, '');
+  if (art === 'regal' || art === 'reels') return join(inhalt, art, 'de', ohne, 'index.md');
+  if (art === 'fragen') return join(inhalt, art, 'de', name);
+  return null;
+}
+
+/** Wie viele Übersetzungen sind noch nicht von einem Muttersprachler gegengelesen? (nur zur Info) */
+export function offeneGegenlesungen(wurzel) {
+  const zaehler = { en: 0, tr: 0, ar: 0 };
+  const inhalt = join(wurzel, 'src', 'content');
+  for (const datei of alleDateien(inhalt)) {
+    const sprache = relative(inhalt, datei).split(/[\\/]/)[1];
+    if (!(sprache in zaehler) || extname(datei) !== '.md') continue;
+    const status = feld(frontmatterUndText(readFileSync(datei, 'utf8')).kopf, 'gegengelesen_von');
+    if (!status || NICHT_GEGENGELESEN.test(status)) zaehler[sprache]++;
+  }
+  for (const sprache of Object.keys(zaehler)) {
+    const datei = join(wurzel, 'src', 'i18n', `${sprache}.ts`);
+    if (!existsSync(datei)) continue;
+    const m = readFileSync(datei, 'utf8').match(/gegengelesen_von:\s*'([^']*)'/);
+    if (!m || NICHT_GEGENGELESEN.test(m[1])) zaehler[sprache]++;
+  }
+  return zaehler;
+}
+
 export function pruefeInhalte(wurzel) {
   const fehler = [];
   const inhalt = join(wurzel, 'src', 'content');
   const dateien = alleDateien(inhalt);
+
+  // Oberflächentexte: dieselben Wort-Regeln wie für den Inhalt.
+  for (const datei of alleDateien(join(wurzel, 'src', 'i18n'))) {
+    if (!/[\\/](de|en|tr|ar)\.ts$/.test(datei)) continue;
+    const quelle = readFileSync(datei, 'utf8');
+    const rel = relative(wurzel, datei);
+    for (const { muster, grund } of TABU) {
+      if (muster.test(quelle)) fehler.push(`${rel}: verbotenes Wort (${muster.source}). ${grund}`);
+    }
+    if (GRATIS.test(quelle) && !PREIS.test(quelle)) fehler.push(`${rel}: „gratis“ ohne Preis.`);
+  }
 
   for (const datei of dateien) {
     const rel = relative(wurzel, datei);
@@ -76,10 +134,15 @@ export function pruefeInhalte(wurzel) {
         if (muster.test(quelle)) fehler.push(`${rel}: verbotenes Wort (${muster.source}). ${grund}`);
       }
 
-      if (/gratis|kostenlos/i.test(quelle) && !PREIS.test(quelle)) {
+      if (GRATIS.test(quelle) && !PREIS.test(quelle)) {
         fehler.push(
-          `${rel}: „gratis“ oder „kostenlos“ ohne Preis. Im selben Block muss der Preis stehen, z. B. „danach 1,99 €/Monat“.`,
+          `${rel}: „gratis“/„free“/„ücretsiz“/„مجانًا“ ohne Preis. Im selben Block muss der Preis stehen, z. B. „danach 1,99 €/Monat“.`,
         );
+      }
+
+      const quelleDe = quelleFuer(inhalt, datei);
+      if (quelleDe && !existsSync(quelleDe)) {
+        fehler.push(`${rel}: Übersetzung ohne deutsche Quelle (erwartet ${relative(wurzel, quelleDe)}). Dateiname wie im deutschen Ordner.`);
       }
 
       // YAML rechnet „2026-13-45“ stillschweigend in ein gültiges Datum um, deshalb hier streng prüfen.
@@ -92,7 +155,7 @@ export function pruefeInhalte(wurzel) {
         }
       }
 
-      const typ = feld(kopf, 'type');
+      const typ = feld(kopf, 'type') ?? quellTyp(inhalt, datei);
       if (typ === 'tipp' && text.trim().length > 280) {
         fehler.push(`${rel}: Ein Tipp darf höchstens 280 Zeichen Text haben (jetzt ${text.trim().length}).`);
       }
@@ -159,6 +222,15 @@ export default function inhaltPruefung() {
           throw new Error(`Inhaltsprüfung fehlgeschlagen (${fehler.length}):\n${liste}\n`);
         }
         logger.info('Inhaltsprüfung bestanden.');
+        const offen = offeneGegenlesungen(wurzel);
+        const summe = Object.values(offen).reduce((a, b) => a + b, 0);
+        if (summe) {
+          logger.info(
+            `Noch nicht von Muttersprachlern gegengelesen (blockiert nichts): ${Object.entries(offen)
+              .map(([s, n]) => `${s} ${n}`)
+              .join(', ')} Dateien.`,
+          );
+        }
       },
     },
   };

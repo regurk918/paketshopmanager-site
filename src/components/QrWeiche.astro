@@ -1,8 +1,9 @@
 ---
-// QR-Weiche /qr/ (und /en|tr|ar/qr/): schickt je nach Handy in den richtigen Store. Für Drucksachen und die
+// QR-Weiche /qr/ (und /en|tr|ar|ru/qr/): schickt je nach Handy in den richtigen Store. Für Drucksachen und die
 // Desktop-QR-Codes im Schluss-CTA. ?os=ios|android erzwingt den Store, ?c=<kampagne> (Standard: flyer).
 // Ohne JavaScript stehen beide Store-Knöpfe da.
 import StoreCta from './StoreCta.astro';
+import RuHinweis from './RuHinweis.astro';
 import type { Kampagne } from '../lib/store';
 import { seitenTexte } from '../i18n';
 
@@ -16,6 +17,7 @@ const { t } = seitenTexte(Astro.url);
 <section class="slide slide-violett" id="download" tabindex="-1" aria-labelledby="qr-titel">
   <div class="huelle seite-kopf">
     <h1 id="qr-titel">{t.qr.h1}</h1>
+    <RuHinweis />
     <p data-qr-text data-warte={t.qr.warte}>{t.qr.waehle}</p>
     <StoreCta platz="seite" kampagne={kampagne} />
   </div>

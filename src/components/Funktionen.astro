@@ -2,11 +2,17 @@
 // Slide 04 „Alles, was du am Tresen brauchst.“ (Weiß): 8 Funktionen als Sticker-Raster.
 import FachKopf from './FachKopf.astro';
 import Symbol from './Symbol.astro';
-import { seitenTexte } from '../i18n';
+import { seitenTexte, appSprachen, fuellen } from '../i18n';
 
 const { t } = seitenTexte(Astro.url);
 const icons = ['regal', 'uhr', 'liste', 'kreis', 'sprachen', 'schrift', 'konto', 'lernen'] as const;
-const kacheln = t.funktionen.kacheln.map((k, i) => ({ ...k, icon: icons[i] }));
+const sprachen = appSprachen(t);
+const kacheln = t.funktionen.kacheln.map((k, i) => ({
+  titel: fuellen(k.titel, sprachen),
+  text: fuellen(k.text, sprachen),
+  icon: icons[i],
+  appSprachen: /\{(sprachen|anzahl)\}/.test(k.titel + k.text),
+}));
 ---
 
 <section class="fach slide slide-weiss" aria-labelledby="funktionen-titel">
@@ -15,7 +21,7 @@ const kacheln = t.funktionen.kacheln.map((k, i) => ({ ...k, icon: icons[i] }));
     <ul class="faecher">
       {
         kacheln.map((k, i) => (
-          <li class="drop" style={`--i:${i % 4}`}>
+          <li class="drop" style={`--i:${i % 4}`} data-app-sprachen={k.appSprachen ? '' : undefined}>
             <Symbol name={k.icon} />
             <h3>{k.titel}</h3>
             <p>{k.text}</p>

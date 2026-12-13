@@ -1,7 +1,7 @@
 ---
 // Ein Rechtstext als ruhige Leseseite im Seitendesign. Der Text kommt unverändert aus src/recht/
 // (siehe src/lib/recht.ts); hier steht nur der Rahmen. Auf den englischen Seiten zusätzlich ein Hinweis
-// auf Türkisch und Arabisch, dass es die Rechtstexte nur auf Deutsch und Englisch gibt.
+// auf Türkisch, Arabisch und Russisch, dass es die Rechtstexte nur auf Deutsch und Englisch gibt.
 import { rechtsInhalt, type Dokument } from '../lib/recht';
 import { url } from '../lib/pfad';
 import { TEXTE } from '../i18n';
@@ -23,6 +23,7 @@ const { html } = rechtsInhalt(dok, sprache, url);
           <p lang="ar" dir="rtl">
             {TEXTE.ar.recht.hinweis}
           </p>
+          <p lang="ru">{TEXTE.ru.recht.hinweis}</p>
         </aside>
       )
     }

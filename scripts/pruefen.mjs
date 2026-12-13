@@ -8,7 +8,8 @@
 // BILDER=1 legt Screenshots in docs/screenshots/ ab (Sprachen in docs/screenshots/sprachen/).
 // Alle Abschnitte laufen für Deutsch, Englisch, Türkisch und Arabisch (rechts-nach-links).
 import { chromium } from 'playwright';
-import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { execSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
 
 const BASIS = (process.env.PRUEF_URL || 'http://127.0.0.1:4321/paketshopmanager-site').replace(/\/$/, '');
@@ -17,7 +18,7 @@ const BASIS_PFAD = new URL(BASIS).pathname;
 const BILDER = process.env.BILDER === '1';
 const bildOrdner = resolve(import.meta.dirname, '../docs/screenshots');
 const bild = (name) => join(bildOrdner, name);
-const SPRACHEN = ['de', 'en', 'tr', 'ar'];
+const SPRACHEN = ['de', 'en', 'tr', 'ar', 'ru'];
 const vor = (l) => (l === 'de' ? '' : '/' + l);
 /** Alle Seitentypen: Startseite, Reel-Landepfade, Regal-Seite, QR-Weiche, 404. */
 const SEITEN_DE = ['/', '/schlange/', '/paketberg/', '/preis/', '/regal/2/', '/qr/', '/gibt-es-nicht/'];
@@ -30,13 +31,14 @@ const T = {
   en: (await import('../src/i18n/en.ts')).en,
   tr: (await import('../src/i18n/tr.ts')).tr,
   ar: (await import('../src/i18n/ar.ts')).ar,
+  ru: (await import('../src/i18n/ru.ts')).ru,
 };
 const inhalt = resolve(import.meta.dirname, '../src/content');
 const feld = (text, name) => text.match(new RegExp(`^${name}:\\s*"?(.+?)"?\\s*$`, 'm'))?.[1];
 const REELS = readdirSync(join(inhalt, 'reels/de')).map((ordner) => {
   const de = readFileSync(join(inhalt, 'reels/de', ordner, 'index.md'), 'utf8');
   const h1 = { de: feld(de, 'h1') };
-  for (const l of ['en', 'tr', 'ar']) {
+  for (const l of ['en', 'tr', 'ar', 'ru']) {
     const datei = join(inhalt, 'reels', l, `${ordner}.md`);
     if (existsSync(datei)) h1[l] = feld(readFileSync(datei, 'utf8'), 'h1');
   }
@@ -196,18 +198,18 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
       };
     });
     const pfad = u.replace(BASIS, '') || '/';
-    const sprache = pfad.match(/^\/(en|tr|ar)\//)?.[1] || 'de';
+    const sprache = pfad.match(/^\/(en|tr|ar|ru)\//)?.[1] || 'de';
     const istRecht = RECHT_SEITEN.includes(pfad);
     if (!istRecht) jeSprache[sprache]++;
     pruefe(`  noindex auf ${pfad}`, daten.robots === 'noindex, nofollow');
     pruefe(`  genau eine h1 auf ${pfad}`, daten.h1 === 1, String(daten.h1));
     // Sprache, Richtung, canonical und hreflang je Seite
-    const kanSprache = new URL(daten.kanonisch).pathname.replace(BASIS_PFAD, '').match(/^\/(en|tr|ar)\//)?.[1] || 'de';
+    const kanSprache = new URL(daten.kanonisch).pathname.replace(BASIS_PFAD, '').match(/^\/(en|tr|ar|ru)\//)?.[1] || 'de';
     if (daten.lang !== sprache) sprachFehler.push(`${pfad}: lang=${daten.lang}`);
     if (daten.dir !== (sprache === 'ar' ? 'rtl' : 'ltr')) sprachFehler.push(`${pfad}: dir=${daten.dir}`);
     if (kanSprache !== sprache) sprachFehler.push(`${pfad}: canonical ${daten.kanonisch}`);
     // Rechtstexte gibt es nur auf Deutsch und Englisch, das Impressum nur einmal (zweisprachig, ohne hreflang).
-    const hreflangSoll = pfad === '/impressum/' ? '' : istRecht ? 'de,en,x-default' : 'ar,de,en,tr,x-default';
+    const hreflangSoll = pfad === '/impressum/' ? '' : istRecht ? 'de,en,x-default' : 'ar,de,en,ru,tr,x-default';
     if (daten.hreflang !== hreflangSoll) sprachFehler.push(`${pfad}: hreflang ${daten.hreflang}`);
     // Rechtslinks im Footer: deutsche Seiten → deutsche Fassungen, alle anderen → englische
     const soll = sprache === 'de' ? ['/impressum/', '/datenschutz/', '/agb/', '/support/'] : ['/impressum/', '/en/privacy/', '/en/terms/', '/en/support/'];
@@ -257,7 +259,7 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
   pruefe(`Alle ${RECHT_SEITEN.length} Rechtsseiten über Links erreichbar`, rechtGefunden.length === RECHT_SEITEN.length, RECHT_SEITEN.filter((x) => !rechtGefunden.includes(x)).join(' '));
   const erlaubtExtern = [
     /^https:\/\/apps\.apple\.com\/(de\/)?app\/paketshop-manager\/id6777671866\?/,
-    /^https:\/\/play\.google\.com\/store\/apps\/details\?id=com\.paketshop\.manager&hl=(de|en|tr|ar)&referrer=/,
+    /^https:\/\/play\.google\.com\/store\/apps\/details\?id=com\.paketshop\.manager&hl=(de|en|tr|ar|ru)&referrer=/,
     // Nur aus den Rechtstexten (Datenschutzerklärung 5.1 und 13):
     /^https:\/\/(www\.apple\.com\/legal\/privacy\/|policies\.google\.com\/privacy|www\.dataprotection\.ie\/?)$/,
     /^mailto:(hallo|support)@paketshopmanager\.app$/,
@@ -273,7 +275,10 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
   const karte = await (await fetch(BASIS + '/sitemap.xml')).text();
   const urls = (karte.match(/<url>/g) || []).length;
   const alt = (karte.match(/<xhtml:link /g) || []).length;
-  pruefe(`Sitemap: alle Sprachen, je 5 hreflang-Alternativen (${urls} Adressen)`, urls > 0 && urls % 4 === 0 && alt === urls * 5 && karte.includes(BASIS_PFAD + '/ar/'));
+  pruefe(
+    `Sitemap: alle ${SPRACHEN.length} Sprachen, je ${SPRACHEN.length + 1} hreflang-Alternativen (${urls} Adressen)`,
+    urls > 0 && urls % SPRACHEN.length === 0 && alt === urls * (SPRACHEN.length + 1) && karte.includes(BASIS_PFAD + '/ar/') && karte.includes(BASIS_PFAD + '/ru/'),
+  );
   console.log(`      ${gesehen.size} Seiten gecrawlt`);
   await ctx.close();
 }
@@ -308,6 +313,9 @@ for (const l of SPRACHEN) {
   await feld.fill('xyz');
   const kein = await p.locator('.hero .kein-treffer').textContent();
   pruefe(`[${l}] Mini-Suche ohne Treffer erklärt es`, kein === T[l].demo.keinTreffer.replace('{q}', 'xyz'), kein);
+  await feld.fill('мюл');
+  const schrift = await p.locator('.hero .kein-treffer').textContent();
+  pruefe(`[${l}] Kyrillisch getippt: freundlicher Hinweis auf lateinische Buchstaben`, schrift === T[l].demo.andereSchrift, schrift);
   await feld.fill('');
   await p.locator('.hero [data-wert="Yıl"]').click();
   pruefe(`[${l}] Beispiel-Knopf „Yıl“ → 15`, (await p.locator('.hero [data-demo-ergebnis] .treffer-nr').textContent()) === '15');
@@ -425,7 +433,7 @@ for (const l of SPRACHEN) {
     ([basis, l]) =>
       [...document.querySelectorAll('[data-regal-liste] a[href]:not([data-store])')]
         .map((a) => new URL(a.href).pathname.replace(basis, ''))
-        .filter((x) => (x.match(/^\/(en|tr|ar)\//)?.[1] || 'de') !== l),
+        .filter((x) => (x.match(/^\/(en|tr|ar|ru)\//)?.[1] || 'de') !== l),
     [BASIS_PFAD, l],
   );
   const texteFremd = l === 'de' ? 0 : await p.evaluate(() => [...document.querySelectorAll('[data-regal-liste] .karte-art')].filter((e) => /^(Tipp|Kurz gefragt|Neu in der App)$/.test(e.textContent.trim())).length);
@@ -490,6 +498,10 @@ PRAEFIX = '';
         await p.waitForTimeout(1200);
         await p.screenshot({ path: bild('sprachen/mobil-tr-reel-schlange.png') });
       }
+      if (BILDER && l === 'ru' && ordner === 'schlange') {
+        await p.waitForTimeout(1200);
+        await p.screenshot({ path: bild('sprachen/mobil-ru-reel-schlange.png') });
+      }
       await p.close();
     }
   }
@@ -505,7 +517,7 @@ PRAEFIX = '';
   ];
   for (const [pfad, ct, k1, k2] of faelle) {
     const p = await seite(ctx, pfad);
-    const l = pfad.match(/^\/(en|tr|ar)\//)?.[1] || 'de';
+    const l = pfad.match(/^\/(en|tr|ar|ru)\//)?.[1] || 'de';
     const ios = await p.locator('.hero a[data-store="ios"]').first().getAttribute('href');
     const play = await p.locator('.hero a[data-store="android"]').first().getAttribute('href');
     const adresse = await p.evaluate(() => location.search);
@@ -575,6 +587,16 @@ PRAEFIX = '';
     (await p.evaluate(() => document.documentElement.dir)) === 'rtl' || 'dir falsch',
   );
   await fall('Browser en-GB, de auf /regal/2/ → /en/regal/2/', { sprachen: ['en-GB', 'de'] }, '/regal/2/', '/en/regal/2/');
+  await fall('russischer Browser auf /preis/?utm…#preis → /ru/preis/, Kampagne preis bleibt', { sprachen: ['ru-RU', 'ru', 'de'] }, '/preis/?utm_source=instagram&utm_medium=story#preis', '/ru/preis/', async (p) => {
+    const ios = await p.locator('.hero a[data-store="ios"]').first().getAttribute('href');
+    const play = await p.locator('.hero a[data-store="android"]').first().getAttribute('href');
+    const hash = await p.evaluate(() => location.hash);
+    return ios.includes('ct=preis-ig&') && ios.startsWith('https://apps.apple.com/app/') && play.includes('&hl=ru&') && hash === '#preis' ? true : `${ios} ${play} ${hash}`;
+  });
+  await fall('Browser uk, ru (Russisch an zweiter Stelle) → /ru/', { sprachen: ['uk-UA', 'ru'] }, '/', '/ru/');
+  await fall('direkt auf /ru/ mit deutschem Browser: keine Weiterleitung', { sprachen: ['de-DE'] }, '/ru/', '/ru/');
+  await fall('russischer Browser auf /datenschutz/: keine Weiterleitung (Rechtstexte)', { sprachen: ['ru-RU'] }, '/datenschutz/', '/datenschutz/');
+  await fall('Googlebot mit russischer Sprache: keine Weiterleitung', { sprachen: ['ru-RU'], ua: GOOGLEBOT }, '/', '/');
   await fall('Browser de, tr bleibt auf Deutsch', { sprachen: ['de-DE', 'tr'] }, '/', '/');
   await fall('Browser fr, es (nicht angeboten) bleibt auf Deutsch', { sprachen: ['fr-FR', 'es'] }, '/', '/');
   await fall('gespeicherte Wahl „de“ schlägt türkischen Browser', { sprachen: ['tr-TR'], gespeichert: 'de' }, '/schlange/', '/schlange/');
@@ -587,7 +609,7 @@ PRAEFIX = '';
   await fall('unbekannte Adresse unter /en/ → englische 404', { sprachen: ['de-DE'] }, '/en/gibt-es-nicht/', '/en/404/');
   await fall('unbekannte Adresse mit türkischem Browser → türkische 404', { sprachen: ['tr-TR'] }, '/gibt-es-nicht/', '/tr/404/');
   const html = await (await fetch(BASIS + '/tr/')).text();
-  pruefe('Seiten unter /en|tr|ar/ haben kein Weiterleitungs-Script', !html.split('</head>')[0].includes('psm-sprache'));
+  pruefe('Seiten unter /en|tr|ar|ru/ haben kein Weiterleitungs-Script', !html.split('</head>')[0].includes('psm-sprache'));
 
   // Sprachwahl im Kopf: Tastatur, Escape, daneben tippen, Wahl merken, Kampagne mitnehmen.
   const ctx = await kontext({ sprachen: ['de-DE', 'de'] });
@@ -597,7 +619,7 @@ PRAEFIX = '';
   await p.keyboard.press('Enter');
   const offen = await wahl.evaluate((d) => d.open);
   const eintraege = await wahl.locator('.sprachwahl-liste a').evaluateAll((as) => as.map((a) => `${a.lang}:${a.textContent.trim()}${a.getAttribute('aria-current') ? '*' : ''}`));
-  pruefe('Sprachwahl öffnet mit der Tastatur, vier Sprachen in eigener Schrift', offen && eintraege.join() === 'de:Deutsch*,en:English,tr:Türkçe,ar:العربية', eintraege.join());
+  pruefe('Sprachwahl öffnet mit der Tastatur, fünf Sprachen in eigener Schrift', offen && eintraege.join() === 'de:Deutsch*,en:English,tr:Türkçe,ar:العربية,ru:Русский', eintraege.join());
   if (BILDER) {
     await p.waitForTimeout(500);
     await p.screenshot({ path: bild('sprachen/mobil-sprachwahl-offen.png') });
@@ -686,15 +708,15 @@ PRAEFIX = '';
     BASIS_PFAD,
   );
   pruefe(
-    'Sprachwahl auf /datenschutz/: en, tr, ar → /en/privacy/ (tr/ar mit hreflang=en und Hinweis in ihrer Sprache)',
-    ziele.join() === 'de>/datenschutz/,en>/en/privacy/,tr>/en/privacy/(en)+Hinweis,ar>/en/privacy/(en)+Hinweis',
+    'Sprachwahl auf /datenschutz/: en, tr, ar, ru → /en/privacy/ (tr/ar/ru mit hreflang=en und Hinweis in ihrer Sprache)',
+    ziele.join() === 'de>/datenschutz/,en>/en/privacy/,tr>/en/privacy/(en)+Hinweis,ar>/en/privacy/(en)+Hinweis,ru>/en/privacy/(en)+Hinweis',
     ziele.join(),
   );
   await dsgvo.close();
   const en = await seite(ctx, '/en/terms/');
   const hinweis = await en.locator('.recht-hinweis').evaluate((e) => [...e.querySelectorAll('p')].map((p) => p.lang).join());
   const zurueck = await en.locator('.kopf .sprachwahl-liste a[lang="de"]').getAttribute('href');
-  pruefe('Englische Rechtsseite: Hinweis auf Türkisch und Arabisch, „Deutsch“ führt zu /agb/', hinweis === 'tr,ar' && zurueck.endsWith('/agb/'), `${hinweis} ${zurueck}`);
+  pruefe('Englische Rechtsseite: Hinweis auf Türkisch, Arabisch und Russisch, „Deutsch“ führt zu /agb/', hinweis === 'tr,ar,ru' && zurueck.endsWith('/agb/'), `${hinweis} ${zurueck}`);
   await en.close();
   await ctx.close();
   // Keine automatische Weiterleitung auf Rechtsseiten – schon gar nicht in eine Sprache ohne Rechtstext
@@ -736,6 +758,95 @@ PRAEFIX = '';
     await p.close();
     await c.close();
   }
+}
+
+// ── 7e. Russisch: Hinweis „App noch ohne Russisch“, Sprachlisten der App, Schriften, Schalter in beiden Stellungen ──
+{
+  const wort = (l) => T[l].appSprachen.russisch.toLowerCase();
+  const listen = (html) =>
+    [...html.matchAll(/data-app-sprachen[^>]*>([\s\S]*?)<\/(?:li|span|dd)>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim());
+  const inLanguage = (html) => html.match(/"inLanguage":\[([^\]]*)\]/)?.[1] || '';
+  // Stellung „aus“ (dieser Build): Hinweis auf /ru/, Russisch in keiner Sprachliste der App
+  const fehler = [];
+  for (const l of SPRACHEN) {
+    let gesamt = 0;
+    for (const pfad of ['/', '/schlange/', '/paketberg/', '/preis/', '/regal/2/', '/regal/3/', '/regal/4/', '/regal/5/']) {
+      const r = await fetch(BASIS + vor(l) + pfad);
+      if (r.status !== 200) continue;
+      const html = await r.text();
+      const l_ = listen(html);
+      gesamt += l_.length;
+      if (l_.some((x) => x.toLowerCase().includes(wort(l)))) fehler.push(`${vor(l)}${pfad}: Russisch in Liste`);
+      if (pfad === '/' && l_.length < 4) fehler.push(`${vor(l)}/: nur ${l_.length} Sprachlisten`);
+      if (inLanguage(html).includes('"ru"')) fehler.push(`${vor(l)}${pfad}: JSON-LD nennt ru`);
+      const hinweise = (html.match(/data-ru-hinweis/g) || []).length;
+      const soll = l !== 'ru' ? 0 : pfad.startsWith('/regal/') ? 1 : 2;
+      if (hinweise !== soll) fehler.push(`${vor(l)}${pfad}: ${hinweise} Hinweise statt ${soll}`);
+      if (l === 'ru' && !pfad.startsWith('/regal/') && html.indexOf('data-ru-hinweis') > html.indexOf('data-store=')) fehler.push(`${vor(l)}${pfad}: Hinweis erst nach dem Store-Knopf`);
+    }
+    if (gesamt < 5) fehler.push(`${l}: nur ${gesamt} Sprachlisten (FAQ + Regal fehlen?)`);
+  }
+  const qr = await (await fetch(BASIS + '/ru/qr/')).text();
+  if ((qr.match(/data-ru-hinweis/g) || []).length !== 1) fehler.push('/ru/qr/: Hinweis fehlt');
+  pruefe('Schalter aus: Hinweis auf /ru/ vor dem ersten Store-Knopf und beim Schluss, Russisch in keiner Sprachliste der App (5 Sprachen, JSON-LD)', fehler.length === 0, fehler.slice(0, 4).join(' ; '));
+
+  // Schriften auf /ru/: Fließtext in einer Schrift (kein Wechsel mitten im Satz), Überschriften ganz in Geologica
+  const ctx = await kontext({ ua: null, breite: 390, hoehe: 844 });
+  const p = await seite(ctx, '/ru/');
+  await ganzeSeiteSichtbar(p);
+  const cdp = await p.context().newCDPSession(p);
+  await cdp.send('DOM.enable');
+  await cdp.send('CSS.enable');
+  const { root } = await cdp.send('DOM.getDocument', { depth: -1 });
+  const gemischt = [];
+  for (const [sel, eigene] of [
+    ['.hero-unter, .demo-label, .schein p, .schritt p, .faecher p, .faq summary, .steckbrief dd, .fuss p, .preiszeile', false],
+    ['h1, h2, h3, .knopf span', true],
+  ]) {
+    const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: sel });
+    for (const id of nodeIds) {
+      const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId: id });
+      if (!fonts.length) continue; // kein eigener Text (nur Kind-Elemente)
+      const namen = [...new Set(fonts.map((f) => (eigene ? String(f.isCustomFont) : f.familyName)))];
+      if (eigene ? namen.join() !== 'true' : namen.length > 1) gemischt.push(`${sel.split(',')[0]}: ${fonts.map((f) => f.familyName).join('+')}`);
+    }
+  }
+  pruefe('/ru/: Fließtext ohne Schriftwechsel mitten im Satz, Überschriften und Knöpfe ganz in der eigenen Schrift', gemischt.length === 0, gemischt.slice(0, 3).join(' ; '));
+  const schriften = await p.evaluate(() => performance.getEntriesByType('resource').filter((e) => e.name.endsWith('.woff2')).map((e) => e.name.split('/').pop().split('.')[0]));
+  pruefe('/ru/ lädt nur die russische Überschriften-Schrift (kein Bricolage)', schriften.join() === 'geologica-800-ru', schriften.join());
+  await ctx.close();
+
+  // Stellung „an“: eigener Build mit APP.russischInDerApp = true in einer Kopie
+  const kopie = resolve(import.meta.dirname, '../.tmp/schalter-an');
+  const wurzel = resolve(import.meta.dirname, '..');
+  rmSync(kopie, { recursive: true, force: true });
+  mkdirSync(kopie, { recursive: true });
+  for (const eintrag of readdirSync(wurzel)) {
+    if (['node_modules', 'dist', '.tmp', '.git', '.astro', '.wrangler'].includes(eintrag)) continue;
+    cpSync(join(wurzel, eintrag), join(kopie, eintrag), { recursive: true });
+  }
+  symlinkSync(join(wurzel, 'node_modules'), join(kopie, 'node_modules'));
+  const site = join(kopie, 'src/config/site.ts');
+  const alt = readFileSync(site, 'utf8');
+  writeFileSync(site, alt.replace('russischInDerApp: false as boolean', 'russischInDerApp: true as boolean'));
+  let anFehler = [];
+  if (alt === readFileSync(site, 'utf8')) anFehler.push('Schalter in site.ts nicht gefunden');
+  else {
+    execSync('npx astro build', { cwd: kopie, stdio: 'ignore', env: { ...process.env, SITE_URL: 'http://localhost', BASE_PATH: '/', SITE_LAUNCHED: '' } });
+    const dist = join(kopie, 'dist');
+    const dateien = [];
+    const sammeln = (d) => readdirSync(d, { withFileTypes: true }).forEach((e) => (e.isDirectory() ? sammeln(join(d, e.name)) : e.name.endsWith('.html') && dateien.push(join(d, e.name))));
+    sammeln(dist);
+    for (const datei of dateien) {
+      const html = readFileSync(datei, 'utf8');
+      const l = datei.replace(dist, '').match(/^\/(en|tr|ar|ru)\//)?.[1] || 'de';
+      if (html.includes('data-ru-hinweis')) anFehler.push(`${datei.replace(dist, '')}: Hinweis noch da`);
+      const l_ = listen(html);
+      if (l_.some((x) => !x.toLowerCase().includes(wort(l)))) anFehler.push(`${datei.replace(dist, '')}: Liste ohne Russisch`);
+      if (html.includes('"inLanguage":[') && !inLanguage(html).includes('"ru"')) anFehler.push(`${datei.replace(dist, '')}: JSON-LD ohne ru`);
+    }
+  }
+  pruefe('Schalter an (Build mit APP.russischInDerApp = true): kein Hinweis mehr, Russisch in allen Sprachlisten und im JSON-LD', anFehler.length === 0, anFehler.slice(0, 4).join(' ; '));
 }
 
 // ── 8. Geräteerkennung ──────────────────────────────────────────────────────────────────────────
@@ -816,7 +927,7 @@ if (BILDER) {
     const r = await seite(s, vor(l) + '/');
     await r.waitForTimeout(1300);
     await r.screenshot({ path: bild(`sprachen/mobil-erster-bildschirm-${l}.png`) });
-    if (l === 'ar' || l === 'tr') {
+    if (l === 'ar' || l === 'tr' || l === 'ru') {
       await durchscrollen(r);
       await r.waitForTimeout(800);
       await r.evaluate(() => scrollTo(0, 0));

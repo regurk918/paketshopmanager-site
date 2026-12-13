@@ -20,7 +20,7 @@ import type { Kampagne } from '../lib/store';
 import { APP, PREIS } from '../config/site';
 import { absolut } from '../lib/pfad';
 import { APP_STORE_URL, APP_STORE_URL_NEUTRAL, PLAY_URL } from '../lib/store';
-import { seitenTexte } from '../i18n';
+import { seitenTexte, mitAppSprachen } from '../i18n';
 import { pfadIn } from '../i18n/sprachen';
 
 interface Props {
@@ -48,7 +48,8 @@ const jsonLd: object[] = [
     name: APP.name,
     operatingSystem: t.jsonLd.os,
     applicationCategory: 'BusinessApplication',
-    inLanguage: ['de', 'en', 'tr', 'ar'],
+    // Sprachen der App (nicht der Website): Russisch erst, wenn APP.russischInDerApp gesetzt ist.
+    inLanguage: ['de', 'en', 'tr', 'ar', ...(APP.russischInDerApp ? ['ru'] : [])],
     url: start,
     downloadUrl: [appStore, playUrl],
     description: t.meta.description,
@@ -83,7 +84,7 @@ const jsonLd: object[] = [
     mainEntity: fragen.map((f) => ({
       '@type': 'Question',
       name: f.frage,
-      acceptedAnswer: { '@type': 'Answer', text: (f.eintrag.body ?? '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').trim() },
+      acceptedAnswer: { '@type': 'Answer', text: mitAppSprachen(f.eintrag.body ?? '', t, false).replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').trim() },
     })),
   },
 ];

@@ -1,4 +1,4 @@
-// Alle Texte der Oberfläche auf Deutsch – die Ausgangssprache. en.ts, tr.ts und ar.ts müssen genau
+// Alle Texte der Oberfläche auf Deutsch – die Ausgangssprache. en.ts, tr.ts, ar.ts und ru.ts müssen genau
 // dieselbe Form haben (TypeScript prüft das). Platzhalter in geschweiften Klammern: {q}, {n}, {titel} …
 // „gegengelesen_von“ ist nur ein Status für die Pflege und wird nie angezeigt.
 
@@ -41,7 +41,7 @@ export const de = {
     unterzeile:
       'Jedes Paket bekommt beim Eingang eine Nummer. Die schreibst du drauf und legst es ins Regal. Kommt der Kunde, tippst du 3 Buchstaben vom Namen – und die App zeigt dir die Nummer.',
     handyAlt: 'Paket-Suche in der App: „Mül“ getippt, Peter Müller mit Nummer 3 und Lagerort Regal 1 + Fach 2.',
-    fakten: ['Für iPhone und Android', 'Deutsch, Englisch, Türkisch, Arabisch', 'Ohne Konto'],
+    fakten: ['Für iPhone und Android', '{sprachen}', 'Ohne Konto'],
   },
   demo: {
     titel: 'Probier’s aus',
@@ -51,6 +51,7 @@ export const de = {
     beispiele: 'Beispiel einsetzen',
     leer: 'Hier erscheint die Nummer.',
     keinTreffer: 'Kein Paket für „{q}“. In der echten App siehst du hier deine eigenen Pakete.',
+    andereSchrift: 'Auf den Labels stehen die Namen in lateinischen Buchstaben. Probier’s zum Beispiel mit „Mül“.',
     statisch: 'So sieht ein Treffer aus, wenn du „Yıl“ tippst:',
     fuss: 'Beispieldaten, frei erfunden.',
     orte: ['Regal 1 · Fach 2', 'Regal 2', 'Raum hinten', 'Regal 3 · Fach 1', 'Regal 3 · Fach 1', 'Regal 2 · Fach 3'],
@@ -120,7 +121,7 @@ export const de = {
       },
       { titel: 'Alle Pakete', text: 'Eine Liste mit allem, was gerade im Laden liegt, mit Filter für überfällige Pakete.' },
       { titel: 'Nummern kommen wieder', text: 'Paket abgeholt? Dann ist die Nummer wieder frei. So bleiben die Zahlen klein.' },
-      { titel: '4 Sprachen', text: 'Deutsch, Englisch, Türkisch, Arabisch. Arabisch auch von rechts nach links.' },
+      { titel: '{anzahl}', text: '{sprachen}. Arabisch auch von rechts nach links.' },
       { titel: 'Gut lesbar', text: 'Hell oder dunkel, vier Schriftgrößen.' },
       { titel: 'Ohne Konto', text: 'Keine Anmeldung, kein Passwort.' },
       { titel: 'Lernt mit', text: 'Korrigierst du eine Erkennung, merkt sich die App das Muster, direkt auf deinem Handy.' },
@@ -184,7 +185,7 @@ export const de = {
       ['Für wen', 'Spätis, Kioske, Schreibwarenläden und andere kleine Läden mit Paketshop-Annahme. Für die gewerbliche Nutzung.'],
       ['Preis', '30 Tage gratis, danach 1,99 € im Monat oder 19,99 € im Jahr, inkl. MwSt. Ohne Abo keine Nutzung.'],
       ['Plattformen', 'iPhone ab iOS 15.5 und Android-Handys. Keine eigene iPad-Version.'],
-      ['Sprachen', 'Deutsch, Englisch, Türkisch, Arabisch'],
+      ['Sprachen', '{sprachen}'],
       ['Daten', 'Nur auf dem Handy gespeichert. Kein Konto, keine Cloud, keine Werbung.'],
       ['Anbieter', 'REGURK LIMITED, Dublin'],
     ],
@@ -241,6 +242,15 @@ export const de = {
     hinweis: 'Die Rechtstexte gibt es auf Deutsch und Englisch.',
     ersatzHinweis: 'Text auf Englisch',
     beschreibung: '{titel} – Paketshop Manager, eine App der REGURK LIMITED, Dublin.',
+  },
+  // Sprachen der App (nicht der Website). Index 0: heute (ohne Russisch), Index 1: sobald APP.russischInDerApp = true.
+  appSprachen: {
+    liste: ['Deutsch, Englisch, Türkisch, Arabisch', 'Deutsch, Englisch, Türkisch, Arabisch, Russisch'],
+    anzahl: ['4 Sprachen', '5 Sprachen'],
+    satz: ['Deutsch, Englisch, Türkisch und Arabisch', 'Deutsch, Englisch, Türkisch, Arabisch und Russisch'],
+    oder: ['Deutsch, Englisch, Türkisch oder Arabisch', 'Deutsch, Englisch, Türkisch, Arabisch oder Russisch'],
+    russisch: 'Russisch',
+    hinweis: '',
   },
   clip: { abspielen: 'Video abspielen' },
   jsonLd: { os: 'iOS 15.5 oder neuer, Android' },

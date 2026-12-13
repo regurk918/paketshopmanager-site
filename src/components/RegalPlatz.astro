@@ -1,13 +1,12 @@
 ---
 // Ein Platz im Regal: Tipp, Frage, Clip/Reel oder CTA-Karte. Wird auf der Startseite und auf
 // /regal/<n>/ gleich gerendert; das Nachlade-Script übernimmt die <li> aus /regal/<n>/ unverändert.
-import { render } from 'astro:content';
 import StoreCta from './StoreCta.astro';
 import ClipFigur from './Clip.astro';
 import type { RegalPlatz } from '../lib/regal';
 import type { Kampagne } from '../lib/store';
 import { url } from '../lib/pfad';
-import { seitenTexte, fuellen } from '../i18n';
+import { seitenTexte, fuellen, mitAppSprachen } from '../i18n';
 import { pfadIn } from '../i18n/sprachen';
 
 interface Props {
@@ -17,7 +16,8 @@ interface Props {
 const { platz, kampagne } = Astro.props;
 
 const { sprache, t } = seitenTexte(Astro.url);
-const Inhalt = platz.art === 'element' && platz.text ? (await render(platz.text)).Content : null;
+// Fertiges HTML aus der Inhaltsschicht; {{sprachen-…}} wird je nach Schalter APP.russischInDerApp ersetzt.
+const inhalt = platz.art === 'element' && platz.text?.rendered?.html ? mitAppSprachen(platz.text.rendered.html, t) : null;
 const titelId = `regal-${platz.id}-titel`;
 ---
 
@@ -42,11 +42,7 @@ const titelId = `regal-${platz.id}-titel`;
           {platz.titel}
         </h3>
         {platz.clip && <ClipFigur clip={platz.clip} auto id={platz.id} />}
-        {Inhalt && (
-          <div class="karte-text">
-            <Inhalt />
-          </div>
-        )}
+        {inhalt && <div class="karte-text" set:html={inhalt} />}
         {platz.reelPfad && (
           <p style="margin-top:auto;padding-top:12px">
             <a href={url(pfadIn(sprache, platz.reelPfad))}>{fuellen(t.regal.mehrZu, { titel: platz.titel })}</a>

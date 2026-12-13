@@ -85,9 +85,9 @@ const regal = defineCollection({
       }),
 });
 
-// ── Übersetzungen des Regals: regal/<en|tr|ar>/<ordner>.md – nur Texte; Typ, Datum, Medien kommen aus de/ ──
+// ── Übersetzungen des Regals: regal/<en|tr|ar|ru>/<ordner>.md – nur Texte; Typ, Datum, Medien kommen aus de/ ──
 const regalText = defineCollection({
-  loader: glob({ pattern: '{en,tr,ar}/*.md', base: './src/content/regal', generateId: uebersetzungsId }),
+  loader: glob({ pattern: '{en,tr,ar,ru}/*.md', base: './src/content/regal', generateId: uebersetzungsId }),
   schema: z.object({
     title: z.string().min(3).max(60, { message: 'title: höchstens 60 Zeichen.' }),
     alt: z.string().min(10).max(200).optional(),
@@ -124,9 +124,9 @@ const reels = defineCollection({
       }),
 });
 
-// ── Texte der Reel-Landepfade: reels/<en|tr|ar>/<ordner>.md (gleiche Kampagne, gleiches Video) ──────
+// ── Texte der Reel-Landepfade: reels/<en|tr|ar|ru>/<ordner>.md (gleiche Kampagne, gleiches Video) ──────
 const reelText = defineCollection({
-  loader: glob({ pattern: '{en,tr,ar}/*.md', base: './src/content/reels', generateId: uebersetzungsId }),
+  loader: glob({ pattern: '{en,tr,ar,ru}/*.md', base: './src/content/reels', generateId: uebersetzungsId }),
   schema: z
     .object({
       title: z.string().min(3).max(60, { message: 'title: höchstens 60 Zeichen.' }),
@@ -153,7 +153,7 @@ const fragen = defineCollection({
   }),
 });
 const fragenText = defineCollection({
-  loader: glob({ pattern: '{en,tr,ar}/*.md', base: './src/content/fragen', generateId: uebersetzungsId }),
+  loader: glob({ pattern: '{en,tr,ar,ru}/*.md', base: './src/content/fragen', generateId: uebersetzungsId }),
   schema: z.object({
     frage: z.string().min(5).max(140, { message: 'frage: höchstens 140 Zeichen.' }),
     gegengelesen_von: gegengelesen,

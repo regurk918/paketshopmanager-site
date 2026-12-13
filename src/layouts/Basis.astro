@@ -3,6 +3,7 @@ import '../styles/global.css';
 import schrift from '../assets/fonts/bricolage-800.woff2?url';
 import schriftTr from '../assets/fonts/bricolage-800-tr.woff2?url';
 import schriftAr from '../assets/fonts/cairo-800-arabisch.woff2?url';
+import schriftRu from '../assets/fonts/geologica-800-ru.woff2?url';
 import Kopf from '../components/Kopf.astro';
 import Fuss from '../components/Fuss.astro';
 import Leiste from '../components/Leiste.astro';
@@ -57,8 +58,10 @@ const fassungen = await sprachfassungen(kanonisch, sprache);
 const andereLocales = fassungen.filter((f) => f.sprache !== sprache).map((f) => SPRACH_INFO[f.sprache].ogLocale);
 const hatSchriftTr = sprache === 'tr';
 const hatSchriftAr = sprache === 'ar';
+// Russisch: Überschriften ganz in Geologica (Kyrillisch), Bricolage wird dort nicht gebraucht.
+const istRu = sprache === 'ru';
 
-// Wurzel-404 (erkennung="404"): Adressen unter /en|tr|ar/ gehen auf die 404 dieser Sprache (für alle).
+// Wurzel-404 (erkennung="404"): Adressen unter /en|tr|ar|ru/ gehen auf die 404 dieser Sprache (für alle).
 // Automatische Sprachwahl (nur deutsche Seiten, nur mit JavaScript, nie für Crawler):
 // Bevorzugt der Browser Englisch, Türkisch oder Arabisch und hat der Besucher nicht selbst gewählt,
 // geht es vor dem ersten Rendern auf dieselbe Seite in seiner Sprache – Pfad, Parameter und Anker bleiben.
@@ -72,7 +75,7 @@ if (sprache === 'de' && erkennung !== 'aus') {
 var Z=${sprachZiel.toString()};
 var n=navigator,b=${JSON.stringify(basis)},S=${JSON.stringify(seiten)},F=${JSON.stringify(erkennung === '404')};
 var p=location.pathname;if(p.indexOf(b)===0)p=p.slice(b.length);
-var m=p.match(/^\\/(en|tr|ar)\\//);
+var m=p.match(/^\\/(en|tr|ar|ru)\\//);
 if(F&&m){location.replace(b+'/'+m[1]+'/404/');return;}
 if(${BOT_MUSTER.toString()}.test(n.userAgent||''))return;
 var g=null;try{g=localStorage.getItem('psm-sprache');}catch(e){}
@@ -124,7 +127,11 @@ location.replace(b+'/'+z+s+location.search+location.hash);
       })();
     </script>
 
-    <link rel="preload" href={schrift} as="font" type="font/woff2" crossorigin />
+    {istRu ? (
+      <link rel="preload" href={schriftRu} as="font" type="font/woff2" crossorigin />
+    ) : (
+      <link rel="preload" href={schrift} as="font" type="font/woff2" crossorigin />
+    )}
     {hatSchriftTr && <link rel="preload" href={schriftTr} as="font" type="font/woff2" crossorigin />}
     {hatSchriftAr && <link rel="preload" href={schriftAr} as="font" type="font/woff2" crossorigin />}
     <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />

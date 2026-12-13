@@ -8,6 +8,7 @@ import { Image } from 'astro:assets';
 import { storeHref, type Kampagne } from '../lib/store';
 import { absolut } from '../lib/pfad';
 import icon from '../assets/brand/app-icon-512.png';
+import RuHinweis from './RuHinweis.astro';
 import { seitenTexte } from '../i18n';
 import { pfadIn } from '../i18n/sprachen';
 
@@ -41,6 +42,7 @@ const android = storeHref('android', kampagne, sprache);
       </div>
       <h2 id="schluss-titel">{titel}</h2>
       <p style="max-width:34rem">{t.schluss.text}</p>
+      <RuHinweis />
       <div class="badges">
         {
           appStoreBadge ? (

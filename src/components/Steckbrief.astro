@@ -1,9 +1,10 @@
 ---
 // Kurzer Faktenblock über dem Footer (Konzept Abschnitt 8): klar formulierte Fakten, die
 // Menschen und KI-Assistenten korrekt zitieren können.
-import { seitenTexte } from '../i18n';
+import { seitenTexte, appSprachen, fuellen } from '../i18n';
 
 const { t } = seitenTexte(Astro.url);
+const sprachen = appSprachen(t);
 ---
 
 <section class="steckbrief huelle slide slide-weiss" aria-labelledby="steckbrief-titel">
@@ -13,7 +14,7 @@ const { t } = seitenTexte(Astro.url);
       t.steckbrief.eintraege.map(([was, wert]) => (
         <>
           <dt>{was}</dt>
-          <dd>{wert}</dd>
+          <dd data-app-sprachen={wert.includes('{sprachen}') ? '' : undefined}>{fuellen(wert, sprachen)}</dd>
         </>
       ))
     }

@@ -4,13 +4,13 @@
 //
 //   wuensche     Sprachwünsche in Reihenfolge, z. B. navigator.languages = ['tr-TR', 'tr', 'de']
 //   gespeichert  Ausdrücklich gewählte Sprache (Sprachwahl auf der Seite), sonst null
-//   Ergebnis     'de' (bleiben) oder 'en' | 'tr' | 'ar' (dorthin weiterleiten)
+//   Ergebnis     'de' (bleiben) oder 'en' | 'tr' | 'ar' | 'ru' (dorthin weiterleiten)
 //
 // Regeln: Eine gespeicherte Wahl gewinnt immer. Sonst zählt der erste Wunsch, dessen Hauptsprache
 // die Seite anbietet (de-AT → de, ar-EG → ar). Nichts Passendes (z. B. nur Französisch) → Deutsch.
 // Nur ES2015-Syntax und keine Abhängigkeiten, weil der Quelltext 1:1 eingebettet wird.
 export function sprachZiel(wuensche: readonly string[], gespeichert: string | null): string {
-  var angebot = ['de', 'en', 'tr', 'ar'];
+  var angebot = ['de', 'en', 'tr', 'ar', 'ru'];
   if (gespeichert && angebot.indexOf(gespeichert) >= 0) return gespeichert;
   for (var i = 0; i < wuensche.length; i++) {
     var haupt = String(wuensche[i] || '')

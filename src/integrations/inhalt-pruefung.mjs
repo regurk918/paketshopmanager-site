@@ -10,28 +10,28 @@ const KB = 1024;
 const MB = 1024 * 1024;
 
 // Wörter, die auf der Seite nichts verloren haben (Owner-Regel: nichts Erfundenes, nichts Absolutes) –
-// in allen vier Sprachen. Gilt für jede Inhaltsdatei und für die Oberflächentexte in src/i18n/.
+// in allen fünf Sprachen. Gilt für jede Inhaltsdatei und für die Oberflächentexte in src/i18n/.
 const TABU = [
-  { muster: /bewertung|\bratings?\b|\breviews?\b|değerlendirme|puanla|تقييم|مراجعات/iu, grund: 'Es gibt keine Bewertungen auf der Seite.' },
+  { muster: /bewertung|\bratings?\b|\breviews?\b|değerlendirme|puanla|تقييم|مراجعات|рейтинг|отзыв|оценки пользовател/iu, grund: 'Es gibt keine Bewertungen auf der Seite.' },
   { muster: /[★☆⭐]/u, grund: 'Keine Sterne: es gibt keine Bewertungen.' },
-  { muster: /kunden sagen|customers say|müşterilerimiz|müşteriler diyor|يقول عملاؤنا|آراء العملاء/iu, grund: 'Keine Testimonials.' },
-  { muster: /nutzer vertrauen|trusted by|kullanıcı güveniyor|يثق بنا/iu, grund: 'Keine Nutzerzahlen.' },
+  { muster: /kunden sagen|customers say|müşterilerimiz|müşteriler diyor|يقول عملاؤنا|آراء العملاء|клиенты говорят|наши клиенты/iu, grund: 'Keine Testimonials.' },
+  { muster: /nutzer vertrauen|trusted by|kullanıcı güveniyor|يثق بنا|доверяют нам|пользователей доверяют|тысячи пользователей|тысяч пользователей/iu, grund: 'Keine Nutzerzahlen.' },
   {
-    muster: /dsgvo-konform|gdpr[- ]compliant|kvkk uyumlu|gdpr uyumlu|متوافق مع (?:اللائحة|gdpr)/iu,
+    muster: /dsgvo-konform|gdpr[- ]compliant|kvkk uyumlu|gdpr uyumlu|متوافق مع (?:اللائحة|gdpr)|соответств[а-яё]* (?:требованиям )?(?:gdpr|dsgvo|общему регламенту)|совместим[а-яё]* с gdpr/iu,
     grund: 'Keine absoluten Rechtsaussagen. Besser: „Daten bleiben auf deinem Handy“.',
   },
-  { muster: /testsieger|marktführer|\bawards?\b|market leader|ödül|pazar lideri|جائزة|الرائد في السوق/iu, grund: 'Keine erfundenen Auszeichnungen.' },
+  { muster: /testsieger|marktführer|\bawards?\b|market leader|ödül|pazar lideri|جائزة|الرائد في السوق|наград|преми[яию]|лидер рынка/iu, grund: 'Keine erfundenen Auszeichnungen.' },
   {
-    muster: /offline|ohne internet|kein internet|without (?:an )?internet|no internet|internet gerekmez|لا يحتاج (?:إلى )?(?:ال)?إنترنت|çevrimdışı|internetsiz|internet olmadan|بدون إنترنت|دون اتصال|بلا إنترنت/iu,
+    muster: /offline|ohne internet|kein internet|without (?:an )?internet|no internet|internet gerekmez|لا يحتاج (?:إلى )?(?:ال)?إنترنت|çevrimdışı|internetsiz|internet olmadan|بدون إنترنت|دون اتصال|بلا إنترنت|офлайн|оффлайн|без интернета|без подключения к интернету|интернет не нужен|не нужен интернет/iu,
     grund: '„Offline“ ist noch nicht geprüft (Flugmodus-Test, Konzept Abschnitt 13). Bis dahin nicht bewerben.',
   },
 ];
 
 // „Gratis“ in jeder Sprache: steht es da, muss im selben Block (Datei) auch der Preis stehen.
-const GRATIS = /gratis|kostenlos|\bfree\b|ücretsiz|bedava|مجان/iu;
+const GRATIS = /gratis|kostenlos|\bfree\b|ücretsiz|bedava|مجان|бесплатн/iu;
 
 // Status „noch nicht gegengelesen“ (Standardwert der Übersetzungen). Blockiert nichts, wird nur gezählt.
-const NICHT_GEGENGELESEN = /^(not yet proofread|henüz anadili|لم يراجعها)/;
+const NICHT_GEGENGELESEN = /^(not yet proofread|henüz anadili|لم يراجعها|ещё не вычитано)/;
 
 // Signalfarben der Paketdienste und die Farben aus App-Icon/Feature-Grafik. Tabu in SVGs.
 const PAKETDIENST_FARBEN = [
@@ -80,7 +80,7 @@ function quellTyp(inhalt, datei) {
 /** Wo eine Übersetzung ihre deutsche Quelle hat (für „Übersetzung ohne Quelle“). */
 function quelleFuer(inhalt, datei) {
   const [art, sprache, name] = relative(inhalt, datei).split(/[\\/]/);
-  if (!['en', 'tr', 'ar'].includes(sprache) || !name) return null;
+  if (!['en', 'tr', 'ar', 'ru'].includes(sprache) || !name) return null;
   const ohne = name.replace(/\.md$/, '');
   if (art === 'regal' || art === 'reels') return join(inhalt, art, 'de', ohne, 'index.md');
   if (art === 'fragen') return join(inhalt, art, 'de', name);
@@ -89,7 +89,7 @@ function quelleFuer(inhalt, datei) {
 
 /** Wie viele Übersetzungen sind noch nicht von einem Muttersprachler gegengelesen? (nur zur Info) */
 export function offeneGegenlesungen(wurzel) {
-  const zaehler = { en: 0, tr: 0, ar: 0 };
+  const zaehler = { en: 0, tr: 0, ar: 0, ru: 0 };
   const inhalt = join(wurzel, 'src', 'content');
   for (const datei of alleDateien(inhalt)) {
     const sprache = relative(inhalt, datei).split(/[\\/]/)[1];
@@ -113,7 +113,7 @@ export function pruefeInhalte(wurzel) {
 
   // Oberflächentexte: dieselben Wort-Regeln wie für den Inhalt.
   for (const datei of alleDateien(join(wurzel, 'src', 'i18n'))) {
-    if (!/[\\/](de|en|tr|ar)\.ts$/.test(datei)) continue;
+    if (!/[\\/](de|en|tr|ar|ru)\.ts$/.test(datei)) continue;
     const quelle = readFileSync(datei, 'utf8');
     const rel = relative(wurzel, datei);
     for (const { muster, grund } of TABU) {
@@ -136,7 +136,7 @@ export function pruefeInhalte(wurzel) {
 
       if (GRATIS.test(quelle) && !PREIS.test(quelle)) {
         fehler.push(
-          `${rel}: „gratis“/„free“/„ücretsiz“/„مجانًا“ ohne Preis. Im selben Block muss der Preis stehen, z. B. „danach 1,99 €/Monat“.`,
+          `${rel}: „gratis“/„free“/„ücretsiz“/„مجانًا“/„бесплатно“ ohne Preis. Im selben Block muss der Preis stehen, z. B. „danach 1,99 €/Monat“.`,
         );
       }
 

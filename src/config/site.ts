@@ -15,6 +15,11 @@ export const APP = {
    *  „Ein Bug? Eine Idee?“) und der Fehler-Teil der FAQ „Kontakt“. Die HTML-Quellen in src/recht/ und die FAQ-Dateien
    *  nennen die Adressen als Text; ändert sich eine, dort mit ändern (npm run pruefen prüft die Zuordnung). */
   support: 'support@paketshopmanager.app',
+  /** SCHALTER: Spricht die App Russisch? Heute nicht (Russisch kommt mit App-Version 1.1.0; 1.0.2 kann Deutsch,
+   *  Englisch, Türkisch, Arabisch). Solange false: /ru/ zeigt den Hinweis „Russische Version kommt bald“, und Russisch
+   *  steht in keiner Sprachliste der App (alle fünf Sprachen). Nach dem Release von 1.1.0 auf true setzen: Der Hinweis
+   *  verschwindet, Russisch steht in allen Listen (Hero, Funktionen, Steckbrief, FAQ, Regal, JSON-LD). */
+  russischInDerApp: false as boolean,
   appStoreId: '6777671866',
   playId: 'com.paketshop.manager',
 } as const;
@@ -22,7 +27,7 @@ export const APP = {
 /** Rechtstexte sind Seiten dieser Website (Quelle: src/recht/). Es gibt sie auf Deutsch und Englisch;
  *  das Impressum ist eine einzige zweisprachige Seite. Deutsche Seiten verlinken die deutschen Fassungen,
  *  alle anderen die englischen. Adressen mit Basis-Pfad, fertig für href. */
-export function recht(sprache: 'de' | 'en' | 'tr' | 'ar') {
+export function recht(sprache: 'de' | 'en' | 'tr' | 'ar' | 'ru') {
   const s = sprache === 'de' ? 'de' : 'en';
   const p = RECHT_PFADE[s];
   const vor = s === 'de' ? '' : '/en';
@@ -47,4 +52,4 @@ export const PREIS = {
 // Alle Texte der Oberfläche stehen in src/i18n/<sprache>.ts.
 
 /** Pfade, die kein Reel-Ordner belegen darf. */
-export const RESERVIERTE_PFADE = ['regal', 'qr', '404', 'tr', 'ar', 'en', 'de', '_astro', 'og', 'datenschutz', 'agb', 'support', 'impressum', 'privacy', 'terms'];
+export const RESERVIERTE_PFADE = ['regal', 'qr', '404', 'tr', 'ar', 'en', 'ru', 'de', '_astro', 'og', 'datenschutz', 'agb', 'support', 'impressum', 'privacy', 'terms'];

@@ -20,6 +20,7 @@
     "@astrojs/markdown-satteri": "0.5.0",
     "@fontsource-variable/bricolage-grotesque": "5.3.2",
     "@fontsource-variable/cairo": "5.3.1",
+    "@fontsource-variable/geologica": "5.3.1",
     "@types/node": "22.20.8",
     "@types/qrcode": "1.5.6",
     "axe-core": "4.14.1",

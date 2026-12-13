@@ -5,7 +5,8 @@
 import StoreCta from './StoreCta.astro';
 import Symbol from './Symbol.astro';
 import type { Kampagne } from '../lib/store';
-import { seitenTexte } from '../i18n';
+import RuHinweis from './RuHinweis.astro';
+import { seitenTexte, appSprachen, fuellen } from '../i18n';
 
 interface Props {
   h1: string;
@@ -17,6 +18,7 @@ const { h1, markiert, unterzeile, kampagne } = Astro.props;
 const { t } = seitenTexte(Astro.url);
 const teile = markiert && h1.includes(markiert) ? h1.split(markiert) : [h1];
 const symbole = ['handy', 'sprachen', 'konto'] as const;
+const sprachen = appSprachen(t);
 ---
 
 <div class="hero-text">
@@ -31,8 +33,16 @@ const symbole = ['handy', 'sprachen', 'konto'] as const;
     }
   </h1>
   <p class="hero-unter">{unterzeile}</p>
+  <RuHinweis />
   <StoreCta platz="hero" kampagne={kampagne} beobachten />
   <ul class="fakten">
-    {t.hero.fakten.map((f, i) => <li><Symbol name={symbole[i]} />{f}</li>)}
+    {
+      t.hero.fakten.map((f, i) => (
+        <li data-app-sprachen={f.includes('{sprachen}') ? '' : undefined}>
+          <Symbol name={symbole[i]} />
+          {fuellen(f, sprachen)}
+        </li>
+      ))
+    }
   </ul>
 </div>

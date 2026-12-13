@@ -215,7 +215,12 @@ $$<HTMLElement>('[data-demo]').forEach((demo) => {
     if (!treffer.length) {
       const p = document.createElement('p');
       p.className = 'kein-treffer';
-      p.textContent = (demo.dataset.keinTreffer || '{q}').replace('{q}', q);
+      // Kyrillisch, Griechisch, Hebräisch, Arabisch: Hinweis auf lateinische Buchstaben statt „kein Paket“.
+      const andereSchrift = /[\u0370-\u03FF\u0400-\u04FF\u0590-\u06FF]/.test(q);
+      p.textContent = andereSchrift && demo.dataset.andereSchrift
+        ? demo.dataset.andereSchrift
+        : (demo.dataset.keinTreffer || '{q}').replace('{q}', q);
+      if (andereSchrift) p.dataset.andereSchrift = '';
       aus.append(p);
       return;
     }

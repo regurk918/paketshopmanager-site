@@ -6,6 +6,8 @@
 // lateinisch gedruckt, die App liest sie so ein, also tippt man auch im Laden lateinische Buchstaben –
 // auf Arabisch genauso. Das Suchfeld ist deshalb immer links-nach-rechts; übersetzt werden nur die
 // Lagerorte und die Texte drumherum. ı/İ/I/i gelten beim Vergleichen als gleich (Yıl = YIL = yil).
+// Tippt jemand in einer anderen Schrift (z. B. Kyrillisch oder Arabisch, die Standard-Tastatur auf vielen Handys)
+// und findet nichts, erklärt ein freundlicher Hinweis statt „kein Paket“, dass die Labels lateinisch sind.
 import Symbol from './Symbol.astro';
 import { seitenTexte } from '../i18n';
 
@@ -30,7 +32,7 @@ const pakete = namen.map(([nr, name], i) => [nr, name, t.demo.orte[i]] as const)
 const id = 'demo-' + ebene;
 ---
 
-<div class="demo" data-demo={JSON.stringify(pakete)} data-kein-treffer={t.demo.keinTreffer}>
+<div class="demo" data-demo={JSON.stringify(pakete)} data-kein-treffer={t.demo.keinTreffer} data-andere-schrift={t.demo.andereSchrift}>
   <Titel class="demo-titel" id={`${id}-titel`}>{t.demo.titel}</Titel>
   <div class="demo-interaktiv">
     <label class="demo-label" for={`${id}-feld`}>{t.demo.label}</label>

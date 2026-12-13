@@ -7,7 +7,7 @@ Grundlage ist das freigegebene Konzept `Konzepte/landingpage-konzept.md` (liegt 
 - Reel-Landepfade `/schlange/`, `/paketberg/`, `/preis/` (eigener Hero, eigene Kampagnen-Kennung, eigenes Vorschaubild)
 - Das Regal: begrenzter Feed, Seiten `/regal/2/` … zum Nachladen und für Besucher ohne JavaScript
 - `/qr/`: Weiche für QR-Codes (schickt je nach Handy in den passenden Store)
-- Vier Sprachen: Deutsch an der Wurzel, Englisch `/en/`, Türkisch `/tr/`, Arabisch `/ar/` (rechts nach links), jeweils alle
+- Fünf Sprachen: Deutsch an der Wurzel, Englisch `/en/`, Türkisch `/tr/`, Arabisch `/ar/` (rechts nach links), Russisch `/ru/`, jeweils alle
   Seiten oben mit denselben Unterpfaden; Sprachumschalter im Kopf und im Footer; automatische Sprachwahl nach Browsersprache
 - Rechtstexte als eigene Leseseiten: `/impressum/`, `/datenschutz/`, `/agb/`, `/support/`, `/en/privacy/`, `/en/terms/`,
   `/en/support/` (immer `noindex`; Quelle `src/recht/`)
@@ -81,7 +81,7 @@ npm run pruefen                                # Ende-zu-Ende im Browser (Playwr
 BILDER=1 npm run pruefen                       # dazu Screenshots nach docs/screenshots/
 ```
 
-`npm run pruefen` läuft für alle vier Sprachen: Es crawlt alle Seiten, Links und Bilder (dazu `lang`, `dir`, canonical,
+`npm run pruefen` läuft für alle fünf Sprachen: Es crawlt alle Seiten, Links und Bilder (dazu `lang`, `dir`, canonical,
 hreflang, Store- und Rechtslinks je Sprache), testet Mini-Suche, Sticky-Leiste, Plan-B-Blatt (auch gespiegelt auf Arabisch),
 Feed (2× automatisch, dann Knopf, dann Schlusskarte), reduzierte Bewegung, Reel-Pfade, Kampagnen-Kennungen, QR-Weiche,
 die automatische Sprachwahl mit nachgestellten Browsersprachen (mit und ohne gespeicherte Wahl, ohne JavaScript, als
@@ -106,7 +106,8 @@ Slide auf Pflaume (`#1B1036`), oben füllt sich die Story-Leiste beim Scrollen, 
 Regeln: nie Weiß auf `#14B8A6` (2,5:1). Fokusrahmen Weiß auf dunklen, Pflaume auf hellen Slides. Pink (`#FF7EB6`) nur als
 kleiner Sticker-Akzent (Chips, Typ-Etiketten, Farbkante des Frage-Stickers). Schrift: Bricolage Grotesque 800 für
 Überschriften und Zahlen (Untermenge, 18 KB, plus 2 KB für ş/ğ/İ), Cairo 800 für arabische Überschriften (Untermenge,
-11,7 KB, nur auf `/ar/`), sonst Systemschrift. Rechts-nach-links: Abstände logisch (`inline-start/end`), Sticker kippen
+11,7 KB, nur auf `/ar/`), Geologica 800 für alle Überschriften auf `/ru/` (Untermenge mit Kyrillisch, 12 KB), sonst
+Systemschrift. Rechts-nach-links: Abstände logisch (`inline-start/end`), Sticker kippen
 gespiegelt (`--spiegel`), Story-Leiste füllt sich von rechts. Bewegung: Sticker ploppen federnd
 auf; bei reduzierter Bewegung steht alles still und gerade.
 
@@ -145,4 +146,4 @@ Impressum, Datenschutz, AGB und Support sind seit dem Umzug von `psm.regurk.ie` 
 Wortlaut unverändert übernommen, siehe AGENTS.md Rezept 11). Sie tragen immer `noindex`. Die alten Adressen leiten dauerhaft
 um (`redirects/psm-regurk-ie.json`). Die Datenschutzerklärung beschreibt bisher nur die App; der Abschnitt zur Website fehlt
 noch und kommt vom Anwalt.
-Schriften: Bricolage Grotesque und Cairo (beide SIL OFL 1.1), selbst gehostet, Lizenzen in `src/assets/fonts/lizenzen/`.
+Schriften: Bricolage Grotesque, Cairo und Geologica (alle SIL OFL 1.1), selbst gehostet, Lizenzen in `src/assets/fonts/lizenzen/`.

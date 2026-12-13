@@ -7,15 +7,25 @@ Meldung ab, wenn etwas fehlt oder gegen die Regeln verstößt. Danach `npm run b
 Was der Build ablehnt (Schema in `src/content.config.ts`, Leitplanken in `src/integrations/inhalt-pruefung.mjs`):
 fehlende Pflichtfelder (`alt`, `transcript`, `poster`, `duration_s` bei Video), Titel über 60 Zeichen, Tipps über 280 Zeichen,
 ungültiges Datum, `ct` über 30 Zeichen, Videos über 1,5 MB (Erklärvideo 2 MB), Bilder über 250 KB,
-verbotene Wörter in allen vier Sprachen (Bewertungen/ratings/değerlendirme/تقييم, Kundenstimmen, Nutzerzahlen,
+verbotene Wörter in allen fünf Sprachen (Bewertungen/ratings/değerlendirme/تقييم/рейтинг, Kundenstimmen, Nutzerzahlen,
 „DSGVO-konform“/GDPR-compliant/KVKK uyumlu, Auszeichnungen, „offline“/„ohne Internet“/çevrimdışı/بدون إنترنت), Sterne,
 „gratis/kostenlos/free/ücretsiz/مجانًا“ ohne Preis in derselben Datei, Übersetzungen ohne deutsche Quelle,
 Paketdienst-Farben in SVGs. Dieselben Wort-Regeln gelten für die Oberflächentexte in `src/i18n/`.
 
 ## 0. Sprachen: so ist es aufgebaut
 
-Vier Sprachen: Deutsch (Quelle, an der Wurzel `/`), Englisch `/en/`, Türkisch `/tr/`, Arabisch `/ar/` (rechts nach links),
-jeweils mit denselben Unterpfaden (`/tr/schlange/`, `/ar/regal/2/` …).
+Fünf Sprachen: Deutsch (Quelle, an der Wurzel `/`), Englisch `/en/`, Türkisch `/tr/`, Arabisch `/ar/` (rechts nach links),
+Russisch `/ru/`, jeweils mit denselben Unterpfaden (`/tr/schlange/`, `/ru/regal/2/` …).
+
+**Schalter `APP.russischInDerApp` (`src/config/site.ts`)**: Die Website spricht Russisch, die App heute noch nicht
+(Russisch kommt mit App-Version 1.1.0; 1.0.2 kann Deutsch, Englisch, Türkisch, Arabisch). Solange der Schalter `false` ist,
+zeigt `/ru/` vor dem ersten Download-Knopf, beim Schluss-CTA und auf `/ru/qr/` den Hinweis „Русская версия приложения
+скоро появится …“, und Russisch steht in keiner Sprachliste der App – in keiner Sprache (Hero, Kachel „4 Sprachen“,
+Steckbrief, FAQ „Sprachen“, Regal-Tipp „Sprache“, JSON-LD `inLanguage`). **Nach dem Release von 1.1.0: auf `true`
+setzen, bauen, `npm run pruefen`.** Dann verschwindet der Hinweis und Russisch steht überall in den Listen. Die Listen
+kommen aus `appSprachen` in `src/i18n/<sprache>.ts` (Index 0 ohne, Index 1 mit Russisch); in Markdown stehen dafür die
+Platzhalter `{{sprachen-satz}}` und `{{sprachen-oder}}`. `npm run pruefen` prüft beide Stellungen (die zweite in
+einem eigenen Build mit umgelegtem Schalter).
 
 - **Oberflächentexte** (Knöpfe, Slides, Meta-Titel, Plan B, Leiste …): `src/i18n/de.ts` ist die Quelle, `en.ts`, `tr.ts`, `ar.ts`
   haben genau dieselbe Form – fehlt ein Schlüssel, meldet `npm run check` einen Fehler.
@@ -28,14 +38,14 @@ jeweils mit denselben Unterpfaden (`/tr/schlange/`, `/ar/regal/2/` …).
   Englisch „package“, Türkisch Raf/Bölme/kargo firması/„Alındı olarak işaretle“, Arabisch طرد/شركة الشحن/رف/مقصورة.
   Preise und Testbedingungen exakt wie auf Deutsch (1,99 € / 19,99 €, 30 Tage, Kündigung 24 Stunden vorher).
 - **Automatische Sprachwahl**: Wer eine deutsche Seite ohne eigene Wahl öffnet und unter seinen Browsersprachen als erste
-  der vier angebotenen Englisch, Türkisch oder Arabisch hat (`navigator.languages` der Reihe nach; `fr, en` → Englisch,
+  der fünf angebotenen Englisch, Türkisch, Arabisch oder Russisch hat (`navigator.languages` der Reihe nach; `fr, en` → Englisch,
   `fr, de, en` → Deutsch), landet vor dem ersten Bild auf derselben Seite in seiner Sprache (Parameter und Anker bleiben).
   Eine Wahl im Sprachumschalter gewinnt immer und wird gemerkt (`localStorage` „psm-sprache“, sonst nichts). Seiten unter
-  `/en|tr|ar/` leiten nie um; Crawler, Seiten ohne JavaScript, die QR-Weiche und die Rechtstexte auch nicht.
+  `/en|tr|ar|ru/` leiten nie um; Crawler, Seiten ohne JavaScript, die QR-Weiche und die Rechtstexte auch nicht.
   Logik in einer Funktion: `sprachZiel()` in `src/i18n/sprachwahl.ts` (für eine spätere Edge-Funktion mit
   `acceptLanguage()` aus derselben Datei).
 
-## 1. Neuen Tipp oder neue Frage ins Regal legen (in vier Sprachen)
+## 1. Neuen Tipp oder neue Frage ins Regal legen (in fünf Sprachen)
 
 Deutsch zuerst – Ordner `src/content/regal/de/<JJJJ-MM-TT>-<kurzname>/` mit `index.md`:
 
@@ -58,6 +68,7 @@ dem deutschen Ordner):
 src/content/regal/en/2026-12-20-dicker-stift.md
 src/content/regal/tr/2026-12-20-dicker-stift.md
 src/content/regal/ar/2026-12-20-dicker-stift.md
+src/content/regal/ru/2026-12-20-dicker-stift.md
 ```
 
 ```markdown
@@ -72,7 +83,7 @@ Numarayı kalın bir kalemle iki yüzüne yaz. Böylece paket yan yatsa bile num
 ```
 
 Fehlt eine Sprache, fehlt das Element nur dort. FAQ genauso: `src/content/fragen/de/<nn>-<name>.md` (mit `frage`,
-`reihenfolge`), Übersetzungen `src/content/fragen/<en|tr|ar>/<nn>-<name>.md` (nur `frage` und Antwort).
+`reihenfolge`), Übersetzungen `src/content/fragen/<en|tr|ar|ru>/<nn>-<name>.md` (nur `frage` und Antwort).
 
 Nach jedem 3. Element setzt der Build eine CTA-Karte. 6 Plätze stehen auf der Startseite, der Rest auf `/regal/2/` usw.
 Nur Fakten über die App, die belegt sind (Konzept, App-Texte). Keine erfundenen Zahlen, Stimmen oder Bewertungen.
@@ -80,7 +91,7 @@ Nur Fakten über die App, die belegt sind (Konzept, App-Texte). Keine erfundenen
 ## 2. Reel einbauen (Landepfad + Regal)
 
 Die drei Landepfade gibt es schon (`src/content/reels/de/schlange|paketberg|preis/index.md`), noch ohne Video.
-Ihre Texte in den anderen Sprachen stehen in `src/content/reels/<en|tr|ar>/<pfad>.md` (`title`, `h1`, optional
+Ihre Texte in den anderen Sprachen stehen in `src/content/reels/<en|tr|ar|ru>/<pfad>.md` (`title`, `h1`, optional
 `h1_markiert`, `subline`, bei Video `alt` und `transcript`). Kampagne (`ct`, `utm_campaign`) und Video kommen immer aus
 der deutschen Datei – `/tr/schlange/` zählt also unter derselben Kampagne wie `/schlange/`.
 Sobald ein Reel fertig ist:
@@ -113,7 +124,7 @@ automatisch im Regal der Startseite (`in_feed: false` verhindert das). **Rohdate
 Neuer Landepfad: neuen Ordner `src/content/reels/de/<pfad>/index.md` mit `title`, `date`, `h1`, optional `h1_markiert`
 (die 3 Buchstaben, die wie ein Suchtreffer markiert werden, müssen wörtlich in `h1` stehen; auf Arabisch nur ganze Wörter,
 sonst zerreißt die verbundene Schrift), `subline`, `ct` (≤ 30 Zeichen), `utm_campaign`; dazu die drei Textdateien
-`src/content/reels/<en|tr|ar>/<pfad>.md`. Danach `npm run og` für die Vorschaubilder aller Sprachen. Reservierte Namen:
+`src/content/reels/<en|tr|ar|ru>/<pfad>.md`. Danach `npm run og` für die Vorschaubilder aller Sprachen. Reservierte Namen:
 regal, qr, 404, tr, ar, en, de, og, datenschutz, agb, support, impressum, privacy, terms.
 
 ## 3. Hero-Clip für `/` oder Erklärvideo für Slide 03 („Vom Eingang bis zur Abholung“)
@@ -150,7 +161,7 @@ Die Store-Links bekommen die Kennung automatisch. Nur der Link auf die Seite mus
 | Drucksachen | `/qr/` (optional `?c=flyer`) | `flyer-qr` | `flyer` / `print` |
 | Direkt | `/` | `web` | `web` / `website` |
 
-Dieselben Links funktionieren mit `/en/`, `/tr/`, `/ar/` davor; die Kennung bleibt gleich. Google Play bekommt zusätzlich
+Dieselben Links funktionieren mit `/en/`, `/tr/`, `/ar/`, `/ru/` davor; die Kennung bleibt gleich. Google Play bekommt zusätzlich
 `hl=<sprache>`. App Store: deutsche Seiten verlinken den deutschen Store (`/de/`), alle anderen den Link ohne Länderkürzel
 (die App-Store-App öffnet ohnehin den Store des Apple-Kontos). Die Seite entfernt die `utm_*`-Parameter danach aus der
 Adresszeile (geteilte Links bleiben sauber); beim Sprachwechsel wandern sie mit. Logik: `src/lib/store.ts`.
@@ -163,7 +174,9 @@ einen Kampagnen-Link erzeugen, das `pt=…` daraus in `APP_STORE_PROVIDER_TOKEN`
 Oberfläche: `src/i18n/<sprache>.ts`, Inhalte: die Dateien unter `src/content/*/<sprache>/`. Nach dem Gegenlesen den Namen in
 `gegengelesen_von` eintragen (in `src/i18n/<sprache>.ts` oben, in jeder Inhaltsdatei im Kopf). Lange türkische Wörter und
 arabische Zeilenhöhen prüft `npm run pruefen` (kein Überlauf bei 360 und 390 px, axe auch rechts-nach-links).
-Schriften: Bricolage für Latein (+ ş/ğ/İ), Cairo 800 (Untermenge, 11,7 KB) für arabische Überschriften, nur auf `/ar/` geladen.
+Schriften: Bricolage für Latein (+ ş/ğ/İ), Cairo 800 (Untermenge, 11,7 KB) für arabische Überschriften, nur auf `/ar/` geladen,
+Geologica 800 (Untermenge mit Latein, Ziffern und russischem Alphabet, 12 KB) für alle Überschriften auf `/ru/` – Bricolage
+hat kein Kyrillisch, `/ru/` lädt es deshalb gar nicht. Untermenge neu schneiden: `python3 scripts/schrift-ru.py`.
 Neue arabische Zeichen in Überschriften: Untermenge neu schneiden (`pyftsubset` aus `@fontsource-variable/cairo`).
 
 ## 6. Analytics einbauen
@@ -188,7 +201,7 @@ Bildschirms mit `loading="lazy"`. Kein Fremd-Request (keine Fonts, CDNs, YouTube
 ## 9. Vorschaubilder fürs Teilen
 
 `npm run og` erzeugt `public/og/start.jpg` und je Reel-Ordner `public/og/<name>.jpg`, dasselbe für jede Sprache unter
-`public/og/<en|tr|ar>/` (1200 × 630, Story-Design mit der Überschrift der Seite, Arabisch gespiegelt, und echtem Such-Bildschirm) sowie die Icons `favicon-32.png`, `apple-touch-icon.png`, `icon-192.png`,
+`public/og/<en|tr|ar|ru>/` (1200 × 630, Story-Design mit der Überschrift der Seite, Arabisch gespiegelt, und echtem Such-Bildschirm) sowie die Icons `favicon-32.png`, `apple-touch-icon.png`, `icon-192.png`,
 `icon-512.png` aus `public/favicon.svg`. Braucht Chrome lokal.
 
 ## 10. Gestaltung ändern

@@ -1,7 +1,8 @@
 {
   // Static site on Cloudflare Workers (assets only, no Worker script: asset requests are free and unlimited).
-  // Build first: SITE_URL=https://paketshopmanager.app BASE_PATH=/ npm run build   (SITE_LAUNCHED=true lifts noindex)
-  // Deploy:      npx wrangler deploy   (needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the environment)
+  // The site is launched (indexable since 13 Dec 2026). Build and deploy with one command: npm run deploy
+  // (it builds with SITE_LAUNCHED=true for paketshopmanager.app; needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID).
+  // A build without SITE_LAUNCHED puts noindex on every page: never deploy such a build to this Worker.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "paketshopmanager-site",
   "compatibility_date": "2026-12-13",

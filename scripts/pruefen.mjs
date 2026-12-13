@@ -213,8 +213,8 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
     const soll = sprache === 'de' ? ['/impressum/', '/datenschutz/', '/agb/', '/support/'] : ['/impressum/', '/en/privacy/', '/en/terms/', '/en/support/'];
     const ist = daten.fussRecht.map((h) => new URL(h).pathname.replace(BASIS_PFAD, ''));
     if (ist.join() !== soll.join()) sprachFehler.push(`${pfad}: Footer-Rechtslinks ${ist.join(' ')}`);
-    // Kontakt: überall support@paketshopmanager.app, auch in den Rechtstexten; die alte Adresse nirgends mehr.
-    if (daten.fussMail !== 'mailto:support@paketshopmanager.app') kontaktFehler.push(`${pfad}: Footer ${daten.fussMail}`);
+    // Kontakt: Footer überall hallo@ (allgemein); support@ nur für technische Hilfe; die alte Adresse nirgends mehr.
+    if (daten.fussMail !== 'mailto:hallo@paketshopmanager.app') kontaktFehler.push(`${pfad}: Footer ${daten.fussMail}`);
     if (daten.alteAdresse) kontaktFehler.push(`${pfad}: alte Adresse psm@regurk.ie`);
     if (!daten.ogLocale.startsWith(sprache)) sprachFehler.push(`${pfad}: og:locale ${daten.ogLocale}`);
     for (const l of daten.links) {
@@ -249,7 +249,7 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
   pruefe(`lang, dir, canonical, hreflang (4 + x-default), og:locale, Store- und Rechtslinks passen zur Sprache (${gesehen.size} Seiten)`, sprachFehler.length === 0, sprachFehler.slice(0, 4).join(' ; '));
   pruefe(`Jede Sprache gleich viele Seiten (${Object.entries(jeSprache).map(([l, n]) => l + ' ' + n).join(', ')})`, new Set(Object.values(jeSprache)).size === 1);
   pruefe(
-    'Kontaktadresse überall support@paketshopmanager.app; psm@regurk.ie auf keiner Seite (auch nicht in den Rechtstexten)',
+    'Footer überall hallo@paketshopmanager.app; psm@regurk.ie auf keiner Seite (auch nicht in den Rechtstexten)',
     kontaktFehler.length === 0,
     kontaktFehler.slice(0, 4).join(' ; '),
   );
@@ -260,7 +260,7 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
     /^https:\/\/play\.google\.com\/store\/apps\/details\?id=com\.paketshop\.manager&hl=(de|en|tr|ar)&referrer=/,
     // Nur aus den Rechtstexten (Datenschutzerklärung 5.1 und 13):
     /^https:\/\/(www\.apple\.com\/legal\/privacy\/|policies\.google\.com\/privacy|www\.dataprotection\.ie\/?)$/,
-    /^mailto:support@paketshopmanager\.app$/,
+    /^mailto:(hallo|support)@paketshopmanager\.app$/,
   ];
   const unbekannt = [...extern].filter((x) => !erlaubtExtern.some((m) => m.test(x)));
   pruefe(`Externe Links nur Stores, Datenschutz-Verweise, E-Mail – nichts mehr auf psm.regurk.ie (${extern.size} geprüft, nicht abgerufen)`, unbekannt.length === 0, unbekannt.join(' '));
@@ -659,6 +659,24 @@ PRAEFIX = '';
     pruefe(`${pfad}: noindex, Leseseite ohne Story- und Download-Leiste`, robots?.includes('noindex') && (await p.locator('.story-leiste, #download-leiste').count()) === 0);
     await p.close();
   }
+  // Adressen nach Zweck: Support-Seiten technischer Support, Impressum/Datenschutz/AGB allgemeiner Kontakt
+  const adressen = {};
+  for (const pfad of Object.keys(QUELLE)) {
+    const p = await seite(ctx, pfad);
+    adressen[pfad] = [...new Set(await p.locator('.recht-text a[href^="mailto:"]').evaluateAll((as) => as.map((a) => a.getAttribute('href').slice(7))))].join();
+    await p.close();
+  }
+  const sollAdresse = (pfad) => (pfad.endsWith('/support/') ? 'support@paketshopmanager.app' : 'hallo@paketshopmanager.app');
+  const falsch = Object.entries(adressen).filter(([pfad, a]) => a !== sollAdresse(pfad));
+  pruefe(
+    'Support-Seiten nennen support@, Impressum, Datenschutz und AGB nennen hallo@paketshopmanager.app',
+    falsch.length === 0,
+    falsch.map(([pfad, a]) => `${pfad}: ${a}`).join(' ; '),
+  );
+  const startFaq = await seite(ctx, '/');
+  const kontaktFaq = await startFaq.locator('details[data-faq="14-kontakt"] a[href^="mailto:"]').evaluateAll((as) => as.map((a) => a.getAttribute('href').slice(7)).join());
+  pruefe('FAQ „Kontakt“ nennt beide: hallo@ für Fragen, support@ für Fehler', kontaktFaq === 'hallo@paketshopmanager.app,support@paketshopmanager.app', kontaktFaq);
+  await startFaq.close();
   // Stand-Datum unverändert
   const dsgvo = await seite(ctx, '/datenschutz/');
   pruefe('Datenschutzerklärung zeigt „Stand: 13. Dezember 2026“', (await dsgvo.locator('.recht-text .meta').innerText()).includes('Stand: 13. Dezember 2026'));

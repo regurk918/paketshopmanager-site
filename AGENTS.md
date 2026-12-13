@@ -207,9 +207,11 @@ Fassungen und sagen im Footer, dass es die Texte auf Deutsch und Englisch gibt.
 - Quelle: `src/recht/*.html` – die Dateien der früheren Seite psm.regurk.ie (siehe `src/recht/LIESMICH.md`, dort
   auch die freigegebenen Änderungen an den Support-Seiten). Wortlaut nur dort ändern und nur nach Freigabe; Datenschutz,
   AGB und Impressum nie selbst umschreiben, kürzen oder übersetzen (Anwalt).
-- Kontaktadresse überall, auch in Datenschutz, AGB und Impressum: `support@paketshopmanager.app` (`APP.email` in
-  `src/config/site.ts`, FAQ „Kontakt“, `src/recht/`). `npm run pruefen` stellt sicher, dass die alte Adresse
-  `psm@regurk.ie` auf keiner Seite mehr steht.
+- Zwei Kontaktadressen nach Zweck (beide in `src/config/site.ts`): `hallo@paketshopmanager.app` (`APP.kontakt`) für
+  jeden allgemeinen Kontakt – Footer, Organization-JSON-LD, Impressum, Datenschutz, AGB –, `support@paketshopmanager.app`
+  (`APP.support`) nur für technische Hilfe – Support-Seiten (Kontaktkasten, „Ein Bug? Eine Idee?“). Ein Satz, der beides
+  abdeckt (FAQ „Kontakt“: Frage oder Fehler), nennt beide Adressen. `npm run pruefen` prüft diese Zuordnung und dass die
+  alte Adresse `psm@regurk.ie` auf keiner Seite mehr steht.
 - Die Seiten tragen immer `noindex` (auch nach dem Start), sind aber verlinkt und erreichbar.
 - `npm run pruefen` vergleicht den sichtbaren Text jeder Rechtsseite Zeichen für Zeichen mit der Quelle.
 - Alte Adressen (`psm.regurk.ie/de/privacy.html` usw.) stecken in ausgelieferten App-Versionen und Store-Einträgen:

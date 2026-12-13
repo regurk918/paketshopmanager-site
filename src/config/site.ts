@@ -9,9 +9,12 @@ export const APP = {
   name: 'Paketshop Manager',
   anbieter: 'REGURK LIMITED',
   ort: 'Dublin',
-  /** Kontaktadresse der Seite (Footer, FAQ, JSON-LD). Dieselbe Adresse steht in den Rechtstexten in src/recht/;
-   *  ändert sie sich, dort mit ändern. */
-  email: 'support@paketshopmanager.app',
+  /** Allgemeiner Kontakt: Footer, FAQ „Kontakt“, JSON-LD und die Rechtstexte in src/recht/ (Impressum, Datenschutz, AGB). */
+  kontakt: 'hallo@paketshopmanager.app',
+  /** Technischer Support: nur wo es um Hilfe mit der App geht – die Support-Seiten in src/recht/ (Kontaktkasten,
+   *  „Ein Bug? Eine Idee?“) und der Fehler-Teil der FAQ „Kontakt“. Die HTML-Quellen in src/recht/ und die FAQ-Dateien
+   *  nennen die Adressen als Text; ändert sich eine, dort mit ändern (npm run pruefen prüft die Zuordnung). */
+  support: 'support@paketshopmanager.app',
   appStoreId: '6777671866',
   playId: 'com.paketshop.manager',
 } as const;

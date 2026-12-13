@@ -11,7 +11,12 @@ Sie sind ab jetzt die einzige Quelle: Änderungen am Wortlaut nur hier und nur n
   Kündigungsweg (Menünamen wie Apple und Google sie heute zeigen), Kündigungsfrist der Testphase
   (24 Stunden wie AGB 3.3) und Korrektur vor dem Speichern angeglichen.
 - 13.12.2026, `impressum.html`, `de|en/privacy.html`, `de|en/terms.html`: nur die Kontaktadresse
-  psm@regurk.ie → support@paketshopmanager.app (Text und `mailto:`-Links), sonst unverändert (Anwalt).
+  (Text und `mailto:`-Links), sonst unverändert (Anwalt). Zuerst psm@regurk.ie → support@paketshopmanager.app,
+  dann nach Entscheidung des Owners → hallo@paketshopmanager.app (allgemeiner Kontakt).
+
+Welche Adresse wohin gehört: hallo@paketshopmanager.app für jeden allgemeinen Kontakt (Impressum, Datenschutz,
+AGB), support@paketshopmanager.app nur für technische Hilfe (Support-Seiten: Kontaktkasten und „Ein Bug? Eine
+Idee?“). Dieselbe Aufteilung steht in `src/config/site.ts` (`APP.kontakt`, `APP.support`).
 
 | Datei | Seite |
 | --- | --- |

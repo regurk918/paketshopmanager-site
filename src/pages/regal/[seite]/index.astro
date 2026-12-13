@@ -34,8 +34,9 @@ const kampagne = grundKampagne('web');
       <p>Clips und Tipps für deinen Paketshop.</p>
     </div>
   </section>
-  <section class="fach slide slide-flieder" aria-label={`Beiträge, Seite ${n}`}>
+  <section class="fach slide slide-flieder" aria-labelledby="regal-liste-titel">
     <div class="huelle">
+      <h2 class="sr-only" id="regal-liste-titel">Beiträge, Seite {n}</h2>
       <RegalListe plaetze={t.plaetze} naechster={t.naechster} kampagne={kampagne} />
     </div>
   </section>

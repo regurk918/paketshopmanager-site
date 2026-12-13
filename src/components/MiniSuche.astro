@@ -1,7 +1,13 @@
 ---
 // „Probier’s aus“: echte Mini-Suche über erfundene Beispieldaten (Konzept Abschnitt 4, Fach 03),
 // gestaltet als Frage-Sticker. Verhält sich wie die App: ab 3 Buchstaben, Treffer irgendwo im Namen.
+//
+// In allen Sprachen dieselben lateinisch geschriebenen Namen: Die Paketlabels in Deutschland sind
+// lateinisch gedruckt, die App liest sie so ein, also tippt man auch im Laden lateinische Buchstaben –
+// auf Arabisch genauso. Das Suchfeld ist deshalb immer links-nach-rechts; übersetzt werden nur die
+// Lagerorte und die Texte drumherum. ı/İ/I/i gelten beim Vergleichen als gleich (Yıl = YIL = yil).
 import Symbol from './Symbol.astro';
+import { seitenTexte } from '../i18n';
 
 interface Props {
   /** Überschrift als h2 (Hero) oder h3. */
@@ -9,24 +15,26 @@ interface Props {
 }
 const { ebene = 'h2' } = Astro.props;
 const Titel = ebene;
+const { t } = seitenTexte(Astro.url);
 
 // Beispielliste aus dem Konzept: Nummer, Name, Lagerort. Alle Namen frei erfunden.
-const pakete: [number, string, string][] = [
-  [12, 'Anna Müller', 'Regal 1 · Fach 2'],
-  [13, 'Peter Lehmann', 'Regal 2'],
-  [14, 'Wald GmbH', 'Raum hinten'],
-  [15, 'Aylin Yılmaz', 'Regal 3 · Fach 1'],
-  [16, 'Sebastian Thomas', 'Regal 3 · Fach 1'],
-  [17, 'Tom Becker', 'Regal 2 · Fach 3'],
+const namen: [number, string][] = [
+  [12, 'Anna Müller'],
+  [13, 'Peter Lehmann'],
+  [14, 'Wald GmbH'],
+  [15, 'Aylin Yılmaz'],
+  [16, 'Sebastian Thomas'],
+  [17, 'Tom Becker'],
 ];
+const pakete = namen.map(([nr, name], i) => [nr, name, t.demo.orte[i]] as const);
 const id = 'demo-' + ebene;
 ---
 
-<div class="demo" data-demo={JSON.stringify(pakete)}>
-  <Titel class="demo-titel" id={`${id}-titel`}>Probier’s aus</Titel>
+<div class="demo" data-demo={JSON.stringify(pakete)} data-kein-treffer={t.demo.keinTreffer}>
+  <Titel class="demo-titel" id={`${id}-titel`}>{t.demo.titel}</Titel>
   <div class="demo-interaktiv">
-    <label class="demo-label" for={`${id}-feld`}>Tippe 3 Buchstaben vom Vor- oder Nachnamen.</label>
-    <div class="suchfeld">
+    <label class="demo-label" for={`${id}-feld`}>{t.demo.label}</label>
+    <div class="suchfeld" dir="ltr">
       <Symbol name="lupe" />
       <input
         id={`${id}-feld`}
@@ -37,29 +45,29 @@ const id = 'demo-' + ebene;
         autocapitalize="words"
         spellcheck="false"
         maxlength="24"
-        placeholder="z. B. Mül oder Yıl"
+        placeholder={t.demo.platzhalter}
         aria-describedby={`${id}-hinweis ${id}-fuss`}
       />
     </div>
     <div class="demo-zeile">
-      <p class="demo-hinweis" id={`${id}-hinweis`}>Mindestens 3 Buchstaben</p>
-      <div class="demo-chips" role="group" aria-label="Beispiel einsetzen">
+      <p class="demo-hinweis" id={`${id}-hinweis`}>{t.demo.hinweis}</p>
+      <div class="demo-chips" role="group" aria-label={t.demo.beispiele} dir="ltr">
         <button type="button" data-wert="Mül">Mül</button>
         <button type="button" data-wert="Yıl">Yıl</button>
         <button type="button" data-wert="Bec">Bec</button>
       </div>
     </div>
     <div class="demo-ergebnis" data-demo-ergebnis aria-live="polite">
-      <p class="treffer-leer" data-leer><span aria-hidden="true">#</span>Hier erscheint die Nummer.</p>
+      <p class="treffer-leer" data-leer><span aria-hidden="true">#</span>{t.demo.leer}</p>
     </div>
   </div>
   <div class="demo-statisch">
-    <p class="demo-label">So sieht ein Treffer aus, wenn du „Yıl“ tippst:</p>
+    <p class="demo-label">{t.demo.statisch}</p>
     <div class="treffer">
       <span class="treffer-nr">15</span>
-      <span class="treffer-name">Aylin <mark>Yıl</mark>maz</span>
-      <span class="treffer-fach">Regal 3 · Fach 1</span>
+      <span class="treffer-name" dir="ltr">Aylin <mark>Yıl</mark>maz</span>
+      <span class="treffer-fach">{t.demo.orte[3]}</span>
     </div>
   </div>
-  <p class="demo-fuss" id={`${id}-fuss`}>Beispieldaten, frei erfunden.</p>
+  <p class="demo-fuss" id={`${id}-fuss`}>{t.demo.fuss}</p>
 </div>

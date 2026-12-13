@@ -2,6 +2,9 @@
 // Slide 02 „Nummer statt Name“ (Flieder): Die Pakete rasten ins Regal ein, dann die 3 Schritte.
 import FachKopf from './FachKopf.astro';
 import Paket from './Paket.astro';
+import { seitenTexte } from '../i18n';
+
+const { t } = seitenTexte(Astro.url);
 
 // Wie im App-Icon: 1 und 2 oben, 3 Mitte rechts, 4 und 5 unten.
 const belegung = [1, 2, null, null, null, 3, 4, 5, null];
@@ -10,9 +13,9 @@ const dreh = ['-5deg', '4deg', '', '', '', '-3deg', '3deg', '-4deg', ''];
 
 <section class="fach slide slide-flieder" aria-labelledby="loesung-titel">
   <div class="huelle">
-    <FachKopf nr="02" id="loesung-titel">Nummer statt Name. In 3&nbsp;Schritten.</FachKopf>
+    <FachKopf nr="02" id="loesung-titel">{t.loesung.titel}</FachKopf>
     <div class="loesung-raster">
-      <div class="regal einrasten" role="img" aria-label="Fünf Pakete liegen jetzt geordnet im Regal, mit den Nummern 1 bis 5.">
+      <div class="regal einrasten" role="img" aria-label={t.loesung.regalLabel}>
         {
           belegung.map((nr, i) => (
             <div class="regal-fach">
@@ -32,54 +35,45 @@ const dreh = ['-5deg', '4deg', '', '', '', '-3deg', '3deg', '-4deg', ''];
       </div>
 
       <ol class="schritte">
-        <li class="schritt">
-          <div class="schritt-bild bild-rahmen" aria-hidden="true">
-            <div class="etikett-mini">
-              <span class="feld">AN:</span>
-              <b>Tom Becker</b>
-              Lindenstr. 4
-              <i></i>
-            </div>
-          </div>
-          <div>
-            <span class="schritt-nr">Schritt 1</span>
-            <h3>Paket kommt rein</h3>
-            <p>
-              Scanne das Label mit der Kamera. Die App liest Name und Paketdienst. Klappt das mal nicht, tippst du beides
-              ein. Dann bekommt das Paket seine Nummer.
-            </p>
-          </div>
-        </li>
-        <li class="schritt">
-          <div class="schritt-bild" aria-hidden="true">
-            <div class="regal" style="grid-template-columns:1fr">
-              <div class="regal-fach" style="aspect-ratio:1/0.85;border:0;padding:12% 10% 0">
-                <Paket nr={17} breite="90%" hoehe="80%" dreh="-4deg" />
+        {
+          t.loesung.schritte.map((s, i) => (
+            <li class="schritt">
+              {i === 0 && (
+                <div class="schritt-bild bild-rahmen" aria-hidden="true">
+                  <div class="etikett-mini" dir="ltr">
+                    <span class="feld">AN:</span>
+                    <b>Tom Becker</b>
+                    Lindenstr. 4
+                    <i />
+                  </div>
+                </div>
+              )}
+              {i === 1 && (
+                <div class="schritt-bild" aria-hidden="true">
+                  <div class="regal" style="grid-template-columns:1fr">
+                    <div class="regal-fach" style="aspect-ratio:1/0.85;border:0;padding:12% 10% 0">
+                      <Paket nr={17} breite="90%" hoehe="80%" dreh="-4deg" />
+                    </div>
+                  </div>
+                </div>
+              )}
+              {i === 2 && (
+                <div class="schritt-bild bild-rahmen" aria-hidden="true">
+                  <span class="drei-buchstaben" dir="ltr">
+                    <mark>Bec</mark>
+                  </span>
+                </div>
+              )}
+              <div>
+                <span class="schritt-nr">
+                  {t.loesung.schritt} {i + 1}
+                </span>
+                <h3>{s.titel}</h3>
+                <p>{s.text}</p>
               </div>
-            </div>
-          </div>
-          <div>
-            <span class="schritt-nr">Schritt 2</span>
-            <h3>Nummer drauf, ab ins Regal</h3>
-            <p>
-              Schreib die Nummer groß aufs Paket. Wenn du willst, gibst du in der App noch das Fach an, zum Beispiel
-              „Regal 2 · Fach 1“.
-            </p>
-          </div>
-        </li>
-        <li class="schritt">
-          <div class="schritt-bild bild-rahmen" aria-hidden="true">
-            <span class="drei-buchstaben"><mark>Bec</mark></span>
-          </div>
-          <div>
-            <span class="schritt-nr">Schritt 3</span>
-            <h3>Kunde kommt</h3>
-            <p>
-              Tippe 3 Buchstaben vom Vor- oder Nachnamen. Die App zeigt die Nummer. Paket greifen, als abgeholt markieren,
-              fertig. Die Nummer ist danach wieder frei.
-            </p>
-          </div>
-        </li>
+            </li>
+          ))
+        }
       </ol>
     </div>
   </div>

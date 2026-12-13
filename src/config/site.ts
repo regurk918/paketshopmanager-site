@@ -1,4 +1,6 @@
 // Feste Fakten der Seite an einer Stelle. Nur Fakten aus dem Konzept, nichts erfinden.
+import { url } from '../lib/pfad';
+import { IMPRESSUM_PFAD, RECHT_PFADE } from '../lib/recht';
 
 /** Vorschau oder Start: kommt aus der Umgebungsvariable SITE_LAUNCHED (astro.config.mjs). */
 export const LAUNCHED: boolean = __SITE_LAUNCHED__;
@@ -12,12 +14,21 @@ export const APP = {
   playId: 'com.paketshop.manager',
 } as const;
 
-export const RECHT = {
-  impressum: 'https://psm.regurk.ie/impressum.html',
-  datenschutz: 'https://psm.regurk.ie/de/privacy.html',
-  agb: 'https://psm.regurk.ie/de/terms.html',
-  support: 'https://psm.regurk.ie/de/support.html',
-} as const;
+/** Rechtstexte sind Seiten dieser Website (Quelle: src/recht/). Es gibt sie auf Deutsch und Englisch;
+ *  das Impressum ist eine einzige zweisprachige Seite. Deutsche Seiten verlinken die deutschen Fassungen,
+ *  alle anderen die englischen. Adressen mit Basis-Pfad, fertig für href. */
+export function recht(sprache: 'de' | 'en' | 'tr' | 'ar') {
+  const s = sprache === 'de' ? 'de' : 'en';
+  const p = RECHT_PFADE[s];
+  const vor = s === 'de' ? '' : '/en';
+  return {
+    sprache: s,
+    impressum: url(IMPRESSUM_PFAD),
+    datenschutz: url(vor + p.datenschutz),
+    agb: url(vor + p.agb),
+    support: url(vor + p.support),
+  } as const;
+}
 
 export const PREIS = {
   monat: '1,99 €',
@@ -28,26 +39,7 @@ export const PREIS = {
   jahrZahl: '19.99',
 } as const;
 
-export const TEXT = {
-  preiszeileLang:
-    'Danach 1,99 € im Monat oder 19,99 € im Jahr, inkl. MwSt. Zum Start schließt du das Abo im Store ab. Kündigst du bis 24 Stunden vor Ende der Testphase, zahlst du nichts.',
-  meta: {
-    title: 'Paketshop Manager – Pakete per Nummer finden',
-    description:
-      'Die App für deinen Paketshop: Jedes Paket bekommt eine Nummer, bei der Abholung reichen 3 Buchstaben. 30 Tage gratis, danach 1,99 €/Monat.',
-    ogTitle: '3 Buchstaben tippen. Paket gefunden.',
-    ogDescription:
-      'Paketshop Manager gibt jedem Paket eine Nummer. 30 Tage gratis, danach 1,99 € im Monat. Für iPhone und Android.',
-  },
-} as const;
-
-/** Hero der Startseite. */
-export const HERO_START = {
-  h1: '3 Buchstaben tippen. Paket gefunden.',
-  markiert: 'Pak',
-  unterzeile:
-    'Jedes Paket bekommt beim Eingang eine Nummer. Die schreibst du drauf und legst es ins Regal. Kommt der Kunde, tippst du 3 Buchstaben vom Namen – und die App zeigt dir die Nummer.',
-};
+// Alle Texte der Oberfläche stehen in src/i18n/<sprache>.ts.
 
 /** Pfade, die kein Reel-Ordner belegen darf. */
-export const RESERVIERTE_PFADE = ['regal', 'qr', '404', 'tr', 'ar', 'en', 'de', '_astro', 'og'];
+export const RESERVIERTE_PFADE = ['regal', 'qr', '404', 'tr', 'ar', 'en', 'de', '_astro', 'og', 'datenschutz', 'agb', 'support', 'impressum', 'privacy', 'terms'];

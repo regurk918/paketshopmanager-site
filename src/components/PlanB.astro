@@ -2,43 +2,54 @@
 // Plan B für Instagram/TikTok: Öffnet sich der Store nach 1,5 s nicht (Seite noch sichtbar),
 // schiebt sich dieses Blatt herein. Native <dialog>: Fokus bleibt im Blatt, Escape schließt.
 // Keine undokumentierten Tricks wie instagram://extbrowser.
+// Arabisch: Die Skizze ist gespiegelt (bei arabischer Handy-Sprache sitzt das ⋯-Menü links oben).
 import { Image } from 'astro:assets';
 import icon from '../assets/brand/app-icon-512.png';
+import { seitenTexte } from '../i18n';
+import { SPRACH_INFO } from '../i18n/sprachen';
+
+const { sprache, t } = seitenTexte(Astro.url);
+const rtl = SPRACH_INFO[sprache].dir === 'rtl';
+// x-Koordinaten der Skizze; Textanker (start/end) richten sich in SVG nach der Schreibrichtung.
+const X = (x: number) => (rtl ? 320 - x : x);
+const schrift = 'system-ui, sans-serif';
 ---
 
 <dialog class="plan-b" id="plan-b" aria-labelledby="plan-b-titel">
-  <h2 id="plan-b-titel">Der Store öffnet sich nicht?</h2>
-  <p>Instagram und TikTok blockieren manchmal Links in den Store. So klappt’s:</p>
-  <svg class="plan-b-skizze" viewBox="0 0 320 120" role="img" aria-label="Skizze: oben rechts auf die drei Punkte tippen, dann „Im Browser öffnen“ wählen.">
-    <rect x="1" y="1" width="318" height="118" rx="12" fill="#fff" stroke="#1a1a2e" stroke-width="2"></rect>
-    <path d="M1 34h318" stroke="#1a1a2e" stroke-width="1.5"></path>
-    <rect x="16" y="12" width="120" height="10" rx="5" fill="#d5d9de"></rect>
-    <circle cx="276" cy="17" r="2.6" fill="#1a1a2e"></circle>
-    <circle cx="285" cy="17" r="2.6" fill="#1a1a2e"></circle>
-    <circle cx="294" cy="17" r="2.6" fill="#1a1a2e"></circle>
-    <circle cx="285" cy="17" r="13" fill="none" stroke="#0f766e" stroke-width="2.5"></circle>
-    <text x="264" y="22" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#0f766e" text-anchor="end">1</text>
-    <rect x="150" y="46" width="160" height="62" rx="8" fill="#fff" stroke="#1a1a2e" stroke-width="1.5"></rect>
-    <rect x="156" y="52" width="148" height="24" rx="5" fill="#ccfbf1"></rect>
-    <text x="166" y="69" font-family="system-ui, sans-serif" font-size="13" fill="#1a1a2e">Im Browser öffnen</text>
-    <text x="166" y="96" font-family="system-ui, sans-serif" font-size="13" fill="#5b6472">Link teilen</text>
-    <text x="142" y="69" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#0f766e" text-anchor="end">2</text>
+  <h2 id="plan-b-titel">{t.planB.titel}</h2>
+  <p>{t.planB.text}</p>
+  <svg class="plan-b-skizze" viewBox="0 0 320 120" role="img" aria-label={t.planB.skizze}>
+    <g transform={rtl ? 'translate(320 0) scale(-1 1)' : undefined}>
+      <rect x="1" y="1" width="318" height="118" rx="12" fill="#fff" stroke="#1a1a2e" stroke-width="2"></rect>
+      <path d="M1 34h318" stroke="#1a1a2e" stroke-width="1.5"></path>
+      <rect x="16" y="12" width="120" height="10" rx="5" fill="#d5d9de"></rect>
+      <circle cx="276" cy="17" r="2.6" fill="#1a1a2e"></circle>
+      <circle cx="285" cy="17" r="2.6" fill="#1a1a2e"></circle>
+      <circle cx="294" cy="17" r="2.6" fill="#1a1a2e"></circle>
+      <circle cx="285" cy="17" r="13" fill="none" stroke="#0f766e" stroke-width="2.5"></circle>
+      <rect x="150" y="46" width="160" height="62" rx="8" fill="#fff" stroke="#1a1a2e" stroke-width="1.5"></rect>
+      <rect x="156" y="52" width="148" height="24" rx="5" fill="#ccfbf1"></rect>
+    </g>
+    <text x={X(264)} y="22" font-family={schrift} font-size="13" font-weight="700" fill="#0f766e" text-anchor="end">1</text>
+    <text x={X(166)} y="69" font-family={schrift} font-size="13" fill="#1a1a2e">{t.planB.skizzeOeffnen}</text>
+    <text x={X(166)} y="96" font-family={schrift} font-size="13" fill="#5b6472">{t.planB.skizzeTeilen}</text>
+    <text x={X(142)} y="69" font-family={schrift} font-size="13" font-weight="700" fill="#0f766e" text-anchor="end">2</text>
   </svg>
   <ol>
-    <li>Tippe oben rechts auf ⋯</li>
-    <li>Wähle „Im Browser öffnen“.</li>
-    <li>Tippe dort auf „30 Tage gratis testen“.</li>
+    {t.planB.schritte.map((s) => <li>{s}</li>)}
   </ol>
   <div class="plan-b-knoepfe">
-    <button type="button" class="knopf" data-kopieren>Link kopieren</button>
+    <button type="button" class="knopf" data-kopieren data-kopiert={t.planB.kopiert} data-fehler={t.planB.kopiertFehler}>
+      {t.planB.kopieren}
+    </button>
     <form method="dialog" style="display:contents">
-      <button class="knopf knopf-rand">Schließen</button>
+      <button class="knopf knopf-rand">{t.planB.schliessen}</button>
     </form>
   </div>
-  <input type="text" data-link readonly hidden aria-label="Link zu dieser Seite" />
+  <input type="text" data-link readonly hidden aria-label={t.planB.link} dir="ltr" />
   <p class="plan-b-zusatz">
     <Image src={icon} alt="" width={28} height={28} densities={[1, 2]} loading="lazy" />
-    <span class="nur-ios">Oder öffne den App Store und such nach „Paketshop Manager“.</span>
-    <span class="nur-android">Oder öffne Google Play und such nach „Paketshop Manager“.</span>
+    <span class="nur-ios">{t.planB.zusatzIos}</span>
+    <span class="nur-android">{t.planB.zusatzAndroid}</span>
   </p>
 </dialog>

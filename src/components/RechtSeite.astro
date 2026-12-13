@@ -1,0 +1,31 @@
+---
+// Ein Rechtstext als ruhige Leseseite im Seitendesign. Der Text kommt unverändert aus src/recht/
+// (siehe src/lib/recht.ts); hier steht nur der Rahmen. Auf den englischen Seiten zusätzlich ein Hinweis
+// auf Türkisch und Arabisch, dass es die Rechtstexte nur auf Deutsch und Englisch gibt.
+import { rechtsInhalt, type Dokument } from '../lib/recht';
+import { url } from '../lib/pfad';
+import { TEXTE } from '../i18n';
+
+interface Props {
+  dok: Dokument;
+  sprache: 'de' | 'en';
+}
+const { dok, sprache } = Astro.props;
+const { html } = rechtsInhalt(dok, sprache, url);
+---
+
+<div class="recht-buehne">
+  <article class="recht huelle" data-recht={dok}>
+    {
+      sprache === 'en' && (
+        <aside class="recht-hinweis">
+          <p lang="tr">{TEXTE.tr.recht.hinweis}</p>
+          <p lang="ar" dir="rtl">
+            {TEXTE.ar.recht.hinweis}
+          </p>
+        </aside>
+      )
+    }
+    <div class="recht-text" set:html={html} />
+  </article>
+</div>

@@ -1,0 +1,154 @@
+---
+// Alle Seiten in allen Sprachen aus einer Route: Deutsch an der Wurzel, die anderen unter /en/, /tr/, /ar/
+// mit denselben Unterpfaden. Welche Seite es in welcher Sprache gibt, steht in src/lib/seiten.ts:
+//   /            Startseite (Story)
+//   /<reel>/     Reel-Landepfade, ein Ordner in src/content/reels/de/ = ein Pfad (Message-Match, gleiche Kampagne)
+//   /regal/<n>/  weitere Teile des Regals (für Suchmaschinen und ohne JavaScript)
+//   /qr/         QR-Weiche in den passenden Store
+//   /<sprache>/404/  Ziel der Wurzel-404 für Adressen unter /en|tr|ar/ (die deutsche 404 ist src/pages/404.astro)
+//   /datenschutz/, /agb/, /support/, /impressum/ und /en/privacy/, /en/terms/, /en/support/  Rechtstexte (immer noindex)
+import type { GetStaticPaths } from 'astro';
+import { existsSync } from 'node:fs';
+import Basis from '../layouts/Basis.astro';
+import Startseite from '../components/Startseite.astro';
+import RegalListe from '../components/RegalListe.astro';
+import Schluss from '../components/Schluss.astro';
+import QrWeiche from '../components/QrWeiche.astro';
+import Leer404 from '../components/Leer404.astro';
+import RechtSeite from '../components/RechtSeite.astro';
+import { rechtsInhalt } from '../lib/recht';
+import { alleSeiten, type Seite } from '../lib/seiten';
+import { regalPlaetze, slotClip, teil } from '../lib/regal';
+import { clipAus } from '../lib/medien';
+import { grundKampagne } from '../lib/store';
+import { url } from '../lib/pfad';
+import { RESERVIERTE_PFADE } from '../config/site';
+import { texte, fuellen } from '../i18n';
+import { pfadIn } from '../i18n/sprachen';
+
+export const getStaticPaths = (async () => {
+  const seiten = await alleSeiten();
+  for (const s of seiten) {
+    if (s.art === 'reel' && (RESERVIERTE_PFADE.includes(s.reel.id) || !/^[a-z0-9-]+$/.test(s.reel.id))) {
+      throw new Error(`Reel-Ordner „${s.reel.id}“: Name ist reserviert oder enthält andere Zeichen als a–z, 0–9 und -.`);
+    }
+  }
+  return seiten
+    .filter((s) => !(s.art === '404' && s.sprache === 'de')) // die deutsche 404 ist src/pages/404.astro
+    .map((seite) => ({
+      params: { pfad: pfadIn(seite.sprache, seite.pfad).replace(/^\/|\/$/g, '') || undefined },
+      props: { seite },
+    }));
+}) satisfies GetStaticPaths;
+
+const { seite } = Astro.props as { seite: Seite };
+const sprache = seite.sprache;
+const t = texte(sprache);
+const ogDatei = (name: string) => {
+  const p = sprache === 'de' ? `/og/${name}.jpg` : `/og/${sprache}/${name}.jpg`;
+  return existsSync(`public${p}`) ? p : undefined;
+};
+
+let reel: { title: string; h1: string; markiert?: string; unterzeile: string; kampagne: ReturnType<typeof grundKampagne>; clip: ReturnType<typeof clipAus>; ogBild?: string } | null = null;
+if (seite.art === 'reel') {
+  const d = seite.reel.data;
+  const x = seite.text?.data;
+  const clip = clipAus(d, seite.reel.filePath);
+  const h1 = x ? x.h1 : d.h1;
+  reel = {
+    title: fuellen(t.meta.titelMuster, { h1 }),
+    h1,
+    markiert: x ? x.h1_markiert : d.h1_markiert,
+    unterzeile: x ? x.subline : d.subline,
+    // Gleiche Kampagne in jeder Sprache: ct und utm_campaign kommen aus der deutschen Reel-Datei.
+    kampagne: grundKampagne(d.utm_campaign, d.ct),
+    clip: clip && x ? { ...clip, alt: x.alt ?? '', transcript: x.transcript ?? '', titel: x.title } : clip,
+    ogBild: ogDatei(seite.reel.id),
+  };
+}
+const heroClip = seite.art === 'start' ? await slotClip('hero', sprache) : null;
+const regal = seite.art === 'regal' ? teil(await regalPlaetze(sprache), seite.n) : null;
+const web = grundKampagne('web');
+const recht = seite.art === 'recht' ? rechtsInhalt(seite.dok, seite.sprache, url) : null;
+const qrKampagne = { ...grundKampagne('flyer', 'flyer-qr'), source: 'print', medium: 'qr' };
+---
+
+{seite.art === 'start' && <Startseite h1={t.hero.h1} markiert={t.hero.markiert} unterzeile={t.hero.unterzeile} kampagne={web} heroClip={heroClip} />}
+
+{
+  reel && (
+    <Startseite
+      title={reel.title}
+      h1={reel.h1}
+      markiert={reel.markiert}
+      unterzeile={reel.unterzeile}
+      kampagne={reel.kampagne}
+      heroClip={reel.clip}
+      ogBild={reel.ogBild}
+      ogTitle={reel.h1}
+    />
+  )
+}
+
+{
+  seite.art === 'regal' && regal && (
+    <Basis
+      title={fuellen(t.meta.titelMuster, { h1: fuellen(t.regal.seiteTitel, { n: seite.n }) })}
+      description={t.regal.seiteBeschreibung}
+      kanonisch={seite.pfad}
+      kampagne={web}
+    >
+      <section class="slide slide-violett" aria-labelledby="regal-seite-titel">
+        <div class="huelle seite-kopf">
+          <p>
+            <a class="zurueck" href={url(pfadIn(sprache, '/') + '#regal')}>
+              {t.regal.zurStartseite}
+            </a>
+          </p>
+          <h1 id="regal-seite-titel">{fuellen(t.regal.seiteTitel, { n: seite.n })}</h1>
+          <p>{t.regal.seiteIntro}</p>
+        </div>
+      </section>
+      <section class="fach slide slide-flieder" aria-labelledby="regal-liste-titel">
+        <div class="huelle">
+          <h2 class="sr-only" id="regal-liste-titel">
+            {fuellen(t.regal.beitraege, { n: seite.n })}
+          </h2>
+          <RegalListe plaetze={regal.plaetze} naechster={regal.naechster} kampagne={web} />
+        </div>
+      </section>
+      <Schluss kampagne={web} />
+    </Basis>
+  )
+}
+
+{
+  seite.art === 'qr' && (
+    <Basis title={t.qr.title} kanonisch="/qr/" nieIndexieren kampagne={qrKampagne} erkennung="aus">
+      <QrWeiche kampagne={qrKampagne} />
+    </Basis>
+  )
+}
+
+{
+  seite.art === '404' && (
+    <Basis title={t.seite404.title} kanonisch="/" nieIndexieren>
+      <Leer404 />
+    </Basis>
+  )
+}
+
+{
+  seite.art === 'recht' && recht && (
+    <Basis
+      title={fuellen(t.meta.titelMuster, { h1: recht.titel })}
+      description={fuellen(t.recht.beschreibung, { titel: recht.titel })}
+      kanonisch={seite.pfad}
+      nieIndexieren
+      erkennung="aus"
+      lesen
+    >
+      <RechtSeite dok={seite.dok} sprache={seite.sprache} />
+    </Basis>
+  )
+}

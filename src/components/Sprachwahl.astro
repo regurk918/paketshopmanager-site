@@ -1,0 +1,46 @@
+---
+// Sprachwahl im Kopf: Pille mit Globus und Sprachkürzel, öffnet einen weißen Sticker mit den vier
+// Sprachen in ihrer eigenen Schrift. <details> – funktioniert ohne JavaScript, mit Tastatur (Enter/Leertaste)
+// und Screenreader. main.ts ergänzt Escape, Schließen beim Tippen daneben, das Merken der Wahl und
+// hängt die Kampagnen-Parameter an. Auf Rechtstexten führen Türkisch und Arabisch zur englischen Fassung
+// (die Texte gibt es nur auf Deutsch und Englisch) – der Eintrag sagt das in seiner Sprache.
+import Symbol from './Symbol.astro';
+import { seitenTexte, TEXTE } from '../i18n';
+import { SPRACH_INFO } from '../i18n/sprachen';
+import { wechselZiele } from '../lib/seiten';
+import { url } from '../lib/pfad';
+
+const { sprache, t } = seitenTexte(Astro.url);
+const ziele = await wechselZiele(Astro.url);
+---
+
+<details class="sprachwahl" data-sprachwahl>
+  <summary>
+    <Symbol name="globus" />
+    <span class="sr-only">{t.kopf.sprache}: {SPRACH_INFO[sprache].name}</span>
+    <span aria-hidden="true">{SPRACH_INFO[sprache].kurz}</span>
+    <Symbol name="pfeil" class="sprachwahl-pfeil" />
+  </summary>
+  <ul class="sprachwahl-liste" aria-label={t.kopf.spracheWaehlen}>
+    {
+      ziele.map((z) => (
+        <li>
+          <a
+            href={url(z.pfad)}
+            lang={z.sprache}
+            hreflang={z.ersatz ?? z.sprache}
+            dir={SPRACH_INFO[z.sprache].dir}
+            data-lang={z.sprache}
+            aria-current={z.aktuell ? 'true' : undefined}
+          >
+            <span>
+              {SPRACH_INFO[z.sprache].name}
+              {z.ersatz && <small>{TEXTE[z.sprache].recht.ersatzHinweis}</small>}
+            </span>
+            {z.aktuell && <Symbol name="haken" />}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</details>

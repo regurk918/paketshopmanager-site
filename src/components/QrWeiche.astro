@@ -1,0 +1,41 @@
+---
+// QR-Weiche /qr/ (und /en|tr|ar/qr/): schickt je nach Handy in den richtigen Store. Für Drucksachen und die
+// Desktop-QR-Codes im Schluss-CTA. ?os=ios|android erzwingt den Store, ?c=<kampagne> (Standard: flyer).
+// Ohne JavaScript stehen beide Store-Knöpfe da.
+import StoreCta from './StoreCta.astro';
+import type { Kampagne } from '../lib/store';
+import { seitenTexte } from '../i18n';
+
+interface Props {
+  kampagne: Kampagne;
+}
+const { kampagne } = Astro.props;
+const { t } = seitenTexte(Astro.url);
+---
+
+<section class="slide slide-violett" id="download" tabindex="-1" aria-labelledby="qr-titel">
+  <div class="huelle seite-kopf">
+    <h1 id="qr-titel">{t.qr.h1}</h1>
+    <p data-qr-text data-warte={t.qr.warte}>{t.qr.waehle}</p>
+    <StoreCta platz="seite" kampagne={kampagne} />
+  </div>
+</section>
+
+<script>
+  import { storeHref, type Store } from '../lib/store';
+  import { track } from '../scripts/track';
+
+  const p = new URLSearchParams(location.search);
+  const c = (p.get('c') || 'flyer').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 20) || 'flyer';
+  const gewuenscht = p.get('os');
+  const erkannt = document.documentElement.dataset.os;
+  const store = (gewuenscht === 'ios' || gewuenscht === 'android' ? gewuenscht : erkannt) as Store | 'other';
+  if (store === 'ios' || store === 'android') {
+    const k = { campaign: c, ct: `${c}-qr`, source: c === 'web' ? 'website' : 'print', medium: 'qr' };
+    const ziel = storeHref(store, k, document.documentElement.lang);
+    const text = document.querySelector<HTMLElement>('[data-qr-text]');
+    if (text) text.textContent = text.dataset.warte || '';
+    track('store_click', { store, platz: 'qr', kampagne: k.ct });
+    location.replace(ziel);
+  }
+</script>

@@ -1,9 +1,11 @@
 ---
 // Textblock des Heros (Zeile, H1 mit den „3 Buchstaben“, Unterzeile, Store-Knopf, Mini-Fakten).
 // Eigene Komponente, damit der Hero Text und Bühne (Handy + Mini-Suche) sauber trennt.
+// Arabisch: markiert werden nur ganze Wörter – ein halbes Wort würde die verbundene Schrift zerreißen.
 import StoreCta from './StoreCta.astro';
 import Symbol from './Symbol.astro';
 import type { Kampagne } from '../lib/store';
+import { seitenTexte } from '../i18n';
 
 interface Props {
   h1: string;
@@ -12,11 +14,13 @@ interface Props {
   kampagne: Kampagne;
 }
 const { h1, markiert, unterzeile, kampagne } = Astro.props;
+const { t } = seitenTexte(Astro.url);
 const teile = markiert && h1.includes(markiert) ? h1.split(markiert) : [h1];
+const symbole = ['handy', 'sprachen', 'konto'] as const;
 ---
 
 <div class="hero-text">
-  <p class="anhaenger">Die App für deinen Paketshop</p>
+  <p class="anhaenger">{t.hero.anhaenger}</p>
   <h1 id="hero-titel">
     {
       teile.length > 1 ? (
@@ -29,8 +33,6 @@ const teile = markiert && h1.includes(markiert) ? h1.split(markiert) : [h1];
   <p class="hero-unter">{unterzeile}</p>
   <StoreCta platz="hero" kampagne={kampagne} beobachten />
   <ul class="fakten">
-    <li><Symbol name="handy" />Für iPhone und Android</li>
-    <li><Symbol name="sprachen" />Deutsch, Englisch, Türkisch, Arabisch</li>
-    <li><Symbol name="konto" />Ohne Konto</li>
+    {t.hero.fakten.map((f, i) => <li><Symbol name={symbole[i]} />{f}</li>)}
   </ul>
 </div>

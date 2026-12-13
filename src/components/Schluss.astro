@@ -1,27 +1,35 @@
 ---
-// Fach 10: Schluss-CTA mit den offiziellen deutschen Store-Badges. Auf dem Desktop zusätzlich
-// zwei QR-Codes, die auf /qr/?os=ios bzw. /qr/?os=android zeigen (eigene Domain, nicht der Flyer-Code).
+// Schluss-CTA mit den offiziellen Store-Badges in der Seitensprache. Gibt es für eine Sprache keine
+// offiziellen Badges in src/assets/badges/ (app-store-<sprache>.svg, google-play-<sprache>.svg),
+// stehen dort neutrale Text-Knöpfe – nie ein selbst gebautes Badge. Auf dem Desktop zusätzlich zwei
+// QR-Codes, die auf /qr/?os=ios bzw. /qr/?os=android in derselben Sprache zeigen.
 import QRCode from 'qrcode';
 import { Image } from 'astro:assets';
 import { storeHref, type Kampagne } from '../lib/store';
 import { absolut } from '../lib/pfad';
-import { TEXT } from '../config/site';
-import appStoreBadge from '../assets/badges/app-store-de.svg?url';
-import playBadge from '../assets/badges/google-play-de.svg?url';
 import icon from '../assets/brand/app-icon-512.png';
+import { seitenTexte } from '../i18n';
+import { pfadIn } from '../i18n/sprachen';
 
 interface Props {
   kampagne: Kampagne;
   titel?: string;
 }
-const { kampagne, titel = 'Deine erste Nummer wartet.' } = Astro.props;
+const { sprache, t } = seitenTexte(Astro.url);
+const { kampagne, titel = t.schluss.titel } = Astro.props;
+
+const BADGES = import.meta.glob<string>('../assets/badges/*.svg', { query: '?url', import: 'default', eager: true });
+const appStoreBadge = BADGES[`../assets/badges/app-store-${sprache}.svg`];
+const playBadge = BADGES[`../assets/badges/google-play-${sprache}.svg`];
 
 async function qr(os: 'ios' | 'android') {
-  const ziel = absolut(`/qr/?os=${os}&c=web`, Astro.site);
+  const ziel = absolut(`${pfadIn(sprache, '/qr/')}?os=${os}&c=web`, Astro.site);
   const svg = await QRCode.toString(ziel, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#1a1a2e', light: '#ffffff' } });
   return svg.replace('<svg ', '<svg aria-hidden="true" focusable="false" ');
 }
 const [qrIos, qrAndroid] = await Promise.all([qr('ios'), qr('android')]);
+const ios = storeHref('ios', kampagne, sprache);
+const android = storeHref('android', kampagne, sprache);
 ---
 
 <section class="schluss slide slide-violett" id="download" aria-labelledby="schluss-titel" tabindex="-1">
@@ -32,16 +40,34 @@ const [qrIos, qrAndroid] = await Promise.all([qr('ios'), qr('android')]);
         <span>Paketshop Manager</span>
       </div>
       <h2 id="schluss-titel">{titel}</h2>
-      <p style="max-width:34rem">Lade Paketshop Manager, starte die 30 Tage gratis und gib dem nächsten Paket die Nummer 1.</p>
+      <p style="max-width:34rem">{t.schluss.text}</p>
       <div class="badges">
-        <a class="badge-ios" href={storeHref('ios', kampagne)} data-store="ios">
-          <img src={appStoreBadge} width="168" height="56" alt="Laden im App Store" loading="lazy" />
-        </a>
-        <a class="badge-android" href={storeHref('android', kampagne)} data-store="android">
-          <img src={playBadge} width="189" height="56" alt="Jetzt bei Google Play" loading="lazy" />
-        </a>
+        {
+          appStoreBadge ? (
+            <a class="badge-ios" href={ios} data-store="ios">
+              <img src={appStoreBadge} width="168" height="56" alt={t.schluss.badgeAppStore} loading="lazy" />
+            </a>
+          ) : (
+            <a class="knopf knopf-hell store-pille badge-ios" href={ios} data-store="ios">
+              <span>{t.schluss.badgeAppStore}</span>
+              <small>{t.schluss.fuerIphone}</small>
+            </a>
+          )
+        }
+        {
+          playBadge ? (
+            <a class="badge-android" href={android} data-store="android">
+              <img src={playBadge} width="189" height="56" alt={t.schluss.badgeGooglePlay} loading="lazy" />
+            </a>
+          ) : (
+            <a class="knopf knopf-hell store-pille badge-android" href={android} data-store="android">
+              <span>{t.schluss.badgeGooglePlay}</span>
+              <small>{t.schluss.fuerAndroid}</small>
+            </a>
+          )
+        }
       </div>
-      <p class="preiszeile">{TEXT.preiszeileLang}</p>
+      <p class="preiszeile">{t.cta.preiszeileLang}</p>
     </div>
     <div class="qr">
       <figure>
@@ -52,7 +78,7 @@ const [qrIos, qrAndroid] = await Promise.all([qr('ios'), qr('android')]);
         <Fragment set:html={qrAndroid} />
         <figcaption>Android</figcaption>
       </figure>
-      <p class="qr-hinweis">Mit der Handy-Kamera scannen.</p>
+      <p class="qr-hinweis">{t.schluss.qrHinweis}</p>
     </div>
   </div>
 </section>

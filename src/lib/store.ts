@@ -1,8 +1,14 @@
 // Store-Links mit Kampagnen-Kennung. Wird beim Bauen UND im Browser benutzt (gleiche Logik).
 // App Store: ct (≤ 30 Zeichen) + mt=8, pt nur, wenn das Provider-Token eingetragen ist.
-// Google Play: URL-kodierter referrer mit utm_source/utm_medium/utm_campaign.
+// Google Play: hl=<Seitensprache> + URL-kodierter referrer mit utm_source/utm_medium/utm_campaign.
+//
+// App Store je Sprache: Deutsche Seiten behalten den deutschen Store (/de/), die Zielgruppe sitzt in
+// Deutschland. Englische, türkische und arabische Seiten nutzen den Link ohne Länderkürzel: Die
+// App-Store-App öffnet ohnehin den Store des eigenen Apple-Kontos, und im Browser zeigt Apple die
+// Seite dann nicht erzwungen auf Deutsch. ct/pt/mt gelten in jedem Store gleich.
 
 export const APP_STORE_URL = 'https://apps.apple.com/de/app/paketshop-manager/id6777671866';
+export const APP_STORE_URL_NEUTRAL = 'https://apps.apple.com/app/paketshop-manager/id6777671866';
 export const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.paketshop.manager';
 
 /**
@@ -56,18 +62,19 @@ export function kampagneAusParametern(grund: Kampagne, p: URLSearchParams): Kamp
   return { campaign, ct: teile.join('-').slice(0, 30), source, medium: medium || 'social' };
 }
 
-export function storeHref(store: Store, k: Kampagne): string {
+/** Store-Link mit Kampagne. sprache = Sprache der Seite ('de', 'en', 'tr', 'ar'). */
+export function storeHref(store: Store, k: Kampagne, sprache = 'de'): string {
   if (store === 'ios') {
     const q = new URLSearchParams();
     if (APP_STORE_PROVIDER_TOKEN) q.set('pt', APP_STORE_PROVIDER_TOKEN);
     q.set('ct', k.ct.slice(0, 30));
     q.set('mt', '8');
-    return `${APP_STORE_URL}?${q.toString()}`;
+    return `${sprache === 'de' ? APP_STORE_URL : APP_STORE_URL_NEUTRAL}?${q.toString()}`;
   }
   const referrer = new URLSearchParams({
     utm_source: k.source,
     utm_medium: k.medium,
     utm_campaign: k.campaign,
   }).toString();
-  return `${PLAY_URL}&referrer=${encodeURIComponent(referrer)}`;
+  return `${PLAY_URL}&hl=${encodeURIComponent(sprache)}&referrer=${encodeURIComponent(referrer)}`;
 }

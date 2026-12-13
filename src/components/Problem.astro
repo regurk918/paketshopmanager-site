@@ -1,20 +1,24 @@
 ---
 // Slide 01 „Kennst du das?“ (Teal): fünf Sticker, leicht gedreht wie ein Paketberg.
 // Mit reduzierter Bewegung: ordentliches Raster ohne Drehung.
+// Rechts-nach-links: CSS spiegelt Drehung und Versatz (--spiegel).
 import FachKopf from './FachKopf.astro';
+import { seitenTexte } from '../i18n';
 
-const karten = [
-  { titel: 'Die Suche', text: '„Yılmaz, bitte.“ Und du gehst den Stapel durch. Paket für Paket.', dreh: '-2.5deg', schub: '0px' },
-  { titel: 'Die Schlange', text: 'Drei Leute warten. Du suchst immer noch das erste Paket.', dreh: '1.8deg', schub: '10px' },
-  { titel: 'Die Verwechslung', text: 'Zwei Müller, zwei Pakete. Und das falsche geht über den Tresen.', dreh: '-1.2deg', schub: '-4px' },
-  { titel: 'Die Aushilfe', text: 'Du bist kurz weg – und das Handy klingelt: „Wo liegt das Paket von Becker?“', dreh: '2.4deg', schub: '6px' },
-  { titel: 'Die Frist', text: 'Das Paket liegt schon ewig. Muss es zurück? Keiner weiß es genau.', dreh: '-1.6deg', schub: '0px' },
+const { t } = seitenTexte(Astro.url);
+const lage = [
+  { dreh: '-2.5deg', schub: '0px' },
+  { dreh: '1.8deg', schub: '10px' },
+  { dreh: '-1.2deg', schub: '-4px' },
+  { dreh: '2.4deg', schub: '6px' },
+  { dreh: '-1.6deg', schub: '0px' },
 ];
+const karten = t.problem.karten.map((k, i) => ({ ...k, ...lage[i] }));
 ---
 
 <section class="fach slide slide-teal" id="problem" aria-labelledby="problem-titel">
   <div class="huelle">
-    <FachKopf nr="01" id="problem-titel">Kennst du das?</FachKopf>
+    <FachKopf nr="01" id="problem-titel">{t.problem.titel}</FachKopf>
     <ul class="stapel">
       {
         karten.map((k, i) => (
@@ -25,6 +29,6 @@ const karten = [
         ))
       }
     </ul>
-    <p class="uebergang">Das Problem ist nicht dein Regal. Es ist das Sortieren nach Namen.</p>
+    <p class="uebergang">{t.problem.uebergang}</p>
   </div>
 </section>

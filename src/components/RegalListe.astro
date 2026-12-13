@@ -6,6 +6,8 @@ import StoreCta from './StoreCta.astro';
 import type { RegalPlatz } from '../lib/regal';
 import type { Kampagne } from '../lib/store';
 import { url } from '../lib/pfad';
+import { seitenTexte } from '../i18n';
+import { pfadIn } from '../i18n/sprachen';
 
 interface Props {
   plaetze: RegalPlatz[];
@@ -15,6 +17,7 @@ interface Props {
   nachladen?: boolean;
 }
 const { plaetze, naechster, kampagne, nachladen = false } = Astro.props;
+const { sprache, t } = seitenTexte(Astro.url);
 ---
 
 <ol class="regal-liste" data-regal-liste>
@@ -24,15 +27,15 @@ const { plaetze, naechster, kampagne, nachladen = false } = Astro.props;
   {nachladen && naechster && <div class="regal-waechter" data-regal-waechter aria-hidden="true" />}
   {
     naechster && (
-      <a class="knopf knopf-rand" href={url(`/regal/${naechster}/`)} data-regal-mehr>
-        Mehr aus dem Regal
+      <a class="knopf knopf-rand" href={url(pfadIn(sprache, `/regal/${naechster}/`))} data-regal-mehr>
+        {t.regal.mehr}
       </a>
     )
   }
-  <p class="sr-only" aria-live="polite" data-regal-live></p>
+  <p class="sr-only" aria-live="polite" data-regal-live data-geladen={t.regal.geladen}></p>
   <div class="schlusskarte" data-regal-ende hidden={naechster ? true : undefined}>
-    <h3>Das Regal ist leer – fürs Erste.</h3>
-    <p>Zeit für deine erste Nummer.</p>
+    <h3>{t.regal.endeTitel}</h3>
+    <p>{t.regal.endeText}</p>
     <StoreCta platz="regal" kampagne={kampagne} preiszeile="kurz" />
   </div>
 </div>

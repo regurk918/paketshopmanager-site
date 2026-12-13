@@ -4,12 +4,14 @@ import FachKopf from './FachKopf.astro';
 import RegalListe from './RegalListe.astro';
 import { regalPlaetze, teil } from '../lib/regal';
 import type { Kampagne } from '../lib/store';
+import { seitenTexte } from '../i18n';
 
 interface Props {
   kampagne: Kampagne;
 }
 const { kampagne } = Astro.props;
-const alle = await regalPlaetze();
+const { sprache, t } = seitenTexte(Astro.url);
+const alle = await regalPlaetze(sprache);
 const erster = teil(alle, 1);
 ---
 
@@ -18,9 +20,9 @@ const erster = teil(alle, 1);
     <section class="fach slide slide-flieder" id="regal" aria-labelledby="regal-titel">
       <div class="huelle">
         <FachKopf nr="08" id="regal-titel">
-          Aus dem Regal: Clips und Tipps für deinen Paketshop
+          {t.regal.titel}
         </FachKopf>
-        <p class="fach-einleitung">Hier landen neue Clips und Tipps aus dem Paketshop-Alltag.</p>
+        <p class="fach-einleitung">{t.regal.einleitung}</p>
         <RegalListe plaetze={erster.plaetze} naechster={erster.naechster} kampagne={kampagne} nachladen />
       </div>
     </section>

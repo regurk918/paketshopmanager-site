@@ -9,6 +9,7 @@ import ClipFigur from './Clip.astro';
 import suche from '../assets/screens/suche-muel.jpg';
 import type { Clip } from '../lib/medien';
 import type { Kampagne } from '../lib/store';
+import { seitenTexte } from '../i18n';
 
 interface Props {
   h1: string;
@@ -18,6 +19,7 @@ interface Props {
   clip: Clip | null;
 }
 const { h1, markiert, unterzeile, kampagne, clip } = Astro.props;
+const { t } = seitenTexte(Astro.url);
 ---
 
 <section class="hero slide slide-violett" aria-labelledby="hero-titel">
@@ -33,7 +35,7 @@ const { h1, markiert, unterzeile, kampagne, clip } = Astro.props;
           <div class="handy-rahmen">
             <Picture
               src={suche}
-              alt="Paket-Suche in der App: „Mül“ getippt, Peter Müller mit Nummer 3 und Lagerort Regal 1 + Fach 2."
+              alt={t.hero.handyAlt}
               widths={[240, 360, 480]}
               sizes="(min-width: 960px) 260px, 46vw"
               formats={['avif', 'webp']}

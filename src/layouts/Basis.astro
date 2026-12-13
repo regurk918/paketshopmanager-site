@@ -1,20 +1,25 @@
 ---
 import '../styles/global.css';
-import { sprachSeiten } from '../lib/sprachen';
 import schrift from '../assets/fonts/bricolage-800.woff2?url';
+import schriftTr from '../assets/fonts/bricolage-800-tr.woff2?url';
+import schriftAr from '../assets/fonts/cairo-800-arabisch.woff2?url';
 import Kopf from '../components/Kopf.astro';
 import Fuss from '../components/Fuss.astro';
 import Leiste from '../components/Leiste.astro';
 import PlanB from '../components/PlanB.astro';
 import StoryLeiste from '../components/StoryLeiste.astro';
-import { APP, LAUNCHED, TEXT } from '../config/site';
+import { APP, LAUNCHED } from '../config/site';
 import { absolut, url } from '../lib/pfad';
 import { grundKampagne, type Kampagne } from '../lib/store';
+import { seitenTexte, fuellen } from '../i18n';
+import { SPRACH_INFO, pfadIn, seitenPfad } from '../i18n/sprachen';
+import { BOT_MUSTER, sprachZiel } from '../i18n/sprachwahl';
+import { seitenJeSprache, sprachfassungen } from '../lib/seiten';
 
 interface Props {
   title?: string;
   description?: string;
-  /** Pfad der kanonischen Seite, z. B. '/' (Reel-Pfade zeigen auf '/'). */
+  /** Seitenpfad ohne Sprache, auf den canonical und hreflang zeigen, z. B. '/' (Reel-Pfade zeigen auf '/'). */
   kanonisch: string;
   ogTitle?: string;
   ogDescription?: string;
@@ -24,33 +29,68 @@ interface Props {
   /** Seiten, die nie in den Index gehören (QR-Weiche, 404), unabhängig vom Startschalter. */
   nieIndexieren?: boolean;
   jsonLd?: object[];
-  lang?: 'de' | 'tr' | 'ar';
-  dir?: 'ltr' | 'rtl';
+  /** Automatische Sprachwahl auf deutschen Seiten: 'seite' (Standard), 'aus' (QR-Weiche, Rechtstexte) oder '404'. */
+  erkennung?: 'seite' | 'aus' | '404';
+  /** Ruhige Leseseite (Rechtstexte): ohne Story-Leiste oben und ohne Download-Leiste unten. */
+  lesen?: boolean;
 }
 
+const { sprache, t } = seitenTexte(Astro.url);
+const info = SPRACH_INFO[sprache];
 const {
-  title = TEXT.meta.title,
-  description = TEXT.meta.description,
+  title = t.meta.title,
+  description = t.meta.description,
   kanonisch,
-  ogTitle = TEXT.meta.ogTitle,
-  ogDescription = TEXT.meta.ogDescription,
-  ogBild = '/og/start.jpg',
+  ogTitle = t.meta.ogTitle,
+  ogDescription = t.meta.ogDescription,
+  ogBild = sprache === 'de' ? '/og/start.jpg' : `/og/${sprache}/start.jpg`,
   kampagne = grundKampagne('web'),
   nieIndexieren = false,
   jsonLd = [],
-  lang = 'de',
-  dir = 'ltr',
+  erkennung = 'seite',
+  lesen = false,
 } = Astro.props;
 
 const indexierbar = LAUNCHED && !nieIndexieren;
-const kanonischUrl = absolut(kanonisch, Astro.site);
-const sprachen = await sprachSeiten();
+const kanonischUrl = absolut(pfadIn(sprache, kanonisch), Astro.site);
+const fassungen = await sprachfassungen(kanonisch, sprache);
+const andereLocales = fassungen.filter((f) => f.sprache !== sprache).map((f) => SPRACH_INFO[f.sprache].ogLocale);
+const hatSchriftTr = sprache === 'tr';
+const hatSchriftAr = sprache === 'ar';
+
+// Wurzel-404 (erkennung="404"): Adressen unter /en|tr|ar/ gehen auf die 404 dieser Sprache (für alle).
+// Automatische Sprachwahl (nur deutsche Seiten, nur mit JavaScript, nie für Crawler):
+// Bevorzugt der Browser Englisch, Türkisch oder Arabisch und hat der Besucher nicht selbst gewählt,
+// geht es vor dem ersten Rendern auf dieselbe Seite in seiner Sprache – Pfad, Parameter und Anker bleiben.
+// Die Entscheidung trifft sprachZiel() aus src/i18n/sprachwahl.ts (eingebettet, dieselbe Funktion
+// kann eine Edge-Funktion mit Accept-Language nutzen).
+let erkennungsScript = '';
+if (sprache === 'de' && erkennung !== 'aus') {
+  const seiten = await seitenJeSprache();
+  const basis = import.meta.env.BASE_URL.replace(/\/+$/, '');
+  erkennungsScript = `(function(){
+var Z=${sprachZiel.toString()};
+var n=navigator,b=${JSON.stringify(basis)},S=${JSON.stringify(seiten)},F=${JSON.stringify(erkennung === '404')};
+var p=location.pathname;if(p.indexOf(b)===0)p=p.slice(b.length);
+var m=p.match(/^\\/(en|tr|ar)\\//);
+if(F&&m){location.replace(b+'/'+m[1]+'/404/');return;}
+if(${BOT_MUSTER.toString()}.test(n.userAgent||''))return;
+var g=null;try{g=localStorage.getItem('psm-sprache');}catch(e){}
+var z=Z(n.languages&&n.languages.length?n.languages:[n.language||''],g);
+if(z==='de'||!S[z])return;
+var s=F?'/404/':p.replace(/index\\.html$/,'');if(s.charAt(s.length-1)!=='/')s+='/';
+if(S[z].indexOf(s)<0)return;
+var d=document.documentElement;d.style.visibility='hidden';setTimeout(function(){d.style.visibility='';},3000);
+location.replace(b+'/'+z+s+location.search+location.hash);
+})();`;
+}
 ---
 
 <!doctype html>
-<html lang={lang} dir={dir} data-kampagne={kampagne.campaign} data-ct={kampagne.ct}>
+<html lang={sprache} dir={info.dir} data-kampagne={kampagne.campaign} data-ct={kampagne.ct}>
   <head>
     <meta charset="utf-8" />
+    {erkennungsScript && <script is:inline set:html={erkennungsScript} />}
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light" />
     <meta name="theme-color" content="#1b1036" />
@@ -59,17 +99,9 @@ const sprachen = await sprachSeiten();
     {/* VORSCHAU-SCHALTER: Bis zum Start (SITE_LAUNCHED nicht gesetzt) trägt jede Seite noindex. */}
     {!indexierbar && <meta name="robots" content="noindex, nofollow" />}
     <link rel="canonical" href={kanonischUrl} />
-    {
-      sprachen.length > 0 && (
-        <>
-          <link rel="alternate" hreflang="de" href={absolut('/', Astro.site)} />
-          {sprachen.map((s) => (
-            <link rel="alternate" hreflang={s.data.lang} href={absolut(`/${s.data.lang}/`, Astro.site)} />
-          ))}
-          <link rel="alternate" hreflang="x-default" href={absolut('/', Astro.site)} />
-        </>
-      )
-    }
+    {/* hreflang nur, wenn es die Seite in mehreren Sprachen gibt (das Impressum ist eine zweisprachige Seite). */}
+    {fassungen.length > 1 && fassungen.map((f) => <link rel="alternate" hreflang={f.sprache} href={absolut(f.pfad, Astro.site)} />)}
+    {fassungen.length > 1 && <link rel="alternate" hreflang="x-default" href={absolut(fassungen[0].pfad, Astro.site)} />}
 
     <!-- Geräteerkennung vor dem ersten Rendern: setzt data-os/data-inapp am <html>, CSS blendet den passenden Store ein. -->
     <script is:inline>
@@ -93,6 +125,8 @@ const sprachen = await sprachSeiten();
     </script>
 
     <link rel="preload" href={schrift} as="font" type="font/woff2" crossorigin />
+    {hatSchriftTr && <link rel="preload" href={schriftTr} as="font" type="font/woff2" crossorigin />}
+    {hatSchriftAr && <link rel="preload" href={schriftAr} as="font" type="font/woff2" crossorigin />}
     <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
     <link rel="icon" href={url('/favicon-32.png')} sizes="32x32" type="image/png" />
     <link rel="icon" href={url('/icon-192.png')} sizes="192x192" type="image/png" />
@@ -101,14 +135,15 @@ const sprachen = await sprachSeiten();
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Paketshop Manager" />
-    <meta property="og:locale" content="de_DE" />
+    <meta property="og:locale" content={info.ogLocale} />
+    {andereLocales.map((l) => <meta property="og:locale:alternate" content={l} />)}
     <meta property="og:title" content={ogTitle} />
     <meta property="og:description" content={ogDescription} />
-    <meta property="og:url" content={absolut(Astro.url.pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, ''), '') || '/', Astro.site)} />
+    <meta property="og:url" content={absolut(pfadIn(sprache, seitenPfad(Astro.url.pathname)), Astro.site)} />
     <meta property="og:image" content={absolut(ogBild, Astro.site)} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content={`Paketshop Manager: „${ogTitle}“ auf Violett, daneben ein Handy mit dem Such-Bildschirm der App.`} />
+    <meta property="og:image:alt" content={fuellen(t.meta.ogBildAlt, { titel: ogTitle })} />
     <meta name="twitter:card" content="summary_large_image" />
 
     {jsonLd.map((j) => <script type="application/ld+json" set:html={JSON.stringify(j)} />)}
@@ -121,15 +156,15 @@ const sprachen = await sprachSeiten();
     }
   </head>
   <body>
-    <a class="sprung" href="#download">Zum Download</a>
-    <StoryLeiste />
+    {lesen ? <a class="sprung" href="#inhalt">{t.kopf.sprungInhalt}</a> : <a class="sprung" href="#download">{t.kopf.sprung}</a>}
+    {!lesen && <StoryLeiste />}
     <Kopf />
-    <main id="inhalt">
+    <main id="inhalt" tabindex={lesen ? -1 : undefined}>
       <slot />
     </main>
     <slot name="vor-fuss" />
     <Fuss />
-    <Leiste kampagne={kampagne} />
+    {!lesen && <Leiste kampagne={kampagne} />}
     <PlanB />
     <script>
       import '../scripts/main.ts';

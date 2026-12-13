@@ -2,26 +2,16 @@
 // Slide 04 „Alles, was du am Tresen brauchst.“ (Weiß): 8 Funktionen als Sticker-Raster.
 import FachKopf from './FachKopf.astro';
 import Symbol from './Symbol.astro';
+import { seitenTexte } from '../i18n';
 
-const kacheln = [
-  { icon: 'regal', titel: 'Lagerorte', text: 'Leg Regale und Fächer an. Die App sagt dir, wo das Paket liegt.' },
-  {
-    icon: 'uhr',
-    titel: 'Lagerfrist',
-    text: 'Pro Paketdienst einstellbar, Standard 7 Tage. Überfällige Pakete werden rot markiert, auf Wunsch mit Benachrichtigung.',
-  },
-  { icon: 'liste', titel: 'Alle Pakete', text: 'Eine Liste mit allem, was gerade im Laden liegt, mit Filter für überfällige Pakete.' },
-  { icon: 'kreis', titel: 'Nummern kommen wieder', text: 'Paket abgeholt? Dann ist die Nummer wieder frei. So bleiben die Zahlen klein.' },
-  { icon: 'sprachen', titel: '4 Sprachen', text: 'Deutsch, Englisch, Türkisch, Arabisch. Arabisch auch von rechts nach links.' },
-  { icon: 'schrift', titel: 'Gut lesbar', text: 'Hell oder dunkel, vier Schriftgrößen.' },
-  { icon: 'konto', titel: 'Ohne Konto', text: 'Keine Anmeldung, kein Passwort.' },
-  { icon: 'lernen', titel: 'Lernt mit', text: 'Korrigierst du eine Erkennung, merkt sich die App das Muster, direkt auf deinem Handy.' },
-] as const;
+const { t } = seitenTexte(Astro.url);
+const icons = ['regal', 'uhr', 'liste', 'kreis', 'sprachen', 'schrift', 'konto', 'lernen'] as const;
+const kacheln = t.funktionen.kacheln.map((k, i) => ({ ...k, icon: icons[i] }));
 ---
 
 <section class="fach slide slide-weiss" aria-labelledby="funktionen-titel">
   <div class="huelle">
-    <FachKopf nr="04" id="funktionen-titel">Alles, was du am Tresen brauchst.</FachKopf>
+    <FachKopf nr="04" id="funktionen-titel">{t.funktionen.titel}</FachKopf>
     <ul class="faecher">
       {
         kacheln.map((k, i) => (

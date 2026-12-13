@@ -1,19 +1,12 @@
 ---
 // GitHub Pages liefert diese Datei für jeden unbekannten Pfad aus. Alle Links sind absolut (mit Basis).
+// Liegt die Adresse unter /en/, /tr/ oder /ar/, schickt das Kopf-Script (Basis, erkennung="404") auf die
+// 404 dieser Sprache; sonst gilt die normale Sprachwahl nach Browsersprache.
 import Basis from '../layouts/Basis.astro';
-import Schluss from '../components/Schluss.astro';
-import { url } from '../lib/pfad';
-import { grundKampagne } from '../lib/store';
+import Leer404 from '../components/Leer404.astro';
+import { texte } from '../i18n';
 ---
 
-<Basis title="Dieses Fach ist leer – Paketshop Manager" kanonisch="/" nieIndexieren>
-  <section class="slide slide-flieder" aria-labelledby="titel-404">
-    <div class="huelle seite-kopf">
-      <div class="leeres-fach" aria-hidden="true"></div>
-      <h1 id="titel-404">Dieses Fach ist leer.</h1>
-      <p>Die Seite gibt’s nicht (mehr). Dein Paketshop-Regal findest du hier:</p>
-      <a class="knopf" href={url('/')}>Zur Startseite</a>
-    </div>
-  </section>
-  <Schluss kampagne={grundKampagne('web')} />
+<Basis title={texte('de').seite404.title} kanonisch="/" nieIndexieren erkennung="404">
+  <Leer404 />
 </Basis>

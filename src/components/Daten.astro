@@ -1,33 +1,25 @@
 ---
 // Fach 06: Vertrauen mit Grenzen, nicht mit Superlativen.
 import FachKopf from './FachKopf.astro';
-import { RECHT } from '../config/site';
+import { recht } from '../config/site';
+import { seitenTexte } from '../i18n';
+
+const { sprache, t } = seitenTexte(Astro.url);
+const r = recht(sprache);
 ---
 
 <section class="fach slide slide-flieder" aria-labelledby="daten-titel">
   <div class="huelle">
-    <FachKopf nr="05" id="daten-titel">Deine Paketdaten bleiben im Laden.</FachKopf>
+    <FachKopf nr="05" id="daten-titel">{t.daten.titel}</FachKopf>
     <div class="zweispaltig">
       <div>
-        <p>
-          Namen, Nummern, Lagerorte: Alles wird nur auf deinem Handy gespeichert. Keine Cloud, kein Konto, keine Werbung.
-          Auch wir sehen deine Daten nicht. Die Texterkennung läuft direkt auf dem Handy.
-        </p>
-        <p><a href={RECHT.datenschutz}>Datenschutzerklärung lesen</a></p>
+        <p>{t.daten.text}</p>
+        <p><a href={r.datenschutz} hreflang={r.sprache}>{t.daten.link}</a></p>
       </div>
       <div class="ehrlich">
-        <h3>Ehrlich gesagt</h3>
+        <h3>{t.daten.ehrlichTitel}</h3>
         <ul>
-          <li>Ein Handy pro Laden. Jedes Handy zählt seine eigenen Nummern.</li>
-          <li>Löschst du die App, sind auch die Daten weg.</li>
-          <li>
-            Die Abholung bestätigst du weiter wie gewohnt beim Paketdienst. Paketshop Manager ersetzt dessen Gerät oder App
-            nicht.
-          </li>
-          <li>
-            Name oder Paketdienst falsch erfasst? Paket als abgeholt markieren und neu anlegen. Nachträglich ändern kannst du
-            nur den Lagerort.
-          </li>
+          {t.daten.ehrlich.map((x) => <li>{x}</li>)}
         </ul>
       </div>
     </div>

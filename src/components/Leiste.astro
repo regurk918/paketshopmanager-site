@@ -3,30 +3,25 @@
 // der Preis-Knopf, der Schluss-CTA oder das Plan-B-Blatt sichtbar ist. Kein Schließen-Knopf, kein Speicher.
 import { storeHref, type Kampagne } from '../lib/store';
 import { url } from '../lib/pfad';
+import { seitenTexte } from '../i18n';
+import { pfadIn } from '../i18n/sprachen';
 
 interface Props {
   kampagne: Kampagne;
 }
 const { kampagne } = Astro.props;
+const { sprache, t } = seitenTexte(Astro.url);
 ---
 
-<aside class="leiste" id="download-leiste" aria-label="App herunterladen" data-platz="sticky">
-  <p class="leiste-text"><b>30 Tage gratis</b> dann 1,99 €/Monat</p>
-  <a
-    class="knopf leiste-ios nur-ios"
-    href={storeHref('ios', kampagne)}
-    data-store="ios"
-  >
-    <span>Laden</span><small>App Store</small><span class="sr-only">: Paketshop Manager, 30 Tage gratis</span>
+<aside class="leiste" id="download-leiste" aria-label={t.leiste.label} data-platz="sticky">
+  <p class="leiste-text"><b>{t.leiste.gratis}</b> {t.leiste.dann}</p>
+  <a class="knopf leiste-ios nur-ios" href={storeHref('ios', kampagne, sprache)} data-store="ios">
+    <span>{t.leiste.laden}</span><small>App Store</small><span class="sr-only">{t.leiste.zusatz}</span>
   </a>
-  <a
-    class="knopf leiste-android nur-android"
-    href={storeHref('android', kampagne)}
-    data-store="android"
-  >
-    <span>Laden</span><small>Google Play</small><span class="sr-only">: Paketshop Manager, 30 Tage gratis</span>
+  <a class="knopf leiste-android nur-android" href={storeHref('android', kampagne, sprache)} data-store="android">
+    <span>{t.leiste.laden}</span><small>Google Play</small><span class="sr-only">{t.leiste.zusatz}</span>
   </a>
-  <a class="knopf leiste-andere" href={url('/#download')}>
-    <span>App laden</span><small>iPhone oder Android</small>
+  <a class="knopf leiste-andere" href={url(pfadIn(sprache, '/') + '#download')}>
+    <span>{t.leiste.andere}</span><small>{t.leiste.andereKlein}</small>
   </a>
 </aside>

@@ -9,7 +9,7 @@
 //
 //  Regeln (Konzept Abschnitt 2 und 9): kein Cookie, kein localStorage, keine Bildschirm- oder
 //  Gerätedaten, keine Fingerabdrücke. Dann braucht die Seite keinen Cookie-Banner.
-//  Beim Einbau den Website-Abschnitt der Datenschutzerklärung auf psm.regurk.ie ergänzen.
+//  Vor dem Einbau den Website-Abschnitt der Datenschutzerklärung (src/recht/) ergänzen lassen.
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 
 export type Ereignis =

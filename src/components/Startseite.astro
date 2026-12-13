@@ -1,7 +1,6 @@
 ---
 // Die ganze Story: Startseite und Reel-Landepfade teilen sie; nur der Hero und die Kampagne
 // unterscheiden sich (Message-Match).
-import { getCollection } from 'astro:content';
 import Basis from '../layouts/Basis.astro';
 import Hero from './Hero.astro';
 import Problem from './Problem.astro';
@@ -15,11 +14,14 @@ import RegalAbschnitt from './RegalAbschnitt.astro';
 import Schluss from './Schluss.astro';
 import Steckbrief from './Steckbrief.astro';
 import { slotClip } from '../lib/regal';
+import { fragenIn } from '../lib/fragen';
 import type { Clip } from '../lib/medien';
 import type { Kampagne } from '../lib/store';
-import { APP, PREIS, TEXT } from '../config/site';
+import { APP, PREIS } from '../config/site';
 import { absolut } from '../lib/pfad';
-import { APP_STORE_URL, PLAY_URL } from '../lib/store';
+import { APP_STORE_URL, APP_STORE_URL_NEUTRAL, PLAY_URL } from '../lib/store';
+import { seitenTexte } from '../i18n';
+import { pfadIn } from '../i18n/sprachen';
 
 interface Props {
   title?: string;
@@ -32,21 +34,24 @@ interface Props {
   ogTitle?: string;
 }
 const { title, h1, markiert, unterzeile, kampagne, heroClip, ogBild, ogTitle } = Astro.props;
-const erklaervideo = await slotClip('erklaervideo');
-const fragen = (await getCollection('fragen')).sort((a, b) => a.data.reihenfolge - b.data.reihenfolge);
+const { sprache, t } = seitenTexte(Astro.url);
+const erklaervideo = await slotClip('erklaervideo', sprache);
+const fragen = await fragenIn(sprache);
 
-const start = absolut('/', Astro.site);
+const start = absolut(pfadIn(sprache, '/'), Astro.site);
+const appStore = sprache === 'de' ? APP_STORE_URL : APP_STORE_URL_NEUTRAL;
+const playUrl = `${PLAY_URL}&hl=${sprache}`;
 const jsonLd: object[] = [
   {
     '@context': 'https://schema.org',
     '@type': 'MobileApplication',
     name: APP.name,
-    operatingSystem: 'iOS 15.5 oder neuer, Android',
+    operatingSystem: t.jsonLd.os,
     applicationCategory: 'BusinessApplication',
     inLanguage: ['de', 'en', 'tr', 'ar'],
     url: start,
-    downloadUrl: [APP_STORE_URL, PLAY_URL],
-    description: TEXT.meta.description,
+    downloadUrl: [appStore, playUrl],
+    description: t.meta.description,
     offers: [
       {
         '@type': 'Offer',
@@ -69,15 +74,16 @@ const jsonLd: object[] = [
     name: APP.anbieter,
     email: APP.email,
     url: start,
-    sameAs: [APP_STORE_URL, PLAY_URL],
+    sameAs: [appStore, PLAY_URL],
   },
   {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
+    inLanguage: sprache,
     mainEntity: fragen.map((f) => ({
       '@type': 'Question',
-      name: f.data.frage,
-      acceptedAnswer: { '@type': 'Answer', text: (f.body ?? '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').trim() },
+      name: f.frage,
+      acceptedAnswer: { '@type': 'Answer', text: (f.eintrag.body ?? '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').trim() },
     })),
   },
 ];

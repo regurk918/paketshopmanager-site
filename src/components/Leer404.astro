@@ -1,0 +1,20 @@
+---
+// Inhalt der 404-Seite in der Seitensprache (Wurzel-404 auf Deutsch, /en|tr|ar/404/ für die anderen).
+import Schluss from './Schluss.astro';
+import { url } from '../lib/pfad';
+import { grundKampagne } from '../lib/store';
+import { seitenTexte } from '../i18n';
+import { pfadIn } from '../i18n/sprachen';
+
+const { sprache, t } = seitenTexte(Astro.url);
+---
+
+<section class="slide slide-flieder" aria-labelledby="titel-404">
+  <div class="huelle seite-kopf">
+    <div class="leeres-fach" aria-hidden="true"></div>
+    <h1 id="titel-404">{t.seite404.h1}</h1>
+    <p>{t.seite404.text}</p>
+    <a class="knopf" href={url(pfadIn(sprache, '/'))}>{t.seite404.knopf}</a>
+  </div>
+</section>
+<Schluss kampagne={grundKampagne('web')} />

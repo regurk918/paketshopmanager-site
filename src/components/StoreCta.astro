@@ -3,7 +3,7 @@
 // data-os am <html>, CSS blendet den passenden ein (kein Flackern). Ohne JS: beide sichtbar.
 // Links öffnen im selben Tab (In-App-Browser verschlucken Pop-ups), keine itms-/market-Schemes.
 import { storeHref, type Kampagne } from '../lib/store';
-import { TEXT } from '../config/site';
+import { seitenTexte } from '../i18n';
 
 interface Props {
   platz: 'hero' | 'preis' | 'ende' | 'regal' | 'seite';
@@ -12,28 +12,26 @@ interface Props {
   hell?: boolean;
   /** Für die Sticky-Leiste: Ist dieser Knopf sichtbar, tritt die Leiste zurück. */
   beobachten?: boolean;
-  /** Knopftext für Sprach-Einstiege; dann stehen darunter nur die Store-Namen. */
-  knopf?: string;
 }
-const { platz, kampagne, preiszeile = 'lang', hell = false, beobachten = false, knopf } = Astro.props;
-const text = knopf ?? '30 Tage gratis testen';
-const ios = storeHref('ios', kampagne);
-const android = storeHref('android', kampagne);
+const { platz, kampagne, preiszeile = 'lang', hell = false, beobachten = false } = Astro.props;
+const { sprache, t } = seitenTexte(Astro.url);
+const ios = storeHref('ios', kampagne, sprache);
+const android = storeHref('android', kampagne, sprache);
 ---
 
 <div class="cta" data-platz={platz} data-cta={beobachten ? platz : undefined}>
   <div class="cta-knoepfe">
     <a class:list={['knopf', 'nur-ios', hell && 'knopf-hell']} href={ios} data-store="ios">
-      <span>{text}</span>
-      <small>{knopf ? 'App Store' : 'im App Store'}</small>
+      <span>{t.cta.knopf}</span>
+      <small>{t.cta.imAppStore}</small>
     </a>
     <a class:list={['knopf', 'nur-android', hell && 'knopf-hell']} href={android} data-store="android">
-      <span>{text}</span>
-      <small>{knopf ? 'Google Play' : 'bei Google Play'}</small>
+      <span>{t.cta.knopf}</span>
+      <small>{t.cta.beiGooglePlay}</small>
     </a>
   </div>
-  {preiszeile === 'lang' && <p class="preiszeile">{TEXT.preiszeileLang}</p>}
-  {preiszeile === 'kurz' && <p class="preiszeile">danach 1,99 €/Monat</p>}
-  <p class="cta-alt cta-alt-android"><a href={android} data-store="android">Android-Handy? Hier zu Google Play.</a></p>
-  <p class="cta-alt cta-alt-ios"><a href={ios} data-store="ios">iPhone? Hier zum App Store.</a></p>
+  {preiszeile === 'lang' && <p class="preiszeile">{t.cta.preiszeileLang}</p>}
+  {preiszeile === 'kurz' && <p class="preiszeile">{t.cta.preiszeileKurz}</p>}
+  <p class="cta-alt cta-alt-android"><a href={android} data-store="android">{t.cta.altAndroid}</a></p>
+  <p class="cta-alt cta-alt-ios"><a href={ios} data-store="ios">{t.cta.altIos}</a></p>
 </div>

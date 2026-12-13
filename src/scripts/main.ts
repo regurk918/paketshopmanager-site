@@ -1,10 +1,12 @@
 // Das einzige Script der Seite (Budget ≤ 8 KB). Alles ist Zusatz: Ohne JavaScript funktioniert die
 // Seite mit beiden Store-Buttons, statischem Regal-Link und FAQ als <details>.
-// Speichert nichts: kein Cookie, kein localStorage.
+// Speichert nur eine ausdrücklich gewählte Sprache (localStorage „psm-sprache“), sonst nichts – kein Cookie.
+// Texte für das Script stehen als data-Attribute im HTML (in der Sprache der Seite).
 import { track } from './track';
 import { grundKampagne, kampagneAusParametern, storeHref, type Store } from '../lib/store';
 
 const d = document.documentElement;
+const sprache = d.lang || 'de';
 const reduziert = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sparen = !!(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
 const inApp = d.dataset.inapp === '1';
@@ -21,7 +23,7 @@ if (utm) {
 }
 
 function storeLinks(root: ParentNode = document) {
-  $$<HTMLAnchorElement>('a[data-store]', root).forEach((a) => (a.href = storeHref(a.dataset.store as Store, kampagne)));
+  $$<HTMLAnchorElement>('a[data-store]', root).forEach((a) => (a.href = storeHref(a.dataset.store as Store, kampagne, sprache)));
 }
 storeLinks();
 track('pageview', { kampagne: kampagne.ct });
@@ -50,7 +52,30 @@ document.addEventListener('click', (e) => {
     }
   }
   const l = (e.target as Element).closest?.<HTMLAnchorElement>('a[data-lang]');
-  if (l) track('lang_open', { lang: l.dataset.lang });
+  if (l) {
+    // Ausdrückliche Wahl merken: Sie gewinnt künftig immer über die Browsersprache.
+    try {
+      localStorage.setItem('psm-sprache', l.dataset.lang || 'de');
+    } catch {
+      /* privater Modus: dann gilt die Wahl nur für diesen Klick */
+    }
+    l.hash = location.hash;
+    track('lang_open', { lang: l.dataset.lang, von: sprache });
+  }
+  // Sprachwahl schließen, wenn daneben getippt wird.
+  for (const w of $$<HTMLDetailsElement>('details[data-sprachwahl][open]')) {
+    if (!w.contains(e.target as Node)) w.open = false;
+  }
+});
+
+// ── Sprachwahl: dieselbe Seite in der anderen Sprache, Kampagnen-Parameter wandern mit ─────────────
+if (utm) $$<HTMLAnchorElement>('a[data-lang]').forEach((a) => (a.search = utm));
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  for (const w of $$<HTMLDetailsElement>('details[data-sprachwahl][open]')) {
+    w.open = false;
+    $<HTMLElement>('summary', w)?.focus();
+  }
 });
 
 if (blatt) {
@@ -73,7 +98,7 @@ if (blatt) {
         ok = document.execCommand('copy');
       }
     }
-    knopf.textContent = ok ? 'Kopiert ✓' : 'Link oben markiert, jetzt kopieren';
+    knopf.textContent = (ok ? knopf.dataset.kopiert : knopf.dataset.fehler) || '';
     track('fallback_copy');
   });
 }
@@ -161,6 +186,15 @@ if (document.readyState === 'complete') videos();
 else addEventListener('load', () => videos());
 
 // ── Mini-Suche „Probier’s aus“ (verhält sich wie die App: ab 3 Buchstaben, Teil des Namens) ───────
+// Vergleich ohne Groß/klein und ohne Unterschied zwischen ı, İ, I und i (Türkisch); Länge bleibt gleich,
+// damit die Markierung an der richtigen Stelle sitzt.
+const falten = (s: string) =>
+  [...s]
+    .map((c) => {
+      const k = c.toLowerCase();
+      return (k.length === 1 ? k : k[0]).replace('ı', 'i');
+    })
+    .join('');
 $$<HTMLElement>('[data-demo]').forEach((demo) => {
   const pakete: [number, string, string][] = JSON.parse(demo.dataset.demo || '[]');
   const feld = $<HTMLInputElement>('input', demo)!;
@@ -176,17 +210,17 @@ $$<HTMLElement>('[data-demo]').forEach((demo) => {
     }
     if (!benutzt) track('demo_used');
     benutzt = true;
-    const k = q.toLowerCase();
-    const treffer = pakete.filter(([, name]) => name.toLowerCase().includes(k));
+    const k = falten(q);
+    const treffer = pakete.filter(([, name]) => falten(name).includes(k));
     if (!treffer.length) {
       const p = document.createElement('p');
       p.className = 'kein-treffer';
-      p.textContent = `Kein Paket für „${q}“. In der echten App siehst du hier deine eigenen Pakete.`;
+      p.textContent = (demo.dataset.keinTreffer || '{q}').replace('{q}', q);
       aus.append(p);
       return;
     }
     for (const [nr, name, fach] of treffer) {
-      const i = name.toLowerCase().indexOf(k);
+      const i = falten(name).indexOf(k);
       const zeile = document.createElement('div');
       zeile.className = 'treffer';
       const n = document.createElement('span');
@@ -194,6 +228,7 @@ $$<HTMLElement>('[data-demo]').forEach((demo) => {
       n.textContent = String(nr);
       const nm = document.createElement('span');
       nm.className = 'treffer-name';
+      nm.dir = 'ltr';
       const m = document.createElement('mark');
       m.textContent = name.slice(i, i + q.length);
       nm.append(name.slice(0, i), m, name.slice(i + q.length));
@@ -241,7 +276,7 @@ async function nachladen(auto: boolean) {
     storeLinks(liste);
     dropBeobachten(liste);
     videos(liste);
-    if (live) live.textContent = `${neu.length} weitere Beiträge geladen.`;
+    if (live) live.textContent = (live.dataset.geladen || '{n}').replace('{n}', String(neu.length));
     track('feed_more', { auto });
     if (!auto) $<HTMLElement>('h3', neu[0])?.focus();
     const weiter = $<HTMLAnchorElement>('[data-regal-mehr]', doc);

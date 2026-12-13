@@ -75,9 +75,16 @@ SITE_URL=https://regurk918.github.io BASE_PATH=/paketshopmanager-site npm run bu
 npx astro preview --port 4321 --host 127.0.0.1
 npm run pruefen                                # Ende-zu-Ende im Browser (Playwright, System-Chrome)
 BILDER=1 npm run pruefen                       # dazu Screenshots nach docs/screenshots/
+START=/mood/2/ npm run pruefen                 # dieselben Prüfungen gegen eine Mood-Vorschau
 ```
 
 `npm run pruefen` crawlt alle Seiten, Links und Bilder, testet Mini-Suche, Sticky-Leiste, Plan-B-Blatt, Feed (2× automatisch, dann Knopf, dann Schlusskarte), reduzierte Bewegung, Reel-Pfade, Kampagnen-Kennungen, Geräteerkennung und die Seite ohne JavaScript. Es schickt keine Anfrage nach außen (Stores, psm.regurk.ie werden abgefangen).
+
+## Gestaltungsvarianten (Moods)
+
+Zum Vergleich gibt es drei Gestaltungen derselben Startseite unter `/mood/1/`, `/mood/2/`, `/mood/3/` und eine Übersicht
+unter `/mood/` (alle `noindex`, nicht in der Sitemap, von nirgends verlinkt). Aufbau, Entfernen und Übernehmen:
+[src/moods/LIESMICH.md](src/moods/LIESMICH.md).
 
 ## Analytics
 

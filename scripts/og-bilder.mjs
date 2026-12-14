@@ -1,6 +1,6 @@
 // Erzeugt die Vorschaubilder fürs Teilen (WhatsApp, Instagram …) und die Icons im Story-Design.
 //   public/og/<name>.jpg          1200 × 630, Deutsch: Startseite + ein Bild pro Reel-Ordner (H1 aus index.md)
-//   public/og/<sprache>/<name>.jpg dasselbe auf Englisch, Türkisch, Arabisch, Russisch (H1 aus src/i18n und reels/<sprache>/)
+//   public/og/<sprache>/<name>.jpg dasselbe auf Englisch, Türkisch, Arabisch, Russisch, Armenisch (H1 aus src/i18n und reels/<sprache>/)
 //   public/favicon-32.png, apple-touch-icon.png (180), icon-192.png, icon-512.png   aus public/favicon.svg
 // Aufruf: npm run og   (braucht Google Chrome oder einen Playwright-Browser; läuft nicht im CI)
 import { chromium } from 'playwright';
@@ -22,6 +22,7 @@ const TEXTE = {
   tr: (await import('../src/i18n/tr.ts')).tr,
   ar: (await import('../src/i18n/ar.ts')).ar,
   ru: (await import('../src/i18n/ru.ts')).ru,
+  hy: (await import('../src/i18n/hy.ts')).hy,
 };
 const bilder = [];
 const reelOrdner = join(wurzel, 'src/content/reels');
@@ -46,20 +47,28 @@ const logo = readFileSync(join(wurzel, 'public/favicon.svg'), 'utf8');
 
 const html = ({ sprache, h1, markiert }) => {
   const rtl = sprache === 'ar';
-  // Geologica (Russisch) läuft breiter als Bricolage: dort schon ab 24 Zeichen die kleinere Größe.
-  const lang = h1.length > (sprache === 'ru' ? 24 : 32);
+  // Geologica (Russisch) und Noto Sans Armenian (Armenisch, lange Wörter) laufen breiter als Bricolage:
+  // dort schon ab 24 Zeichen die kleinere Größe.
+  const lang = h1.length > (sprache === 'ru' || sprache === 'hy' ? 24 : 32);
+  const hy = sprache === 'hy';
+  // Schrift und Zeilenhöhe der Überschrift: Bricolage/Cairo (S), Geologica (R), Noto Sans Armenian (H, tiefe Unterlängen).
+  const schrift = sprache === 'ru' ? 'R' : hy ? 'H' : 'S';
+  const zeile = rtl ? 1.3 : sprache === 'ru' ? 1 : hy ? 1.1 : 0.95;
   return `<!doctype html><html lang="${sprache}" dir="${rtl ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><style>
 @font-face{font-family:S;src:url(${datei('src/assets/fonts/bricolage-800.woff2')}) format('woff2');font-weight:800;unicode-range:U+0000-00FF,U+0131,U+2009,U+2013-2014,U+2018-201E,U+2026,U+202F,U+20AC,U+2212}
 @font-face{font-family:S;src:url(${datei('src/assets/fonts/bricolage-800-tr.woff2')}) format('woff2');font-weight:800;unicode-range:U+0130,U+011E-011F,U+015E-015F}
 @font-face{font-family:S;src:url(${datei('src/assets/fonts/cairo-800-arabisch.woff2')}) format('woff2');font-weight:800;unicode-range:U+0600-06FF}
 @font-face{font-family:R;src:url(${datei('src/assets/fonts/geologica-800-ru.woff2')}) format('woff2');font-weight:800}
+@font-face{font-family:H;src:url(${datei('src/assets/fonts/noto-sans-armenian-800.woff2')}) format('woff2');font-weight:800}
+@font-face{font-family:HT;src:url(${datei('src/assets/fonts/noto-sans-armenian-400.woff2')}) format('woff2');font-weight:400}
+@font-face{font-family:HT;src:url(${datei('src/assets/fonts/noto-sans-armenian-700.woff2')}) format('woff2');font-weight:700}
 *{box-sizing:border-box}
-body{margin:0;width:1200px;height:630px;overflow:hidden;font-family:system-ui,sans-serif;color:#fff;position:relative;
+body{margin:0;width:1200px;height:630px;overflow:hidden;font-family:${hy ? 'HT,' : ''}system-ui,sans-serif;color:#fff;position:relative;
   background:radial-gradient(700px 520px at ${rtl ? '0%' : '100%'} 0%,rgba(255,126,182,.5),transparent 60%),#5b2be0}
 .marke{position:absolute;${rtl ? "right" : "left"}:72px;top:58px;display:flex;align-items:center;gap:16px;font-size:30px}
 .marke svg{width:56px;height:56px}.marke b{font-weight:800}
-h1{position:absolute;inset-inline-start:72px;top:${rtl ? 140 : 150}px;width:${lang ? 650 : 600}px;margin:0;font:800 ${lang ? 70 : 88}px/${rtl ? 1.3 : sprache === 'ru' ? 1 : 0.95} ${sprache === 'ru' ? 'R' : 'S'};letter-spacing:${rtl ? 'normal' : '-.025em'};overflow-wrap:break-word}
-mark{background:#2dd4bf;color:#1b1036;border-radius:.18em;padding:0 .06em}
+h1{position:absolute;inset-inline-start:72px;top:${rtl ? 140 : 150}px;width:${lang ? 650 : 600}px;margin:0;font:800 ${lang ? 70 : 88}px/${zeile} ${schrift};letter-spacing:${rtl ? 'normal' : '-.025em'};overflow-wrap:break-word${hy ? ';isolation:isolate' : ''}}
+mark{background:#2dd4bf;color:#1b1036;border-radius:.18em;padding:0 .06em${hy ? ';position:relative;z-index:-1' : ''}}
 .preis{position:absolute;inset-inline-start:72px;bottom:64px;margin:0;background:#fff;color:#1b1036;border-radius:999px;padding:14px 26px;font-size:28px;transform:rotate(${rtl ? 2 : -2}deg)}
 .preis b{color:#5b2be0}
 .handy{position:absolute;inset-inline-end:96px;top:70px;width:300px;padding:10px;border-radius:44px;background:#1b1036;transform:rotate(${rtl ? -7 : 7}deg)}

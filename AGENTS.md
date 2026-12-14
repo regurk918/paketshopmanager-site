@@ -7,45 +7,53 @@ Meldung ab, wenn etwas fehlt oder gegen die Regeln verstößt. Danach `npm run b
 Was der Build ablehnt (Schema in `src/content.config.ts`, Leitplanken in `src/integrations/inhalt-pruefung.mjs`):
 fehlende Pflichtfelder (`alt`, `transcript`, `poster`, `duration_s` bei Video), Titel über 60 Zeichen, Tipps über 280 Zeichen,
 ungültiges Datum, `ct` über 30 Zeichen, Videos über 1,5 MB (Erklärvideo 2 MB), Bilder über 250 KB,
-verbotene Wörter in allen fünf Sprachen (Bewertungen/ratings/değerlendirme/تقييم/рейтинг, Kundenstimmen, Nutzerzahlen,
-„DSGVO-konform“/GDPR-compliant/KVKK uyumlu, Auszeichnungen, „offline“/„ohne Internet“/çevrimdışı/بدون إنترنت), Sterne,
-„gratis/kostenlos/free/ücretsiz/مجانًا“ ohne Preis in derselben Datei, Übersetzungen ohne deutsche Quelle,
-Paketdienst-Farben in SVGs. Dieselben Wort-Regeln gelten für die Oberflächentexte in `src/i18n/`.
+verbotene Wörter in allen sechs Sprachen (Bewertungen/ratings/değerlendirme/تقييم/рейтинг/գնահատական, Kundenstimmen,
+Nutzerzahlen, „DSGVO-konform“/GDPR-compliant/KVKK uyumlu, Auszeichnungen, „offline“/„ohne Internet“/çevrimdışı/بدون إنترنت/
+без интернета/առանց ինտերնետի), Sterne, „gratis/kostenlos/free/ücretsiz/مجانًا/бесплатно/անվճար“ ohne Preis in derselben
+Datei, Übersetzungen ohne deutsche Quelle, Paketdienst-Farben in SVGs; auf Armenisch zusätzlich lateinisches „?“/„!“,
+höfliche Anrede (դուք/Ձեր/ձեզ/եք) und klassische oder westarmenische Schreibung (Abschnitt 12). Dieselben Wort-Regeln
+gelten für die Oberflächentexte in `src/i18n/`.
 
 ## 0. Sprachen: so ist es aufgebaut
 
-Fünf Sprachen: Deutsch (Quelle, an der Wurzel `/`), Englisch `/en/`, Türkisch `/tr/`, Arabisch `/ar/` (rechts nach links),
-Russisch `/ru/`, jeweils mit denselben Unterpfaden (`/tr/schlange/`, `/ru/regal/2/` …).
+Sechs Sprachen: Deutsch (Quelle, an der Wurzel `/`), Englisch `/en/`, Türkisch `/tr/`, Arabisch `/ar/` (rechts nach links),
+Russisch `/ru/`, Armenisch `/hy/`, jeweils mit denselben Unterpfaden (`/tr/schlange/`, `/hy/regal/2/` …).
 
-**Schalter `APP.russischInDerApp` (`src/config/site.ts`)**: Die Website spricht Russisch, die App heute noch nicht
-(Russisch kommt mit App-Version 1.1.0; 1.0.2 kann Deutsch, Englisch, Türkisch, Arabisch). Solange der Schalter `false` ist,
-zeigt `/ru/` vor dem ersten Download-Knopf, beim Schluss-CTA und auf `/ru/qr/` den Hinweis „Русская версия приложения
-скоро появится …“, und Russisch steht in keiner Sprachliste der App – in keiner Sprache (Hero, Kachel „4 Sprachen“,
-Steckbrief, FAQ „Sprachen“, Regal-Tipp „Sprache“, JSON-LD `inLanguage`). **Nach dem Release von 1.1.0: auf `true`
-setzen, bauen, `npm run pruefen`.** Dann verschwindet der Hinweis und Russisch steht überall in den Listen. Die Listen
-kommen aus `appSprachen` in `src/i18n/<sprache>.ts` (Index 0 ohne, Index 1 mit Russisch); in Markdown stehen dafür die
-Platzhalter `{{sprachen-satz}}` und `{{sprachen-oder}}`. `npm run pruefen` prüft beide Stellungen (die zweite in
-einem eigenen Build mit umgelegtem Schalter).
+**Zwei Schalter in `src/config/site.ts`: `APP.russischInDerApp` und `APP.armenischInDerApp`.** Die Website spricht
+Russisch und Armenisch, die App beides heute noch nicht (Russisch kommt mit App-Version 1.1.0, Armenisch mit einer
+späteren; 1.0.2 kann Deutsch, Englisch, Türkisch, Arabisch). Die Schalter sind unabhängig voneinander. Solange einer
+`false` ist, zeigen die Seiten dieser Sprache vor dem ersten Download-Knopf, beim Schluss-CTA und auf `/<sprache>/qr/` den
+Hinweis „… kommt bald, bis dahin gibt es die App auf …“ (`/ru/`: „Русский язык в приложении скоро появится …“, `/hy/`:
+„Հավելվածի հայերեն տարբերակը շուտով կլինի …“), und die Sprache steht in keiner Sprachliste der App – in keiner der
+sechs Sprachen (Hero, Kachel „4 Sprachen“, Steckbrief, FAQ „Sprachen“, Regal-Tipp „Sprache“, JSON-LD `inLanguage`, und
+im Hinweis der jeweils anderen Sprache). **Nach dem jeweiligen App-Release: den Schalter auf `true` setzen, bauen,
+`npm run pruefen`.** Dann verschwindet der Hinweis dieser Sprache und sie steht überall in den Listen. Die Listen baut
+`src/i18n/app-sprachen.ts` aus Bausteinen unter `appSprachen` in `src/i18n/<sprache>.ts` (`namen`, `namenSatz` für
+gebeugte Formen wie russisch „на немецком“, `verbinden`, `anzahl`, `hinweis` mit `{satz}`); Reihenfolge immer
+de, en, tr, ar, ru, hy. In Markdown stehen dafür die Platzhalter `{{sprachen-satz}}` und `{{sprachen-oder}}`.
+`npm run pruefen` prüft alle vier Stellungen (die drei umgelegten je in einem eigenen Build in `.tmp/`).
 
-- **Oberflächentexte** (Knöpfe, Slides, Meta-Titel, Plan B, Leiste …): `src/i18n/de.ts` ist die Quelle, `en.ts`, `tr.ts`, `ar.ts`
-  haben genau dieselbe Form – fehlt ein Schlüssel, meldet `npm run check` einen Fehler.
+- **Oberflächentexte** (Knöpfe, Slides, Meta-Titel, Plan B, Leiste …): `src/i18n/de.ts` ist die Quelle, `en.ts`, `tr.ts`, `ar.ts`,
+  `ru.ts`, `hy.ts` haben genau dieselbe Form – fehlt ein Schlüssel, meldet `npm run check` einen Fehler.
 - **Inhalte** (Regal, FAQ, Reel-Texte): ein Ordner pro Sprache, Deutsch ist die Quelle (siehe Rezept 1). Fehlt eine
   Übersetzung, fehlt das Element in dieser Sprache – es erscheint nie deutscher Text auf einer fremden Seite.
 - **Gegenlesen**: Jede Übersetzung hat `gegengelesen_von`. Steht dort der Standardwert („not yet proofread …“, „henüz …“,
-  „لم يراجعها …“), ist sie noch nicht von einem Muttersprachler gelesen. Das blockiert nichts; der Build zählt es nur
+  „لم يراجعها …“, „ещё не вычитано …“, „դեռ չի ստուգվել …“), ist sie noch nicht von einem Muttersprachler gelesen. Das blockiert nichts; der Build zählt es nur
   („Noch nicht von Muttersprachlern gegengelesen …“). Nach dem Gegenlesen den Namen eintragen.
-- **Ton**: kurz, einfach, per du (Türkisch „sen“). Begriffe wie in der App (`paketshop-app2/i18n/locales/*.json`):
-  Englisch „package“, Türkisch Raf/Bölme/kargo firması/„Alındı olarak işaretle“, Arabisch طرد/شركة الشحن/رف/مقصورة.
+- **Ton**: kurz, einfach, per du (Türkisch „sen“, Russisch „ты“, Armenisch „դու“). Begriffe wie in der App
+  (`paketshop-app2/i18n/locales/*.json`): Englisch „package“, Türkisch Raf/Bölme/kargo firması/„Alındı olarak işaretle“,
+  Arabisch طرد/شركة الشحن/رف/مقصورة. Armenisch hat die App noch nicht: Das Glossar in Abschnitt 12 ist die Vorlage für sie.
   Preise und Testbedingungen exakt wie auf Deutsch (1,99 € / 19,99 €, 30 Tage, Kündigung 24 Stunden vorher).
 - **Automatische Sprachwahl**: Wer eine deutsche Seite ohne eigene Wahl öffnet und unter seinen Browsersprachen als erste
-  der fünf angebotenen Englisch, Türkisch, Arabisch oder Russisch hat (`navigator.languages` der Reihe nach; `fr, en` → Englisch,
-  `fr, de, en` → Deutsch), landet vor dem ersten Bild auf derselben Seite in seiner Sprache (Parameter und Anker bleiben).
-  Eine Wahl im Sprachumschalter gewinnt immer und wird gemerkt (`localStorage` „psm-sprache“, sonst nichts). Seiten unter
-  `/en|tr|ar|ru/` leiten nie um; Crawler, Seiten ohne JavaScript, die QR-Weiche und die Rechtstexte auch nicht.
-  Logik in einer Funktion: `sprachZiel()` in `src/i18n/sprachwahl.ts` (für eine spätere Edge-Funktion mit
-  `acceptLanguage()` aus derselben Datei).
+  der sechs angebotenen Englisch, Türkisch, Arabisch, Russisch oder Armenisch hat (`navigator.languages` der Reihe nach;
+  `fr, en` → Englisch, `fr, de, en` → Deutsch, `hy-AM` → Armenisch), landet vor dem ersten Bild auf derselben Seite in seiner
+  Sprache (Parameter und Anker bleiben). Eine Wahl im Sprachumschalter gewinnt immer und wird gemerkt (`localStorage`
+  „psm-sprache“, sonst nichts). Seiten unter `/en|tr|ar|ru|hy/` leiten nie um; Crawler, Seiten ohne JavaScript, die
+  QR-Weiche und die Rechtstexte auch nicht. Logik in einer Funktion: `sprachZiel()` in `src/i18n/sprachwahl.ts` (für eine
+  spätere Edge-Funktion mit `acceptLanguage()` aus derselben Datei); ihre Sprachliste steht dort noch einmal (eingebettetes
+  ES2015), `npm run pruefen` vergleicht sie mit `SPRACHEN` in `src/i18n/sprachen.ts`.
 
-## 1. Neuen Tipp oder neue Frage ins Regal legen (in fünf Sprachen)
+## 1. Neuen Tipp oder neue Frage ins Regal legen (in sechs Sprachen)
 
 Deutsch zuerst – Ordner `src/content/regal/de/<JJJJ-MM-TT>-<kurzname>/` mit `index.md`:
 
@@ -69,6 +77,7 @@ src/content/regal/en/2026-12-20-dicker-stift.md
 src/content/regal/tr/2026-12-20-dicker-stift.md
 src/content/regal/ar/2026-12-20-dicker-stift.md
 src/content/regal/ru/2026-12-20-dicker-stift.md
+src/content/regal/hy/2026-12-20-dicker-stift.md
 ```
 
 ```markdown
@@ -83,7 +92,7 @@ Numarayı kalın bir kalemle iki yüzüne yaz. Böylece paket yan yatsa bile num
 ```
 
 Fehlt eine Sprache, fehlt das Element nur dort. FAQ genauso: `src/content/fragen/de/<nn>-<name>.md` (mit `frage`,
-`reihenfolge`), Übersetzungen `src/content/fragen/<en|tr|ar|ru>/<nn>-<name>.md` (nur `frage` und Antwort).
+`reihenfolge`), Übersetzungen `src/content/fragen/<en|tr|ar|ru|hy>/<nn>-<name>.md` (nur `frage` und Antwort).
 
 Nach jedem 3. Element setzt der Build eine CTA-Karte. 6 Plätze stehen auf der Startseite, der Rest auf `/regal/2/` usw.
 Nur Fakten über die App, die belegt sind (Konzept, App-Texte). Keine erfundenen Zahlen, Stimmen oder Bewertungen.
@@ -91,7 +100,7 @@ Nur Fakten über die App, die belegt sind (Konzept, App-Texte). Keine erfundenen
 ## 2. Reel einbauen (Landepfad + Regal)
 
 Die drei Landepfade gibt es schon (`src/content/reels/de/schlange|paketberg|preis/index.md`), noch ohne Video.
-Ihre Texte in den anderen Sprachen stehen in `src/content/reels/<en|tr|ar|ru>/<pfad>.md` (`title`, `h1`, optional
+Ihre Texte in den anderen Sprachen stehen in `src/content/reels/<en|tr|ar|ru|hy>/<pfad>.md` (`title`, `h1`, optional
 `h1_markiert`, `subline`, bei Video `alt` und `transcript`). Kampagne (`ct`, `utm_campaign`) und Video kommen immer aus
 der deutschen Datei – `/tr/schlange/` zählt also unter derselben Kampagne wie `/schlange/`.
 Sobald ein Reel fertig ist:
@@ -123,9 +132,9 @@ automatisch im Regal der Startseite (`in_feed: false` verhindert das). **Rohdate
 
 Neuer Landepfad: neuen Ordner `src/content/reels/de/<pfad>/index.md` mit `title`, `date`, `h1`, optional `h1_markiert`
 (die 3 Buchstaben, die wie ein Suchtreffer markiert werden, müssen wörtlich in `h1` stehen; auf Arabisch nur ganze Wörter,
-sonst zerreißt die verbundene Schrift), `subline`, `ct` (≤ 30 Zeichen), `utm_campaign`; dazu die drei Textdateien
-`src/content/reels/<en|tr|ar|ru>/<pfad>.md`. Danach `npm run og` für die Vorschaubilder aller Sprachen. Reservierte Namen:
-regal, qr, 404, tr, ar, en, de, og, datenschutz, agb, support, impressum, privacy, terms.
+sonst zerreißt die verbundene Schrift), `subline`, `ct` (≤ 30 Zeichen), `utm_campaign`; dazu die fünf Textdateien
+`src/content/reels/<en|tr|ar|ru|hy>/<pfad>.md`. Danach `npm run og` für die Vorschaubilder aller Sprachen. Reservierte Namen:
+regal, qr, 404, tr, ar, en, ru, hy, de, og, datenschutz, agb, support, impressum, privacy, terms.
 
 ## 3. Hero-Clip für `/` oder Erklärvideo für Slide 03 („Vom Eingang bis zur Abholung“)
 
@@ -161,7 +170,7 @@ Die Store-Links bekommen die Kennung automatisch. Nur der Link auf die Seite mus
 | Drucksachen | `/qr/` (optional `?c=flyer`) | `flyer-qr` | `flyer` / `print` |
 | Direkt | `/` | `web` | `web` / `website` |
 
-Dieselben Links funktionieren mit `/en/`, `/tr/`, `/ar/`, `/ru/` davor; die Kennung bleibt gleich. Google Play bekommt zusätzlich
+Dieselben Links funktionieren mit `/en/`, `/tr/`, `/ar/`, `/ru/`, `/hy/` davor; die Kennung bleibt gleich. Google Play bekommt zusätzlich
 `hl=<sprache>`. App Store: deutsche Seiten verlinken den deutschen Store (`/de/`), alle anderen den Link ohne Länderkürzel
 (die App-Store-App öffnet ohnehin den Store des Apple-Kontos). Die Seite entfernt die `utm_*`-Parameter danach aus der
 Adresszeile (geteilte Links bleiben sauber); beim Sprachwechsel wandern sie mit. Logik: `src/lib/store.ts`.
@@ -177,6 +186,8 @@ arabische Zeilenhöhen prüft `npm run pruefen` (kein Überlauf bei 360 und 390 
 Schriften: Bricolage für Latein (+ ş/ğ/İ), Cairo 800 (Untermenge, 11,7 KB) für arabische Überschriften, nur auf `/ar/` geladen,
 Geologica 800 (Untermenge mit Latein, Ziffern und russischem Alphabet, 12 KB) für alle Überschriften auf `/ru/` – Bricolage
 hat kein Kyrillisch, `/ru/` lädt es deshalb gar nicht. Untermenge neu schneiden: `python3 scripts/schrift-ru.py`.
+Noto Sans Armenian in drei Schnitten (400, 700, 800 schmal; je rund 16 KB) für Überschriften **und** Fließtext auf `/hy/`
+(Abschnitt 12); neu schneiden: `python3 scripts/schrift-hy.py` (reproduzierbar, gleiche Bytes).
 Neue arabische Zeichen in Überschriften: Untermenge neu schneiden (`pyftsubset` aus `@fontsource-variable/cairo`).
 
 ## 6. Analytics einbauen
@@ -201,7 +212,7 @@ Bildschirms mit `loading="lazy"`. Kein Fremd-Request (keine Fonts, CDNs, YouTube
 ## 9. Vorschaubilder fürs Teilen
 
 `npm run og` erzeugt `public/og/start.jpg` und je Reel-Ordner `public/og/<name>.jpg`, dasselbe für jede Sprache unter
-`public/og/<en|tr|ar|ru>/` (1200 × 630, Story-Design mit der Überschrift der Seite, Arabisch gespiegelt, und echtem Such-Bildschirm) sowie die Icons `favicon-32.png`, `apple-touch-icon.png`, `icon-192.png`,
+`public/og/<en|tr|ar|ru|hy>/` (1200 × 630, Story-Design mit der Überschrift der Seite, Arabisch gespiegelt, und echtem Such-Bildschirm) sowie die Icons `favicon-32.png`, `apple-touch-icon.png`, `icon-192.png`,
 `icon-512.png` aus `public/favicon.svg`. Braucht Chrome lokal.
 
 ## 10. Gestaltung ändern
@@ -214,8 +225,9 @@ Nie Weiß auf Teal `#14B8A6`; keine Paketdienst-Farben (Gelb/Rot, Rot, Braun/Gol
 ## 11. Rechtstexte (Impressum, Datenschutz, AGB, Support)
 
 Die Rechtstexte sind Seiten dieser Website: `/impressum/` (eine zweisprachige Seite), `/datenschutz/`, `/agb/`,
-`/support/` und `/en/privacy/`, `/en/terms/`, `/en/support/`. Türkische und arabische Seiten verlinken die englischen
-Fassungen und sagen im Footer, dass es die Texte auf Deutsch und Englisch gibt.
+`/support/` und `/en/privacy/`, `/en/terms/`, `/en/support/`. Türkische, arabische, russische und armenische Seiten
+verlinken die englischen Fassungen (im Text mit „(in English)“ in ihrer Sprache) und sagen im Footer, dass es die Texte
+auf Deutsch und Englisch gibt.
 
 - Quelle: `src/recht/*.html` – die Dateien der früheren Seite psm.regurk.ie (siehe `src/recht/LIESMICH.md`, dort
   auch die freigegebenen Änderungen an den Support-Seiten). Wortlaut nur dort ändern und nur nach Freigabe; Datenschutz,
@@ -230,3 +242,101 @@ Fassungen und sagen im Footer, dass es die Texte auf Deutsch und Englisch gibt.
 - Alte Adressen (`psm.regurk.ie/de/privacy.html` usw.) stecken in ausgelieferten App-Versionen und Store-Einträgen:
   Die Weiterleitungen in `redirects/psm-regurk-ie.json` dauerhaft auf Cloudflare lassen. `public/_redirects` enthält
   dieselben Pfade für den Fall, dass alte Pfade auf dieser Domain ankommen.
+
+## 12. Armenisch (`/hy/`): Sprache, Schrift, Schalter, Glossar
+
+**Sprache.** Ostarmenisch, wie es in der Republik Armenien gesprochen und unterrichtet wird, in der reformierten
+Rechtschreibung (Tag `hy`, `lang="hy"`): „հայերեն“, „ծրագիր“, „գրում ես“ – nicht westarmenisch („կը գրես“), nicht
+klassisch („հայերէն“, „իւ“). Leser: armenischsprachige Inhaber und Aushilfen in Spätis und Kiosken in Deutschland, am
+Handy bei der Arbeit. Immer **դու** („սկանավորիր“, „քո“, „կարող ես“), nie „դուք/Ձեր/ձեզ/եք“; freundlich wie unter
+Kollegen, kein Slang, kein Amtston. Der Build lehnt höfliche Formen, lateinisches „?“/„!“, „իւ“, „-երէն“ und „կը“ ab
+(`src/integrations/inhalt-pruefung.mjs`), `npm run pruefen` sucht auf jeder `/hy/`-Seite noch einmal danach.
+
+- **Satzzeichen**: Satzende „։“ (U+0589, nicht der lateinische Doppelpunkt); Frage „՞“ (U+055E) auf dem betonten Vokal des
+  gefragten Worts („Ինչպե՞ս“, „Կարո՞ղ եմ“, „ճանաչո՞ւմ“) und trotzdem „։“ am Ende; Ausruf „՜“ auf dem Wort; „՝“ (U+055D) für
+  Pause, Apposition und „hier:“ („օրինակ՝ «Դարակ 2»“, „հետո՝ 1,99 €“); Betonung „՛“ in „տե՛ս“; Anführungszeichen «…».
+  Preise und Zahlen wie in den anderen Sprachen: 1,99 €, 19,99 €, 24 ժամ, 30 օր.
+- **Grammatik, die beim Übersetzen auffiel**: Nach Zahlen steht die Einzahl („30 օր“, „4 լեզու“, „երկու ծանրոց“). Der
+  bestimmte Artikel heißt vor einem Wort, das mit Vokal beginnt, „-ն“ statt „-ը“ („Խնդիրն անուններով …“, „Paketshop
+  Manager-ն անկախ …“). Für Dinge „դա/դրա“, für Menschen „նա/նրա“ („դրա համարը“, aber „Ցույց տուր նրան“ für die Aushilfe).
+  „Name“ zum Tippen ist immer „անուն կամ ազգանուն“ (Vor- oder Nachname). Die Aushilfe ist geschlechtsneutral (նա).
+- **Lateinisch bleiben**: Paketshop Manager, Paketshop, DHL, Hermes, DPD, GLS, UPS, App Store, Google Play, Play Store,
+  Android, iPhone, iPad, iOS, REGURK LIMITED, „Späti“ (einmal erklärt: „Späti-ներ (թաղային խանութներ)“), Adressen. Endungen
+  mit Bindestrich: „Paketshop Manager-ը“, „App Store-ում“, „iPhone-ի“. Namen auf den Labels sind lateinisch, also sucht
+  man auch auf Armenisch mit lateinischen Buchstaben („Mül“).
+- **Rechtstexte und Bildschirme**: Rechtstexte gibt es nur auf Deutsch und Englisch; `/hy/` verlinkt die englischen mit
+  „(անգլերենով)“. Die App-Bildschirme sind deutsch und als solche gekennzeichnet („(էկրանը գերմաներեն է)“).
+- **Gegenlesen**: Niemand im Team liest Armenisch. Bis ein Muttersprachler gelesen hat, steht in jeder Datei
+  „դեռ չի ստուգվել մայրենի լեզվով խոսողի կողմից“. Offene Fragen an die Gegenleser stehen unter dem Glossar.
+
+**Schrift.** Noto Sans Armenian (SIL OFL 1.1, Lizenz in `src/assets/fonts/lizenzen/LICENSE-NotoSansArmenian-OFL.txt`) für
+Überschriften und Fließtext, weil Bricolage kein Armenisch hat und eine Systemschrift nicht überall alle Zeichen
+(։ ՞ ՜ ՝) gleich setzt. Drei Untermengen mit Latein, Latin-1, Ziffern, €, Anführungszeichen und dem ganzen armenischen
+Block: `noto-sans-armenian-800.woff2` (Überschriften, Knöpfe; Breite 80), `-400` und `-700` (Text), je rund 16 KB, aus
+`@fontsource-variable/noto-sans-armenian` (nur für das Script, devDependency) mit `python3 scripts/schrift-hy.py`
+geschnitten (gleiche Quelle → gleiche Bytes). Nur `/hy/` verweist auf die Schrift (`html[lang='hy']` in
+`src/styles/global.css`) und lädt sie vor; `unicode-range` schickt Zeichen außerhalb der Untermenge (✓ → ⋯, Kyrillisch,
+Arabisch in der Sprachwahl) zur Systemschrift. `font-display: block`: lieber bis zu 3 s unsichtbar als armenischer Text
+in einer Systemschrift. Überschriften haben mehr Zeilenhöhe (h1 1,1, h2 1,08), weil Unterlängen tief (bis 0,25 em) und
+Oberlängen hoch (bis 0,77 em) reichen; die Markierung „Ծան“ liegt hinter der Schrift, damit sie keine Unterlängen
+verdeckt. `npm run pruefen` misst, dass jeder Text mit armenischen Buchstaben in dieser Schrift gezeichnet wird, dass `/hy/`
+genau die drei Dateien lädt und keine andere Sprache sie lädt.
+
+**Schalter.** `APP.armenischInDerApp` in `src/config/site.ts` (heute `false`), unabhängig von `APP.russischInDerApp`,
+siehe Abschnitt 0. Text des Hinweises: `appSprachen.hinweis` in `src/i18n/hy.ts`.
+
+**Glossar** (Website und künftige App-Übersetzung; ein armenisches Wort je Begriff):
+
+| Deutsch | Armenisch | Hinweis |
+|---|---|---|
+| Paket | ծանրոց | auch im Suchtreffer-Beispiel „Ծան“ |
+| Paketshop (Annahme- und Ausgabestelle) | ծանրոցների կետ | „Die App für deinen Paketshop“ → „Հավելված քո ծանրոցների կետի համար“; unsicher, siehe unten |
+| Späti, Kiosk | Späti (թաղային խանութ), կրպակ | „Späti“ bleibt erkennbar |
+| Paketdienst | առաքման ծառայություն | „pro Paketdienst“ → „յուրաքանչյուր առաքման ծառայության համար“ |
+| Sonstige (Paketdienst in der App) | Այլ | als Bezeichnung in «…» |
+| Label (Versandetikett) | պիտակ | nur das Etikett auf dem Paket |
+| Schild am Regal / Regale beschriften | գրություն / անուն դնել | nicht „պիտակ“, damit Label eindeutig bleibt; „ցուցանակ“ (Ladenschild) und „մակագրել“ (buchsprachlich) nach der Zweitlesung ersetzt |
+| Lagerort | պահման վայր | Mehrzahl պահման վայրեր |
+| Regal | դարակ | „Regal 1“ → „Դարակ 1“ |
+| Fach | խցիկ | „Regal 2 · Fach 1“ → „Դարակ 2 · խցիկ 1“ |
+| Lagerfrist | պահման ժամկետ | Einstellung „Lagerfristen“ → «Պահման ժամկետներ» |
+| überfällig | ժամկետանց | „rot markiert“ → „նշվում են կարմիրով“ |
+| Eingang (Annahme eines Pakets) | ընդունում | „beim Eingang“ → „ընդունման ժամանակ“ |
+| Abholung (Herausgabe an den Kunden) | հանձնում | Sicht des Ladens: der Laden händigt aus |
+| als abgeholt markieren | նշել որպես հանձնված | Knopf: «Նշել որպես հանձնված» |
+| Abholbestätigung beim Paketdienst | հանձնման հաստատում | |
+| Kunde | հաճախորդ | |
+| Aushilfe | օգնական | geschlechtsneutral |
+| Tresen | վաճառասեղան | |
+| Nummer | համար | „Nummer 5“ → „5 համարը“ / „համար 5“ |
+| Vor- oder Nachname | անուն կամ ազգանուն | „3 Buchstaben vom Namen“ → „անվան կամ ազգանվան 3 տառ“ |
+| (3 Buchstaben) tippen, eintippen | մուտքագրել | auf einen Knopf tippen → սեղմել |
+| scannen / Scanner | սկանավորել / սկաներ | |
+| Texterkennung / Erkennung korrigieren | տեքստի ճանաչում / ուղղել ճանաչման սխալը | |
+| Suche (Funktion) | որոնում | im Erzähltext „suchen“ auch փնտրել |
+| Liste / „Alle Pakete“ | ցանկ / «Բոլոր ծանրոցները» | filtern → զտել, Filter → զտիչ |
+| Einstellungen | Կարգավորումներ | so auch Google Play auf Armenisch |
+| Darstellung (Einstellung) | Տեսք | |
+| hell / dunkel | բաց / մուգ (թեմա) | |
+| Schriftgröße | տառաչափ | „vier Schriftgrößen“ → „տառաչափի չորս տարբերակ“ |
+| Blitz(licht) | լուսաթարթիչ | |
+| Tutorial | ուղեցույց | |
+| Benachrichtigung | ծանուցում | |
+| Konto / ohne Konto | հաշիվ / առանց հաշվի | so auch Google („Google հաշիվ“) |
+| Abo | բաժանորդագրություն | Abo abschließen → բաժանորդագրվել |
+| Testphase | փորձաշրջան | „30 Tage gratis testen“ → «Փորձիր 30 օր անվճար» |
+| gratis | անվճար | nur mit Preis im selben Block (Build-Regel) |
+| kündigen | չեղարկել (բաժանորդագրությունը) | |
+| verlängert sich automatisch | ավտոմատ երկարաձգվում է | so Android auf Armenisch; nicht „ինքնաբերաբար“ (heißt eher „spontan“). 24 Stunden vorher: „ոչ ուշ, քան … 24 ժամ առաջ“ |
+| inkl. MwSt. | ներառյալ ԱԱՀ | |
+| Store (allgemein) | հավելվածների խանութ | App Store, Google Play bleiben lateinisch |
+| App / herunterladen | հավելված / ներբեռնել | |
+| Datenschutzerklärung / AGB / Support | գաղտնիության քաղաքականություն / պայմաններ / աջակցություն | |
+| Zahlungen & Abos (Google Play) | Վճարումներ և բաժանորդագրություններ | Wortlaut von Google Play (hy), geprüft 12/2026 |
+| Abonnements, Abo kündigen (iPhone) | Բաժանորդագրություններ, Չեղարկել բաժանորդագրությունը | iOS hat keine armenische Oberfläche (Apple, 12/2026): Übersetzung, die FAQ sagt das |
+| Clip / Tipp / Reel | հոլովակ / խորհուրդ / Ռիլս | |
+
+**Offen für die Gegenleser** (nicht geprüft, bewusst so entschieden): „ծանրոցների կետ“ für Paketshop (Alternative
+„ծանրոցների ընդունման կետ“); „-ը“ oder „-ն“ vor Wörtern mit ե-, ո-, և- („Apple-ը և“, „ծանրոցը որպես“); „Ռիլս“ für Reel;
+„Բացել դիտարկիչում“ für „Im Browser öffnen“ (Instagram und TikTok haben keine armenische Oberfläche, der Knopf heißt dort
+so, wie das Handy eingestellt ist); „Չեղարկել բաժանորդագրությունը“ als Name des Google-Play-Knopfs (nicht geprüft).

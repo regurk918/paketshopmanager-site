@@ -5,7 +5,7 @@
 import StoreCta from './StoreCta.astro';
 import Symbol from './Symbol.astro';
 import type { Kampagne } from '../lib/store';
-import RuHinweis from './RuHinweis.astro';
+import AppSprachHinweis from './AppSprachHinweis.astro';
 import { seitenTexte, appSprachen, fuellen } from '../i18n';
 
 interface Props {
@@ -33,7 +33,7 @@ const sprachen = appSprachen(t);
     }
   </h1>
   <p class="hero-unter">{unterzeile}</p>
-  <RuHinweis />
+  <AppSprachHinweis />
   <StoreCta platz="hero" kampagne={kampagne} beobachten />
   <ul class="fakten">
     {

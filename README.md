@@ -7,8 +7,9 @@ Grundlage ist das freigegebene Konzept `Konzepte/landingpage-konzept.md` (liegt 
 - Reel-Landepfade `/schlange/`, `/paketberg/`, `/preis/` (eigener Hero, eigene Kampagnen-Kennung, eigenes Vorschaubild)
 - Das Regal: begrenzter Feed, Seiten `/regal/2/` … zum Nachladen und für Besucher ohne JavaScript
 - `/qr/`: Weiche für QR-Codes (schickt je nach Handy in den passenden Store)
-- Fünf Sprachen: Deutsch an der Wurzel, Englisch `/en/`, Türkisch `/tr/`, Arabisch `/ar/` (rechts nach links), Russisch `/ru/`, jeweils alle
-  Seiten oben mit denselben Unterpfaden; Sprachumschalter im Kopf und im Footer; automatische Sprachwahl nach Browsersprache
+- Sechs Sprachen: Deutsch an der Wurzel, Englisch `/en/`, Türkisch `/tr/`, Arabisch `/ar/` (rechts nach links), Russisch `/ru/`,
+  Armenisch `/hy/`, jeweils alle Seiten oben mit denselben Unterpfaden; Sprachumschalter im Kopf und im Footer; automatische
+  Sprachwahl nach Browsersprache
 - Rechtstexte als eigene Leseseiten: `/impressum/`, `/datenschutz/`, `/agb/`, `/support/`, `/en/privacy/`, `/en/terms/`,
   `/en/support/` (immer `noindex`; Quelle `src/recht/`)
 - `404.html` (plus `/<sprache>/404/`), `robots.txt`, `sitemap.xml` (alle Sprachen mit hreflang)
@@ -81,13 +82,15 @@ npm run pruefen                                # Ende-zu-Ende im Browser (Playwr
 BILDER=1 npm run pruefen                       # dazu Screenshots nach docs/screenshots/
 ```
 
-`npm run pruefen` läuft für alle fünf Sprachen: Es crawlt alle Seiten, Links und Bilder (dazu `lang`, `dir`, canonical,
+`npm run pruefen` läuft für alle sechs Sprachen: Es crawlt alle Seiten, Links und Bilder (dazu `lang`, `dir`, canonical,
 hreflang, Store- und Rechtslinks je Sprache), testet Mini-Suche, Sticky-Leiste, Plan-B-Blatt (auch gespiegelt auf Arabisch),
 Feed (2× automatisch, dann Knopf, dann Schlusskarte), reduzierte Bewegung, Reel-Pfade, Kampagnen-Kennungen, QR-Weiche,
 die automatische Sprachwahl mit nachgestellten Browsersprachen (mit und ohne gespeicherte Wahl, ohne JavaScript, als
 Googlebot), den Sprachumschalter (Tastatur, Escape, Wahl merken, Kampagne mitnehmen), die Rechtstexte (wortgleich mit
 `src/recht/`, keine Umleitung, Ziele der alten Adressen), Geräteerkennung, die Seite ohne JavaScript, Überlauf bei 360/390 px
-und axe-core (WCAG 2.2 AA) auf jeder Seite, auch rechts-nach-links. Es schickt keine Anfrage nach außen (Stores werden abgefangen).
+und axe-core (WCAG 2.2 AA) auf jeder Seite, auch rechts-nach-links, dazu die Sprachen der App in allen vier Stellungen der
+Schalter für Russisch und Armenisch (drei davon in eigenen Builds), die Schriften je Sprache und auf Armenisch Satzzeichen
+und Anrede. Es schickt keine Anfrage nach außen (Stores werden abgefangen).
 
 ## Gestaltung: „Story“
 
@@ -106,8 +109,8 @@ Slide auf Pflaume (`#1B1036`), oben füllt sich die Story-Leiste beim Scrollen, 
 Regeln: nie Weiß auf `#14B8A6` (2,5:1). Fokusrahmen Weiß auf dunklen, Pflaume auf hellen Slides. Pink (`#FF7EB6`) nur als
 kleiner Sticker-Akzent (Chips, Typ-Etiketten, Farbkante des Frage-Stickers). Schrift: Bricolage Grotesque 800 für
 Überschriften und Zahlen (Untermenge, 18 KB, plus 2 KB für ş/ğ/İ), Cairo 800 für arabische Überschriften (Untermenge,
-11,7 KB, nur auf `/ar/`), Geologica 800 für alle Überschriften auf `/ru/` (Untermenge mit Kyrillisch, 12 KB), sonst
-Systemschrift. Rechts-nach-links: Abstände logisch (`inline-start/end`), Sticker kippen
+11,7 KB, nur auf `/ar/`), Geologica 800 für alle Überschriften auf `/ru/` (Untermenge mit Kyrillisch, 12 KB), Noto Sans
+Armenian (400, 700, 800; je rund 16 KB, nur auf `/hy/`) für Überschriften und Text auf `/hy/`, sonst Systemschrift. Rechts-nach-links: Abstände logisch (`inline-start/end`), Sticker kippen
 gespiegelt (`--spiegel`), Story-Leiste füllt sich von rechts. Bewegung: Sticker ploppen federnd
 auf; bei reduzierter Bewegung steht alles still und gerade.
 
@@ -119,8 +122,9 @@ Bewusst noch keins (Tool nicht gewählt). Alle Ereignisse aus dem Konzept (`stor
 
 ```
 src/
-  content/            Inhalte (Drop-in): regal/, reels/, fragen/ – je ein Ordner pro Sprache (de = Quelle, en, tr, ar)
-  i18n/               Oberflächentexte de.ts (Quelle), en.ts, tr.ts, ar.ts; sprachen.ts (Pfade); sprachwahl.ts (Sprachwahl)
+  content/            Inhalte (Drop-in): regal/, reels/, fragen/ – je ein Ordner pro Sprache (de = Quelle, en, tr, ar, ru, hy)
+  i18n/               Oberflächentexte de.ts (Quelle), en.ts, tr.ts, ar.ts, ru.ts, hy.ts; sprachen.ts (Pfade); sprachwahl.ts
+                      (Sprachwahl); app-sprachen.ts (Sprachen der App je nach Schalter)
   recht/              Rechtstexte (unveränderte HTML-Quellen von psm.regurk.ie)
   content.config.ts   Schema mit deutschen Fehlermeldungen
   integrations/       inhalt-pruefung.mjs: Tabu-Wörter, „gratis“ ohne Preis, Dateigrößen, Paketdienst-Farben, Datum
@@ -136,7 +140,7 @@ src/
 public/og/            Vorschaubilder fürs Teilen (je Sprache); public/favicon.svg + PNG-Icons (beides: npm run og)
 public/_redirects     alte Pfade der Rechtstexte (für Cloudflare)
 redirects/            psm-regurk-ie.json: Weiterleitungsliste psm.regurk.ie → paketshopmanager.app
-scripts/              og-bilder.mjs, pruefen.mjs
+scripts/              og-bilder.mjs, pruefen.mjs, schrift-ru.py, schrift-hy.py (Schrift-Untermengen)
 docs/screenshots/     Screenshots der Prüfung
 ```
 
@@ -146,4 +150,5 @@ Impressum, Datenschutz, AGB und Support sind seit dem Umzug von `psm.regurk.ie` 
 Wortlaut unverändert übernommen, siehe AGENTS.md Rezept 11). Sie tragen immer `noindex`. Die alten Adressen leiten dauerhaft
 um (`redirects/psm-regurk-ie.json`). Die Datenschutzerklärung beschreibt bisher nur die App; der Abschnitt zur Website fehlt
 noch und kommt vom Anwalt.
-Schriften: Bricolage Grotesque, Cairo und Geologica (alle SIL OFL 1.1), selbst gehostet, Lizenzen in `src/assets/fonts/lizenzen/`.
+Schriften: Bricolage Grotesque, Cairo, Geologica und Noto Sans Armenian (alle SIL OFL 1.1), selbst gehostet, Lizenzen in
+`src/assets/fonts/lizenzen/`.

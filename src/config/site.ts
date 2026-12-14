@@ -1,5 +1,6 @@
 // Feste Fakten der Seite an einer Stelle. Nur Fakten aus dem Konzept, nichts erfinden.
 import { url } from '../lib/pfad';
+import type { Sprache } from '../i18n/sprachen';
 import { IMPRESSUM_PFAD, RECHT_PFADE } from '../lib/recht';
 
 /** Vorschau oder Start: kommt aus der Umgebungsvariable SITE_LAUNCHED (astro.config.mjs). */
@@ -17,9 +18,14 @@ export const APP = {
   support: 'support@paketshopmanager.app',
   /** SCHALTER: Spricht die App Russisch? Heute nicht (Russisch kommt mit App-Version 1.1.0; 1.0.2 kann Deutsch,
    *  Englisch, Türkisch, Arabisch). Solange false: /ru/ zeigt den Hinweis „Russische Version kommt bald“, und Russisch
-   *  steht in keiner Sprachliste der App (alle fünf Sprachen). Nach dem Release von 1.1.0 auf true setzen: Der Hinweis
-   *  verschwindet, Russisch steht in allen Listen (Hero, Funktionen, Steckbrief, FAQ, Regal, JSON-LD). */
+   *  steht in keiner Sprachliste der App (alle sechs Sprachen). Nach dem Release von 1.1.0 auf true setzen: Der Hinweis
+   *  verschwindet, Russisch steht in allen Listen (Hero, Funktionen, Steckbrief, FAQ, Regal, JSON-LD, Hinweis auf /hy/). */
   russischInDerApp: false as boolean,
+  /** SCHALTER: Spricht die App Armenisch? Heute nicht (kommt mit einer späteren App-Version). Genau wie
+   *  russischInDerApp, unabhängig davon: Solange false, zeigt /hy/ den Hinweis „Armenisch kommt bald“ (er nennt die
+   *  Sprachen der App heute, mit Russisch, sobald russischInDerApp true ist), und Armenisch steht in keiner Sprachliste
+   *  der App. Nach dem Release auf true setzen, bauen, npm run pruefen. Die Listen baut src/i18n/app-sprachen.ts. */
+  armenischInDerApp: false as boolean,
   appStoreId: '6777671866',
   playId: 'com.paketshop.manager',
 } as const;
@@ -27,7 +33,7 @@ export const APP = {
 /** Rechtstexte sind Seiten dieser Website (Quelle: src/recht/). Es gibt sie auf Deutsch und Englisch;
  *  das Impressum ist eine einzige zweisprachige Seite. Deutsche Seiten verlinken die deutschen Fassungen,
  *  alle anderen die englischen. Adressen mit Basis-Pfad, fertig für href. */
-export function recht(sprache: 'de' | 'en' | 'tr' | 'ar' | 'ru') {
+export function recht(sprache: Sprache) {
   const s = sprache === 'de' ? 'de' : 'en';
   const p = RECHT_PFADE[s];
   const vor = s === 'de' ? '' : '/en';
@@ -52,4 +58,4 @@ export const PREIS = {
 // Alle Texte der Oberfläche stehen in src/i18n/<sprache>.ts.
 
 /** Pfade, die kein Reel-Ordner belegen darf. */
-export const RESERVIERTE_PFADE = ['regal', 'qr', '404', 'tr', 'ar', 'en', 'ru', 'de', '_astro', 'og', 'datenschutz', 'agb', 'support', 'impressum', 'privacy', 'terms'];
+export const RESERVIERTE_PFADE = ['regal', 'qr', '404', 'tr', 'ar', 'en', 'ru', 'hy', 'de', '_astro', 'og', 'datenschutz', 'agb', 'support', 'impressum', 'privacy', 'terms'];

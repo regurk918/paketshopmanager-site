@@ -1,0 +1,22 @@
+---
+// Hinweis „Die App spricht diese Sprache noch nicht, sie kommt bald“ – auf Seiten einer Sprache, die die App noch
+// nicht kann (heute /ru/ und /hy/, je nach den Schaltern APP.russischInDerApp und APP.armenischInDerApp in
+// src/config/site.ts). Steht vor dem ersten Download-Knopf, beim Schluss-CTA und auf der QR-Weiche. Der Satz nennt die
+// Sprachen der App heute (gebaut wie jede andere Sprachliste, deshalb mit data-app-sprachen markiert).
+// Verschwindet, sobald der Schalter der Sprache auf true steht.
+import Symbol from './Symbol.astro';
+import { seitenTexte, appSpracheFehlt, appSprachen } from '../i18n';
+
+const { sprache, t } = seitenTexte(Astro.url);
+const text = appSpracheFehlt(sprache) ? t.appSprachen.hinweis : '';
+const [vor, nach = ''] = text.split('{satz}');
+---
+
+{
+  text && (
+    <p class="app-sprache-hinweis" data-app-hinweis={sprache}>
+      <Symbol name="sprachen" />
+      <span>{vor}<span data-app-sprachen>{appSprachen(t).satz}</span>{nach}</span>
+    </p>
+  )
+}

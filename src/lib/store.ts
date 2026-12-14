@@ -62,7 +62,7 @@ export function kampagneAusParametern(grund: Kampagne, p: URLSearchParams): Kamp
   return { campaign, ct: teile.join('-').slice(0, 30), source, medium: medium || 'social' };
 }
 
-/** Store-Link mit Kampagne. sprache = Sprache der Seite ('de', 'en', 'tr', 'ar', 'ru'). */
+/** Store-Link mit Kampagne. sprache = Sprache der Seite ('de', 'en', 'tr', 'ar', 'ru', 'hy'). */
 export function storeHref(store: Store, k: Kampagne, sprache = 'de'): string {
   if (store === 'ios') {
     const q = new URLSearchParams();

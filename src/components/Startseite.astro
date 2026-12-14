@@ -20,7 +20,7 @@ import type { Kampagne } from '../lib/store';
 import { APP, PREIS } from '../config/site';
 import { absolut } from '../lib/pfad';
 import { APP_STORE_URL, APP_STORE_URL_NEUTRAL, PLAY_URL } from '../lib/store';
-import { seitenTexte, mitAppSprachen } from '../i18n';
+import { seitenTexte, mitAppSprachen, appSprachCodes } from '../i18n';
 import { pfadIn } from '../i18n/sprachen';
 
 interface Props {
@@ -48,8 +48,8 @@ const jsonLd: object[] = [
     name: APP.name,
     operatingSystem: t.jsonLd.os,
     applicationCategory: 'BusinessApplication',
-    // Sprachen der App (nicht der Website): Russisch erst, wenn APP.russischInDerApp gesetzt ist.
-    inLanguage: ['de', 'en', 'tr', 'ar', ...(APP.russischInDerApp ? ['ru'] : [])],
+    // Sprachen der App (nicht der Website): Russisch und Armenisch erst, wenn ihr Schalter in src/config/site.ts steht.
+    inLanguage: appSprachCodes(),
     url: start,
     downloadUrl: [appStore, playUrl],
     description: t.meta.description,

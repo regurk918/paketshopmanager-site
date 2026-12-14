@@ -4,6 +4,9 @@ import schrift from '../assets/fonts/bricolage-800.woff2?url';
 import schriftTr from '../assets/fonts/bricolage-800-tr.woff2?url';
 import schriftAr from '../assets/fonts/cairo-800-arabisch.woff2?url';
 import schriftRu from '../assets/fonts/geologica-800-ru.woff2?url';
+import schriftHy800 from '../assets/fonts/noto-sans-armenian-800.woff2?url';
+import schriftHy400 from '../assets/fonts/noto-sans-armenian-400.woff2?url';
+import schriftHy700 from '../assets/fonts/noto-sans-armenian-700.woff2?url';
 import Kopf from '../components/Kopf.astro';
 import Fuss from '../components/Fuss.astro';
 import Leiste from '../components/Leiste.astro';
@@ -13,7 +16,7 @@ import { APP, LAUNCHED } from '../config/site';
 import { absolut, url } from '../lib/pfad';
 import { grundKampagne, type Kampagne } from '../lib/store';
 import { seitenTexte, fuellen } from '../i18n';
-import { SPRACH_INFO, pfadIn, seitenPfad } from '../i18n/sprachen';
+import { PRAEFIXE, SPRACH_INFO, pfadIn, seitenPfad } from '../i18n/sprachen';
 import { BOT_MUSTER, sprachZiel } from '../i18n/sprachwahl';
 import { seitenJeSprache, sprachfassungen } from '../lib/seiten';
 
@@ -59,11 +62,13 @@ const andereLocales = fassungen.filter((f) => f.sprache !== sprache).map((f) => 
 const hatSchriftTr = sprache === 'tr';
 const hatSchriftAr = sprache === 'ar';
 // Russisch: Überschriften ganz in Geologica (Kyrillisch), Bricolage wird dort nicht gebraucht.
+// Armenisch: Überschriften und Text ganz in Noto Sans Armenian (drei Schnitte), Bricolage auch nicht.
 const istRu = sprache === 'ru';
+const istHy = sprache === 'hy';
 
-// Wurzel-404 (erkennung="404"): Adressen unter /en|tr|ar|ru/ gehen auf die 404 dieser Sprache (für alle).
+// Wurzel-404 (erkennung="404"): Adressen unter /en|tr|ar|ru|hy/ gehen auf die 404 dieser Sprache (für alle).
 // Automatische Sprachwahl (nur deutsche Seiten, nur mit JavaScript, nie für Crawler):
-// Bevorzugt der Browser Englisch, Türkisch oder Arabisch und hat der Besucher nicht selbst gewählt,
+// Bevorzugt der Browser eine der anderen Sprachen der Seite und hat der Besucher nicht selbst gewählt,
 // geht es vor dem ersten Rendern auf dieselbe Seite in seiner Sprache – Pfad, Parameter und Anker bleiben.
 // Die Entscheidung trifft sprachZiel() aus src/i18n/sprachwahl.ts (eingebettet, dieselbe Funktion
 // kann eine Edge-Funktion mit Accept-Language nutzen).
@@ -75,7 +80,7 @@ if (sprache === 'de' && erkennung !== 'aus') {
 var Z=${sprachZiel.toString()};
 var n=navigator,b=${JSON.stringify(basis)},S=${JSON.stringify(seiten)},F=${JSON.stringify(erkennung === '404')};
 var p=location.pathname;if(p.indexOf(b)===0)p=p.slice(b.length);
-var m=p.match(/^\\/(en|tr|ar|ru)\\//);
+var m=p.match(/^\\/(${PRAEFIXE})\\//);
 if(F&&m){location.replace(b+'/'+m[1]+'/404/');return;}
 if(${BOT_MUSTER.toString()}.test(n.userAgent||''))return;
 var g=null;try{g=localStorage.getItem('psm-sprache');}catch(e){}
@@ -129,6 +134,8 @@ location.replace(b+'/'+z+s+location.search+location.hash);
 
     {istRu ? (
       <link rel="preload" href={schriftRu} as="font" type="font/woff2" crossorigin />
+    ) : istHy ? (
+      [schriftHy800, schriftHy400, schriftHy700].map((s) => <link rel="preload" href={s} as="font" type="font/woff2" crossorigin />)
     ) : (
       <link rel="preload" href={schrift} as="font" type="font/woff2" crossorigin />
     )}

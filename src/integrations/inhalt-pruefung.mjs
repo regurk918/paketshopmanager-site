@@ -10,28 +10,62 @@ const KB = 1024;
 const MB = 1024 * 1024;
 
 // Wörter, die auf der Seite nichts verloren haben (Owner-Regel: nichts Erfundenes, nichts Absolutes) –
-// in allen fünf Sprachen. Gilt für jede Inhaltsdatei und für die Oberflächentexte in src/i18n/.
+// in allen sechs Sprachen. Gilt für jede Inhaltsdatei und für die Oberflächentexte in src/i18n/.
 const TABU = [
-  { muster: /bewertung|\bratings?\b|\breviews?\b|değerlendirme|puanla|تقييم|مراجعات|рейтинг|отзыв|оценки пользовател/iu, grund: 'Es gibt keine Bewertungen auf der Seite.' },
+  { muster: /bewertung|\bratings?\b|\breviews?\b|değerlendirme|puanla|تقييم|مراجعات|рейтинг|отзыв|оценки пользовател|գնահատական|վարկանիշ|կարծիքներ/iu, grund: 'Es gibt keine Bewertungen auf der Seite.' },
   { muster: /[★☆⭐]/u, grund: 'Keine Sterne: es gibt keine Bewertungen.' },
-  { muster: /kunden sagen|customers say|müşterilerimiz|müşteriler diyor|يقول عملاؤنا|آراء العملاء|клиенты говорят|наши клиенты/iu, grund: 'Keine Testimonials.' },
-  { muster: /nutzer vertrauen|trusted by|kullanıcı güveniyor|يثق بنا|доверяют нам|пользователей доверяют|тысячи пользователей|тысяч пользователей/iu, grund: 'Keine Nutzerzahlen.' },
+  { muster: /kunden sagen|customers say|müşterilerimiz|müşteriler diyor|يقول عملاؤنا|آراء العملاء|клиенты говорят|наши клиенты|հաճախորդներն ասում|մեր հաճախորդները|հաճախորդների կարծիք/iu, grund: 'Keine Testimonials.' },
+  { muster: /nutzer vertrauen|trusted by|kullanıcı güveniyor|يثق بنا|доверяют нам|пользователей доверяют|тысячи пользователей|тысяч пользователей|վստահում են մեզ|օգտատերեր(?:ը)? վստահում|հազարավոր օգտատեր/iu, grund: 'Keine Nutzerzahlen.' },
   {
-    muster: /dsgvo-konform|gdpr[- ]compliant|kvkk uyumlu|gdpr uyumlu|متوافق مع (?:اللائحة|gdpr)|соответств[а-яё]* (?:требованиям )?(?:gdpr|dsgvo|общему регламенту)|совместим[а-яё]* с gdpr/iu,
+    muster: /dsgvo-konform|gdpr[- ]compliant|kvkk uyumlu|gdpr uyumlu|متوافق مع (?:اللائحة|gdpr)|соответств[а-яё]* (?:требованиям )?(?:gdpr|dsgvo|общему регламенту)|совместим[а-яё]* с gdpr|համապատասխան[\u0561-\u0587]* (?:է )?(?:gdpr|dsgvo|տվյալների պաշտպանության ընդհանուր կանոնակարգ)|(?:gdpr|dsgvo)[-\u0561-\u0587]* համապատասխան/iu,
     grund: 'Keine absoluten Rechtsaussagen. Besser: „Daten bleiben auf deinem Handy“.',
   },
-  { muster: /testsieger|marktführer|\bawards?\b|market leader|ödül|pazar lideri|جائزة|الرائد في السوق|наград|преми[яию]|лидер рынка/iu, grund: 'Keine erfundenen Auszeichnungen.' },
+  { muster: /testsieger|marktführer|\bawards?\b|market leader|ödül|pazar lideri|جائزة|الرائد في السوق|наград|преми[яию]|лидер рынка|մրցանակ|շուկայի առաջատար/iu, grund: 'Keine erfundenen Auszeichnungen.' },
   {
-    muster: /offline|ohne internet|kein internet|without (?:an )?internet|no internet|internet gerekmez|لا يحتاج (?:إلى )?(?:ال)?إنترنت|çevrimdışı|internetsiz|internet olmadan|بدون إنترنت|دون اتصال|بلا إنترنت|офлайн|оффлайн|без интернета|без подключения к интернету|интернет не нужен|не нужен интернет/iu,
+    muster: /offline|ohne internet|kein internet|without (?:an )?internet|no internet|internet gerekmez|لا يحتاج (?:إلى )?(?:ال)?إنترنت|çevrimdışı|internetsiz|internet olmadan|بدون إنترنت|دون اتصال|بلا إنترنت|офлайн|оффлайн|без интернета|без подключения к интернету|интернет не нужен|не нужен интернет|օֆլայն|անցանց|առանց ինտերնետ|առանց համացանց|ինտերնետ(?:ի կարիք| պետք) չ|համացանց(?:ի կարիք| պետք) չ/iu,
     grund: '„Offline“ ist noch nicht geprüft (Flugmodus-Test, Konzept Abschnitt 13). Bis dahin nicht bewerben.',
   },
 ];
 
 // „Gratis“ in jeder Sprache: steht es da, muss im selben Block (Datei) auch der Preis stehen.
-const GRATIS = /gratis|kostenlos|\bfree\b|ücretsiz|bedava|مجان|бесплатн/iu;
+const GRATIS = /gratis|kostenlos|\bfree\b|ücretsiz|bedava|مجان|бесплатн|անվճար|ձրի/iu;
+
+// Armenisch (src/content/*/hy/ und src/i18n/hy.ts): Regeln, die nur dort gelten. Geprüft wird jede Zeile einer
+// Inhaltsdatei bzw. jeder String in hy.ts, der armenische Buchstaben enthält.
+const ARMENISCH = /[\u0531-\u0556\u0561-\u0587]/u;
+const HY_REGELN = [
+  {
+    // Armenisch fragt mit ՞ über dem betonten Vokal und ruft mit ՜, der Satz endet mit ։ – nie mit „?“ oder „!“.
+    muster: /[?!]/u,
+    grund: 'Lateinisches „?“ oder „!“ in armenischem Text. Frage: ՞ über dem betonten Vokal des Frageworts, Satzende ։ (z. B. „Ինչպե՞ս չեղարկեմ։“); Ausruf: ՜.',
+  },
+  {
+    // Die Seite duzt (դու). Höfliche Formen: դուք, Ձեր/ձեր, ձեզ…, das Hilfsverb եք/չեք („կարող եք“).
+    muster: /(?<![\u0531-\u0587])(?:դուք|ձեր[ըն]?|ձեզ[\u0561-\u0587]*|եք|չեք)(?![\u0531-\u0587])/iu,
+    grund: 'Höfliche Anrede (դուք/Ձեր/ձեզ/եք). Die Seite duzt: դու, քո, քեզ, „կարող ես“, Imperativ „սկանավորիր“.',
+  },
+  {
+    // Ostarmenisch in der Rechtschreibung der Republik Armenien: kein „իւ“, kein „-երէն“ (klassisch), kein „կը“ (westarmenisch).
+    muster: /իւ|երէն|(?<![\u0531-\u0587])կը(?![\u0531-\u0587])/iu,
+    grund: 'Klassische oder westarmenische Schreibung (իւ, -երէն, կը + Verb). Ostarmenisch, reformierte Rechtschreibung: յու, -երեն, „կգրես“/„գրում ես“.',
+  },
+];
+
+/** Verstöße gegen die armenischen Regeln in einer Liste von Texten (Zeilen oder Strings). */
+function armenischFehler(texte, rel) {
+  const fehler = [];
+  for (const text of texte) {
+    if (!ARMENISCH.test(text)) continue;
+    for (const { muster, grund } of HY_REGELN) {
+      const m = text.match(muster);
+      if (m) fehler.push(`${rel}: ${grund} Gefunden: „${m[0]}“ in „${text.trim().slice(0, 80)}“.`);
+    }
+  }
+  return fehler;
+}
 
 // Status „noch nicht gegengelesen“ (Standardwert der Übersetzungen). Blockiert nichts, wird nur gezählt.
-const NICHT_GEGENGELESEN = /^(not yet proofread|henüz anadili|لم يراجعها|ещё не вычитано)/;
+const NICHT_GEGENGELESEN = /^(not yet proofread|henüz anadili|لم يراجعها|ещё не вычитано|դեռ չի ստուգվել)/;
 
 // Signalfarben der Paketdienste und die Farben aus App-Icon/Feature-Grafik. Tabu in SVGs.
 const PAKETDIENST_FARBEN = [
@@ -80,7 +114,7 @@ function quellTyp(inhalt, datei) {
 /** Wo eine Übersetzung ihre deutsche Quelle hat (für „Übersetzung ohne Quelle“). */
 function quelleFuer(inhalt, datei) {
   const [art, sprache, name] = relative(inhalt, datei).split(/[\\/]/);
-  if (!['en', 'tr', 'ar', 'ru'].includes(sprache) || !name) return null;
+  if (!['en', 'tr', 'ar', 'ru', 'hy'].includes(sprache) || !name) return null;
   const ohne = name.replace(/\.md$/, '');
   if (art === 'regal' || art === 'reels') return join(inhalt, art, 'de', ohne, 'index.md');
   if (art === 'fragen') return join(inhalt, art, 'de', name);
@@ -89,7 +123,7 @@ function quelleFuer(inhalt, datei) {
 
 /** Wie viele Übersetzungen sind noch nicht von einem Muttersprachler gegengelesen? (nur zur Info) */
 export function offeneGegenlesungen(wurzel) {
-  const zaehler = { en: 0, tr: 0, ar: 0, ru: 0 };
+  const zaehler = { en: 0, tr: 0, ar: 0, ru: 0, hy: 0 };
   const inhalt = join(wurzel, 'src', 'content');
   for (const datei of alleDateien(inhalt)) {
     const sprache = relative(inhalt, datei).split(/[\\/]/)[1];
@@ -113,13 +147,18 @@ export function pruefeInhalte(wurzel) {
 
   // Oberflächentexte: dieselben Wort-Regeln wie für den Inhalt.
   for (const datei of alleDateien(join(wurzel, 'src', 'i18n'))) {
-    if (!/[\\/](de|en|tr|ar|ru)\.ts$/.test(datei)) continue;
+    if (!/[\\/](de|en|tr|ar|ru|hy)\.ts$/.test(datei)) continue;
     const quelle = readFileSync(datei, 'utf8');
     const rel = relative(wurzel, datei);
     for (const { muster, grund } of TABU) {
       if (muster.test(quelle)) fehler.push(`${rel}: verbotenes Wort (${muster.source}). ${grund}`);
     }
     if (GRATIS.test(quelle) && !PREIS.test(quelle)) fehler.push(`${rel}: „gratis“ ohne Preis.`);
+    // Armenisch: nur die Strings (Kommentare dürfen Deutsch mit „?“ enthalten).
+    if (/[\\/]hy\.ts$/.test(datei)) {
+      const strings = [...quelle.matchAll(/'((?:[^'\\\n]|\\.)*)'/g)].map((m) => m[1]);
+      fehler.push(...armenischFehler(strings, rel));
+    }
   }
 
   for (const datei of dateien) {
@@ -136,9 +175,11 @@ export function pruefeInhalte(wurzel) {
 
       if (GRATIS.test(quelle) && !PREIS.test(quelle)) {
         fehler.push(
-          `${rel}: „gratis“/„free“/„ücretsiz“/„مجانًا“/„бесплатно“ ohne Preis. Im selben Block muss der Preis stehen, z. B. „danach 1,99 €/Monat“.`,
+          `${rel}: „gratis“/„free“/„ücretsiz“/„مجانًا“/„бесплатно“/„անվճար“ ohne Preis. Im selben Block muss der Preis stehen, z. B. „danach 1,99 €/Monat“.`,
         );
       }
+
+      if (relative(inhalt, datei).split(/[\\/]/)[1] === 'hy') fehler.push(...armenischFehler(quelle.split('\n'), rel));
 
       const quelleDe = quelleFuer(inhalt, datei);
       if (quelleDe && !existsSync(quelleDe)) {

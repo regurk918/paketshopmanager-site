@@ -2096,7 +2096,61 @@ html[lang='ru'] .uebergang {
   line-height: 1.04;
 }
 
-/* ── Hinweis „Die App spricht noch kein Russisch“ (nur /ru/, Schalter APP.russischInDerApp) ───────── */
+/* ── Armenisch: Überschriften UND Fließtext in Noto Sans Armenian (SIL OFL). Bricolage hat kein Armenisch, und auf
+      eine armenische Systemschrift ist kein Verlass (Satzzeichen wie ։ ՞ ՝ fehlen mancher). Drei Schnitte mit Latein,
+      Ziffern, Satzzeichen und dem armenischen Block, je 16 KB (scripts/schrift-hy.py): 800 schmal (Breite 80, so kompakt
+      wie Bricolage) für Überschriften und Knöpfe, 400 und 700 für den Text. Nur /hy/ verweist auf sie und lädt sie
+      (vorgeladen); unicode-range lässt Zeichen außerhalb der Untermenge (Kyrillisch, Arabisch, ✓ →) zur Systemschrift.
+      font-display: block statt optional (wie bei Bricolage): Auch beim ersten Besuch über ein langsames Netz soll
+      armenischer Text nie in einer Systemschrift erscheinen. Preis: bis die 48 KB da sind (vorgeladen), bleibt Text
+      unsichtbar, höchstens 3 s; danach Systemschrift, bis die Datei ankommt. npm run pruefen prüft die Schrift je Zeile. ── */
+@font-face {
+  font-family: 'StoryHy';
+  src: url('../assets/fonts/noto-sans-armenian-800.woff2') format('woff2');
+  font-weight: 800;
+  font-display: block;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+2010, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2024, U+2026, U+20AC, U+2212, U+0531-058F;
+}
+@font-face {
+  font-family: 'StoryHyText';
+  src: url('../assets/fonts/noto-sans-armenian-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: block;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+2010, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2024, U+2026, U+20AC, U+2212, U+0531-058F;
+}
+@font-face {
+  font-family: 'StoryHyText';
+  src: url('../assets/fonts/noto-sans-armenian-700.woff2') format('woff2');
+  font-weight: 700;
+  font-display: block;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+2010, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2024, U+2026, U+20AC, U+2212, U+0531-058F;
+}
+html[lang='hy'] {
+  --etikett: 'StoryHy', system-ui, sans-serif;
+  --text: 'StoryHyText', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+/* Armenische Wörter sind lang und die Schrift hat tiefe Unterlängen (ց յ ֆ բ գ ր …, bis 0,25 em) und hohe
+   Oberlängen (ծ ն մ …, bis 0,77 em): Hero so groß wie auf /ru/, mehr Zeilenhöhe als die enge Story-Zeilenhöhe,
+   damit sich die Zeilen nicht berühren (1,1 lässt rund 0,08 em Luft). */
+html[lang='hy'] h1 {
+  font-size: clamp(2.35rem, 9.8vw, 4.8rem);
+  line-height: 1.1;
+}
+html[lang='hy'] h2,
+html[lang='hy'] .uebergang {
+  line-height: 1.08;
+}
+/* Die Markierung („Ծան“) ist so hoch wie die ganze Schrifthöhe (1,36 em) und würde sonst die Unterlängen der Zeile
+   darüber verdecken („Մուտքագրիր“). Hinter die Schrift der Überschrift legen statt darüber. */
+html[lang='hy'] h1 {
+  isolation: isolate;
+}
+html[lang='hy'] h1 mark {
+  position: relative;
+  z-index: -1;
+}
+
+/* ── Hinweis „Die App spricht diese Sprache noch nicht“ (/ru/, /hy/, Schalter in site.ts) ── */
 .app-sprache-hinweis {
   display: flex;
   gap: 10px;

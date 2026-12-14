@@ -6,7 +6,7 @@
 //   npm run pruefen            (optional: PRUEF_URL=http://127.0.0.1:4321/paketshopmanager-site  BILDER=1)
 //
 // BILDER=1 legt Screenshots in docs/screenshots/ ab (Sprachen in docs/screenshots/sprachen/).
-// Alle Abschnitte laufen für Deutsch, Englisch, Türkisch und Arabisch (rechts-nach-links).
+// Alle Abschnitte laufen für Deutsch, Englisch, Türkisch, Arabisch (rechts-nach-links), Russisch und Armenisch.
 import { chromium } from 'playwright';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
@@ -18,8 +18,19 @@ const BASIS_PFAD = new URL(BASIS).pathname;
 const BILDER = process.env.BILDER === '1';
 const bildOrdner = resolve(import.meta.dirname, '../docs/screenshots');
 const bild = (name) => join(bildOrdner, name);
-const SPRACHEN = ['de', 'en', 'tr', 'ar', 'ru'];
+const SPRACHEN = ['de', 'en', 'tr', 'ar', 'ru', 'hy'];
 const vor = (l) => (l === 'de' ? '' : '/' + l);
+/** Sprache eines Pfads ohne Basis-Pfad: '/hy/regal/2/' → 'hy', '/schlange/' → 'de'. */
+const PRAEFIX_MUSTER = new RegExp(`^\\/(${SPRACHEN.filter((l) => l !== 'de').join('|')})\\/`);
+const spracheVon = (pfad) => pfad.match(PRAEFIX_MUSTER)?.[1] || 'de';
+/** Armenische Buchstaben (ohne Satzzeichen); Zeichen, die die armenische Untermenge der Schrift enthält (wie in
+ *  scripts/schrift-hy.py), und alles, was armenischer Text nicht enthalten darf (lateinisches ? !, höfliche Anrede). */
+const ARMENISCH = /[Ա-Ֆա-և]/u;
+const IN_HY_SCHRIFT = /[ -~ -ÿı‐–—‘-‚“-„•․…€−Ա-֏]/u;
+const HY_FRAGE_AUSRUF = /[?!]/u;
+const HY_HOEFLICH = /(?<![Ա-և])(?:դուք|ձեր[ըն]?|ձեզ[ա-և]*|եք|չեք)(?![Ա-և])/iu;
+/** Texte, die trotz der beiden Muster erlaubt sind (heute keine). */
+const HY_ERLAUBT = [];
 /** Alle Seitentypen: Startseite, Reel-Landepfade, Regal-Seite, QR-Weiche, 404. */
 const SEITEN_DE = ['/', '/schlange/', '/paketberg/', '/preis/', '/regal/2/', '/qr/', '/gibt-es-nicht/'];
 const SEITEN = SPRACHEN.flatMap((l) => SEITEN_DE.map((x) => vor(l) + x));
@@ -32,13 +43,14 @@ const T = {
   tr: (await import('../src/i18n/tr.ts')).tr,
   ar: (await import('../src/i18n/ar.ts')).ar,
   ru: (await import('../src/i18n/ru.ts')).ru,
+  hy: (await import('../src/i18n/hy.ts')).hy,
 };
 const inhalt = resolve(import.meta.dirname, '../src/content');
 const feld = (text, name) => text.match(new RegExp(`^${name}:\\s*"?(.+?)"?\\s*$`, 'm'))?.[1];
 const REELS = readdirSync(join(inhalt, 'reels/de')).map((ordner) => {
   const de = readFileSync(join(inhalt, 'reels/de', ordner, 'index.md'), 'utf8');
   const h1 = { de: feld(de, 'h1') };
-  for (const l of ['en', 'tr', 'ar', 'ru']) {
+  for (const l of SPRACHEN.filter((x) => x !== 'de')) {
     const datei = join(inhalt, 'reels', l, `${ordner}.md`);
     if (existsSync(datei)) h1[l] = feld(readFileSync(datei, 'utf8'), 'h1');
   }
@@ -160,6 +172,9 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
   const jeSprache = Object.fromEntries(SPRACHEN.map((l) => [l, 0]));
   const sprachFehler = [];
   const kontaktFehler = [];
+  const hyFehler = [];
+  let hyTexte = 0;
+  let hySeiten = 0;
   const gesehen = new Set();
   const ressourcen = new Set();
   const extern = new Set();
@@ -195,21 +210,45 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
         mailtos: [...document.querySelectorAll('a[href^="mailto:"]')].map((a) => a.getAttribute('href')),
         fussMail: document.querySelector('.fuss-links a[href^="mailto:"]')?.getAttribute('href') || '',
         alteAdresse: document.documentElement.outerHTML.includes('psm@regurk.ie'),
+        // Alle Texte der Seite, die ein Mensch liest oder hört: Textknoten, Titel, Meta-Beschreibungen, Alt- und
+        // ARIA-Texte, Platzhalter und die Texte, die das Script aus data-*-Attributen einsetzt.
+        texte: [
+          document.title,
+          ...[...document.querySelectorAll('meta[name=description], meta[property^="og:"]')].map((m) => m.content),
+          ...(() => {
+            const raus = [];
+            const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+            for (let n = w.nextNode(); n; n = w.nextNode()) if (!n.parentElement.closest('script, style')) raus.push(n.textContent);
+            return raus;
+          })(),
+          ...[...document.querySelectorAll('*')].flatMap((e) =>
+            [...e.attributes].filter((a) => /^(alt|title|aria-label|placeholder|data-.*)$/.test(a.name)).map((a) => a.value),
+          ),
+        ],
       };
     });
     const pfad = u.replace(BASIS, '') || '/';
-    const sprache = pfad.match(/^\/(en|tr|ar|ru)\//)?.[1] || 'de';
+    const sprache = spracheVon(pfad);
     const istRecht = RECHT_SEITEN.includes(pfad);
     if (!istRecht) jeSprache[sprache]++;
     pruefe(`  noindex auf ${pfad}`, daten.robots === 'noindex, nofollow');
     pruefe(`  genau eine h1 auf ${pfad}`, daten.h1 === 1, String(daten.h1));
+    // Armenisch: kein lateinisches „?“/„!“ in armenischem Text, keine höfliche Anrede (die Seite duzt).
+    if (sprache === 'hy') {
+      hySeiten++;
+      for (const text of daten.texte.filter((x) => ARMENISCH.test(x) && !HY_ERLAUBT.includes(x.trim()))) {
+        hyTexte++;
+        const m = text.match(HY_FRAGE_AUSRUF) || text.match(HY_HOEFLICH);
+        if (m) hyFehler.push(`${pfad}: „${m[0]}“ in „${text.trim().slice(0, 60)}“`);
+      }
+    }
     // Sprache, Richtung, canonical und hreflang je Seite
-    const kanSprache = new URL(daten.kanonisch).pathname.replace(BASIS_PFAD, '').match(/^\/(en|tr|ar|ru)\//)?.[1] || 'de';
+    const kanSprache = spracheVon(new URL(daten.kanonisch).pathname.replace(BASIS_PFAD, ''));
     if (daten.lang !== sprache) sprachFehler.push(`${pfad}: lang=${daten.lang}`);
     if (daten.dir !== (sprache === 'ar' ? 'rtl' : 'ltr')) sprachFehler.push(`${pfad}: dir=${daten.dir}`);
     if (kanSprache !== sprache) sprachFehler.push(`${pfad}: canonical ${daten.kanonisch}`);
     // Rechtstexte gibt es nur auf Deutsch und Englisch, das Impressum nur einmal (zweisprachig, ohne hreflang).
-    const hreflangSoll = pfad === '/impressum/' ? '' : istRecht ? 'de,en,x-default' : 'ar,de,en,ru,tr,x-default';
+    const hreflangSoll = pfad === '/impressum/' ? '' : istRecht ? 'de,en,x-default' : [...SPRACHEN, 'x-default'].sort().join(',');
     if (daten.hreflang !== hreflangSoll) sprachFehler.push(`${pfad}: hreflang ${daten.hreflang}`);
     // Rechtslinks im Footer: deutsche Seiten → deutsche Fassungen, alle anderen → englische
     const soll = sprache === 'de' ? ['/impressum/', '/datenschutz/', '/agb/', '/support/'] : ['/impressum/', '/en/privacy/', '/en/terms/', '/en/support/'];
@@ -248,7 +287,12 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
     }
   }
   pruefe(`Alle ${ressourcen.size} Bilder/Scripts/Schriften/Icons erreichbar`, kaputt === 0);
-  pruefe(`lang, dir, canonical, hreflang (4 + x-default), og:locale, Store- und Rechtslinks passen zur Sprache (${gesehen.size} Seiten)`, sprachFehler.length === 0, sprachFehler.slice(0, 4).join(' ; '));
+  pruefe(`lang, dir, canonical, hreflang (${SPRACHEN.length} + x-default), og:locale, Store- und Rechtslinks passen zur Sprache (${gesehen.size} Seiten)`, sprachFehler.length === 0, sprachFehler.slice(0, 4).join(' ; '));
+  pruefe(
+    `Armenisch: kein lateinisches „?“ oder „!“ in armenischem Text, keine höfliche Anrede դուք/Ձեր/ձեզ/եք (${hySeiten} Seiten, ${hyTexte} Texte samt Alt-, ARIA- und Meta-Texten)`,
+    hySeiten >= 8 && hyTexte > 100 && hyFehler.length === 0,
+    hyFehler.slice(0, 4).join(' ; '),
+  );
   pruefe(`Jede Sprache gleich viele Seiten (${Object.entries(jeSprache).map(([l, n]) => l + ' ' + n).join(', ')})`, new Set(Object.values(jeSprache)).size === 1);
   pruefe(
     'Footer überall hallo@paketshopmanager.app; psm@regurk.ie auf keiner Seite (auch nicht in den Rechtstexten)',
@@ -259,7 +303,7 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
   pruefe(`Alle ${RECHT_SEITEN.length} Rechtsseiten über Links erreichbar`, rechtGefunden.length === RECHT_SEITEN.length, RECHT_SEITEN.filter((x) => !rechtGefunden.includes(x)).join(' '));
   const erlaubtExtern = [
     /^https:\/\/apps\.apple\.com\/(de\/)?app\/paketshop-manager\/id6777671866\?/,
-    /^https:\/\/play\.google\.com\/store\/apps\/details\?id=com\.paketshop\.manager&hl=(de|en|tr|ar|ru)&referrer=/,
+    /^https:\/\/play\.google\.com\/store\/apps\/details\?id=com\.paketshop\.manager&hl=(de|en|tr|ar|ru|hy)&referrer=/,
     // Nur aus den Rechtstexten (Datenschutzerklärung 5.1 und 13):
     /^https:\/\/(www\.apple\.com\/legal\/privacy\/|policies\.google\.com\/privacy|www\.dataprotection\.ie\/?)$/,
     /^mailto:(hallo|support)@paketshopmanager\.app$/,
@@ -277,7 +321,7 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
   const alt = (karte.match(/<xhtml:link /g) || []).length;
   pruefe(
     `Sitemap: alle ${SPRACHEN.length} Sprachen, je ${SPRACHEN.length + 1} hreflang-Alternativen (${urls} Adressen)`,
-    urls > 0 && urls % SPRACHEN.length === 0 && alt === urls * (SPRACHEN.length + 1) && karte.includes(BASIS_PFAD + '/ar/') && karte.includes(BASIS_PFAD + '/ru/'),
+    urls > 0 && urls % SPRACHEN.length === 0 && alt === urls * (SPRACHEN.length + 1) && SPRACHEN.every((l) => l === 'de' || karte.includes(BASIS_PFAD + '/' + l + '/')),
   );
   console.log(`      ${gesehen.size} Seiten gecrawlt`);
   await ctx.close();
@@ -316,6 +360,9 @@ for (const l of SPRACHEN) {
   await feld.fill('мюл');
   const schrift = await p.locator('.hero .kein-treffer').textContent();
   pruefe(`[${l}] Kyrillisch getippt: freundlicher Hinweis auf lateinische Buchstaben`, schrift === T[l].demo.andereSchrift, schrift);
+  await feld.fill('Մյուլ');
+  const schriftHy = await p.locator('.hero .kein-treffer').textContent();
+  pruefe(`[${l}] Armenisch getippt: freundlicher Hinweis auf lateinische Buchstaben`, schriftHy === T[l].demo.andereSchrift, schriftHy);
   await feld.fill('');
   await p.locator('.hero [data-wert="Yıl"]').click();
   pruefe(`[${l}] Beispiel-Knopf „Yıl“ → 15`, (await p.locator('.hero [data-demo-ergebnis] .treffer-nr').textContent()) === '15');
@@ -429,13 +476,11 @@ for (const l of SPRACHEN) {
   pruefe('Danach Schlusskarte sichtbar, Knopf weg', (await p.locator('[data-regal-ende]').isVisible()) && (await p.locator('[data-regal-mehr]').count()) === 0);
   const meldung = await p.locator('[data-regal-live]').textContent();
   pruefe('Live-Meldung für Screenreader in der Seitensprache', meldung === T[l].regal.geladen.replace('{n}', meldung.match(/\d+/)?.[0]), meldung);
-  const fremd = await p.evaluate(
-    ([basis, l]) =>
-      [...document.querySelectorAll('[data-regal-liste] a[href]:not([data-store])')]
-        .map((a) => new URL(a.href).pathname.replace(basis, ''))
-        .filter((x) => (x.match(/^\/(en|tr|ar|ru)\//)?.[1] || 'de') !== l),
-    [BASIS_PFAD, l],
+  const links = await p.evaluate(
+    (basis) => [...document.querySelectorAll('[data-regal-liste] a[href]:not([data-store])')].map((a) => new URL(a.href).pathname.replace(basis, '')),
+    BASIS_PFAD,
   );
+  const fremd = links.filter((x) => spracheVon(x) !== l);
   const texteFremd = l === 'de' ? 0 : await p.evaluate(() => [...document.querySelectorAll('[data-regal-liste] .karte-art')].filter((e) => /^(Tipp|Kurz gefragt|Neu in der App)$/.test(e.textContent.trim())).length);
   pruefe('Alle nachgeladenen Beiträge in derselben Sprache (Links und Beschriftung)', fremd.length === 0 && texteFremd === 0, fremd.join(' '));
   const ids = await p.evaluate(() => [...document.querySelectorAll('[id]')].map((e) => e.id));
@@ -498,9 +543,9 @@ PRAEFIX = '';
         await p.waitForTimeout(1200);
         await p.screenshot({ path: bild('sprachen/mobil-tr-reel-schlange.png') });
       }
-      if (BILDER && l === 'ru' && ordner === 'schlange') {
+      if (BILDER && (l === 'ru' || l === 'hy') && ordner === 'schlange') {
         await p.waitForTimeout(1200);
-        await p.screenshot({ path: bild('sprachen/mobil-ru-reel-schlange.png') });
+        await p.screenshot({ path: bild(`sprachen/mobil-${l}-reel-schlange.png`) });
       }
       await p.close();
     }
@@ -514,10 +559,12 @@ PRAEFIX = '';
     ['/tr/schlange/?utm_source=instagram&utm_medium=story', 'schlange-ig', 'utm_campaign%3Dschlange', 'utm_source%3Dinstagram'],
     ['/ar/paketberg/?utm_source=instagram&utm_medium=paid', 'paketberg-ig-paid', 'utm_campaign%3Dpaketberg', 'utm_medium%3Dpaid'],
     ['/en/?utm_source=tiktok&utm_medium=bio', 'bio-tt', 'utm_campaign%3Dbio', 'utm_source%3Dtiktok'],
+    ['/hy/schlange/?utm_source=instagram&utm_medium=story', 'schlange-ig', 'utm_campaign%3Dschlange', 'utm_source%3Dinstagram'],
+    ['/hy/?utm_source=tiktok&utm_medium=bio', 'bio-tt', 'utm_campaign%3Dbio', 'utm_source%3Dtiktok'],
   ];
   for (const [pfad, ct, k1, k2] of faelle) {
     const p = await seite(ctx, pfad);
-    const l = pfad.match(/^\/(en|tr|ar|ru)\//)?.[1] || 'de';
+    const l = spracheVon(pfad);
     const ios = await p.locator('.hero a[data-store="ios"]').first().getAttribute('href');
     const play = await p.locator('.hero a[data-store="android"]').first().getAttribute('href');
     const adresse = await p.evaluate(() => location.search);
@@ -552,6 +599,14 @@ PRAEFIX = '';
   await p.goto(BASIS + '/ar/qr/', { waitUntil: 'commit' }).catch(() => {});
   await p.waitForTimeout(800);
   pruefe('/ar/qr/ auf dem iPhone → App Store ohne Länderkürzel, ct=flyer-qr', storeAnfragen.some((u) => u.startsWith('https://apps.apple.com/app/') && u.includes('ct=flyer-qr')), storeAnfragen.join(' '));
+  storeAnfragen.length = 0;
+  await p.goto(BASIS + '/hy/qr/?os=android&c=web', { waitUntil: 'commit' }).catch(() => {});
+  await p.waitForTimeout(800);
+  pruefe('/hy/qr/?os=android → Google Play mit hl=hy und Kampagne web', storeAnfragen.some((u) => u.includes('play.google.com') && u.includes('&hl=hy&') && u.includes('utm_campaign%3Dweb')), storeAnfragen.join(' '));
+  storeAnfragen.length = 0;
+  await p.goto(BASIS + '/hy/qr/', { waitUntil: 'commit' }).catch(() => {});
+  await p.waitForTimeout(800);
+  pruefe('/hy/qr/ auf dem iPhone → App Store ohne Länderkürzel, ct=flyer-qr', storeAnfragen.some((u) => u.startsWith('https://apps.apple.com/app/') && u.includes('ct=flyer-qr')), storeAnfragen.join(' '));
   await ctx.close();
 }
 
@@ -610,6 +665,37 @@ PRAEFIX = '';
   await fall('unbekannte Adresse mit türkischem Browser → türkische 404', { sprachen: ['tr-TR'] }, '/gibt-es-nicht/', '/tr/404/');
   const html = await (await fetch(BASIS + '/tr/')).text();
   pruefe('Seiten unter /en|tr|ar|ru/ haben kein Weiterleitungs-Script', !html.split('</head>')[0].includes('psm-sprache'));
+  // Armenisch (hy, hy-AM): dieselben Regeln wie für die anderen Sprachen
+  await fall('armenischer Browser auf /paketberg/?utm…#preis → /hy/paketberg/, Kampagne paketberg bleibt', { sprachen: ['hy-AM', 'hy', 'ru'] }, '/paketberg/?utm_source=instagram&utm_medium=paid#preis', '/hy/paketberg/', async (p) => {
+    const ios = await p.locator('.hero a[data-store="ios"]').first().getAttribute('href');
+    const play = await p.locator('.hero a[data-store="android"]').first().getAttribute('href');
+    const hash = await p.evaluate(() => location.hash);
+    const lang = await p.evaluate(() => document.documentElement.lang);
+    return ios.includes('ct=paketberg-ig-paid&') && ios.startsWith('https://apps.apple.com/app/') && play.includes('&hl=hy&') && hash === '#preis' && lang === 'hy' ? true : `${ios} ${play} ${hash} ${lang}`;
+  });
+  await fall('Browser fr, hy-AM (Armenisch an zweiter Stelle) → /hy/', { sprachen: ['fr-FR', 'hy-AM'] }, '/', '/hy/');
+  await fall('Browser ru, hy (Russisch zuerst) → /ru/', { sprachen: ['ru-RU', 'hy-AM'] }, '/', '/ru/');
+  await fall('Browser de, hy bleibt auf Deutsch', { sprachen: ['de-DE', 'hy'] }, '/', '/');
+  await fall('direkt auf /hy/ mit deutschem Browser: keine Weiterleitung', { sprachen: ['de-DE'] }, '/hy/', '/hy/');
+  await fall('direkt auf /hy/ mit russischem Browser: keine Weiterleitung', { sprachen: ['ru-RU'] }, '/hy/', '/hy/');
+  await fall('gespeicherte Wahl „hy“ schlägt deutschen Browser', { sprachen: ['de-DE'], gespeichert: 'hy' }, '/regal/2/', '/hy/regal/2/');
+  await fall('armenischer Browser auf /agb/: keine Weiterleitung (Rechtstexte)', { sprachen: ['hy-AM'] }, '/agb/', '/agb/');
+  await fall('Googlebot mit armenischer Sprache: keine Weiterleitung', { sprachen: ['hy-AM'], ua: GOOGLEBOT }, '/', '/');
+  await fall('unbekannte Adresse unter /hy/ → armenische 404', { sprachen: ['de-DE'] }, '/hy/gibt-es-nicht/', '/hy/404/');
+  await fall('unbekannte Adresse mit armenischem Browser → armenische 404', { sprachen: ['hy-AM'] }, '/gibt-es-nicht/', '/hy/404/');
+  const htmlHy = await (await fetch(BASIS + '/hy/')).text();
+  pruefe('Seiten unter /hy/ haben kein Weiterleitungs-Script', !htmlHy.split('</head>')[0].includes('psm-sprache'));
+  // sprachZiel() steht als eingebettetes ES2015 mit eigener Liste in src/i18n/sprachwahl.ts: dieselben Sprachen wie SPRACHEN
+  // in src/i18n/sprachen.ts (die Datei braucht import.meta.env, deshalb hier aus dem Quelltext gelesen) und wie diese Prüfung.
+  const { sprachZiel } = await import('../src/i18n/sprachwahl.ts');
+  const quelleSprachen = readFileSync(resolve(import.meta.dirname, '../src/i18n/sprachen.ts'), 'utf8').match(/export const SPRACHEN = \[([^\]]*)\]/)?.[1] || '';
+  const imQuelltext = [...quelleSprachen.matchAll(/'([a-z]+)'/g)].map((m) => m[1]);
+  const angeboten = imQuelltext.filter((l) => sprachZiel([l + '-XX'], null) === l);
+  pruefe(
+    `sprachZiel() bietet genau die Sprachen von SPRACHEN an (${imQuelltext.join(', ')}), sonst Deutsch`,
+    imQuelltext.join() === SPRACHEN.join() && angeboten.join() === SPRACHEN.join() && sprachZiel(['fr-FR', 'xx'], null) === 'de' && sprachZiel(['de'], 'hy') === 'hy',
+    `${imQuelltext.join()} | ${angeboten.join()}`,
+  );
 
   // Sprachwahl im Kopf: Tastatur, Escape, daneben tippen, Wahl merken, Kampagne mitnehmen.
   const ctx = await kontext({ sprachen: ['de-DE', 'de'] });
@@ -619,7 +705,7 @@ PRAEFIX = '';
   await p.keyboard.press('Enter');
   const offen = await wahl.evaluate((d) => d.open);
   const eintraege = await wahl.locator('.sprachwahl-liste a').evaluateAll((as) => as.map((a) => `${a.lang}:${a.textContent.trim()}${a.getAttribute('aria-current') ? '*' : ''}`));
-  pruefe('Sprachwahl öffnet mit der Tastatur, fünf Sprachen in eigener Schrift', offen && eintraege.join() === 'de:Deutsch*,en:English,tr:Türkçe,ar:العربية,ru:Русский', eintraege.join());
+  pruefe('Sprachwahl öffnet mit der Tastatur, sechs Sprachen in eigener Schrift', offen && eintraege.join() === 'de:Deutsch*,en:English,tr:Türkçe,ar:العربية,ru:Русский,hy:Հայերեն', eintraege.join());
   if (BILDER) {
     await p.waitForTimeout(500);
     await p.screenshot({ path: bild('sprachen/mobil-sprachwahl-offen.png') });
@@ -702,21 +788,21 @@ PRAEFIX = '';
   // Stand-Datum unverändert
   const dsgvo = await seite(ctx, '/datenschutz/');
   pruefe('Datenschutzerklärung zeigt „Stand: 13. Dezember 2026“', (await dsgvo.locator('.recht-text .meta').innerText()).includes('Stand: 13. Dezember 2026'));
-  // Sprachwahl auf Rechtsseiten: Deutsch ↔ Englisch, Türkisch und Arabisch führen zur englischen Fassung
+  // Sprachwahl auf Rechtsseiten: Deutsch ↔ Englisch, Türkisch, Arabisch, Russisch und Armenisch führen zur englischen Fassung
   const ziele = await dsgvo.locator('.kopf .sprachwahl-liste a').evaluateAll(
     (as, basis) => as.map((a) => `${a.lang}>${new URL(a.href).pathname.replace(basis, '')}${a.hreflang === 'en' && a.lang !== 'en' ? '(en)' : ''}${a.querySelector('small') ? '+Hinweis' : ''}`),
     BASIS_PFAD,
   );
   pruefe(
-    'Sprachwahl auf /datenschutz/: en, tr, ar, ru → /en/privacy/ (tr/ar/ru mit hreflang=en und Hinweis in ihrer Sprache)',
-    ziele.join() === 'de>/datenschutz/,en>/en/privacy/,tr>/en/privacy/(en)+Hinweis,ar>/en/privacy/(en)+Hinweis,ru>/en/privacy/(en)+Hinweis',
+    'Sprachwahl auf /datenschutz/: en, tr, ar, ru, hy → /en/privacy/ (tr/ar/ru/hy mit hreflang=en und Hinweis in ihrer Sprache)',
+    ziele.join() === 'de>/datenschutz/,en>/en/privacy/,tr>/en/privacy/(en)+Hinweis,ar>/en/privacy/(en)+Hinweis,ru>/en/privacy/(en)+Hinweis,hy>/en/privacy/(en)+Hinweis',
     ziele.join(),
   );
   await dsgvo.close();
   const en = await seite(ctx, '/en/terms/');
   const hinweis = await en.locator('.recht-hinweis').evaluate((e) => [...e.querySelectorAll('p')].map((p) => p.lang).join());
   const zurueck = await en.locator('.kopf .sprachwahl-liste a[lang="de"]').getAttribute('href');
-  pruefe('Englische Rechtsseite: Hinweis auf Türkisch, Arabisch und Russisch, „Deutsch“ führt zu /agb/', hinweis === 'tr,ar,ru' && zurueck.endsWith('/agb/'), `${hinweis} ${zurueck}`);
+  pruefe('Englische Rechtsseite: Hinweis auf Türkisch, Arabisch, Russisch und Armenisch, „Deutsch“ führt zu /agb/', hinweis === 'tr,ar,ru,hy' && zurueck.endsWith('/agb/'), `${hinweis} ${zurueck}`);
   await en.close();
   await ctx.close();
   // Keine automatische Weiterleitung auf Rechtsseiten – schon gar nicht in eine Sprache ohne Rechtstext
@@ -760,14 +846,63 @@ PRAEFIX = '';
   }
 }
 
-// ── 7e. Russisch: Hinweis „App noch ohne Russisch“, Sprachlisten der App, Schriften, Schalter in beiden Stellungen ──
+// ── 7e. Sprachen der App: Hinweis „kommt bald“ auf /ru/ und /hy/, Sprachlisten, Schriften, Schalter in allen Stellungen ──
+// Zwei unabhängige Schalter in src/config/site.ts: APP.russischInDerApp und APP.armenischInDerApp. Dieser Build hat beide
+// auf false; die drei anderen Stellungen baut die Prüfung in einer Kopie (der echte Schalter bleibt unberührt).
 {
-  const wort = (l) => T[l].appSprachen.russisch.toLowerCase();
+  const { appSprachCodes, appSprachListen } = await import('../src/i18n/app-sprachen.ts');
+  const klein = (x) => x.toLocaleLowerCase('und');
+  /** Kommt der Name einer App-Sprache (Grund- oder Satzform) in der Seitensprache l in einer Liste vor? */
+  const nennt = (liste, l, code) => [T[l].appSprachen.namen[code], T[l].appSprachen.namenSatz[code]].some((n) => klein(liste).includes(klein(n)));
   const listen = (html) =>
     [...html.matchAll(/data-app-sprachen[^>]*>([\s\S]*?)<\/(?:li|span|dd)>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim());
   const inLanguage = (html) => html.match(/"inLanguage":\[([^\]]*)\]/)?.[1] || '';
-  // Stellung „aus“ (dieser Build): Hinweis auf /ru/, Russisch in keiner Sprachliste der App
-  const fehler = [];
+  const hinweisZahl = (html, l) => (html.match(new RegExp(`data-app-hinweis="${l}"`, 'g')) || []).length;
+  const STELLUNGEN = [
+    { ru: false, hy: false, name: 'beide aus (heute)' },
+    { ru: true, hy: false, name: 'Russisch an' },
+    { ru: false, hy: true, name: 'Armenisch an' },
+    { ru: true, hy: true, name: 'beide an' },
+  ];
+
+  // Die Listen selbst, für alle vier Stellungen in allen sechs Seitensprachen (ohne Build). Die beiden Stellungen ohne
+  // Armenisch müssen Wort für Wort die Listen ergeben, die vor Armenisch fest in den Sprachdateien standen.
+  const VORHER = {
+    de: [['Deutsch, Englisch, Türkisch, Arabisch', 'Deutsch, Englisch, Türkisch und Arabisch', 'Deutsch, Englisch, Türkisch oder Arabisch', '4 Sprachen'],
+      ['Deutsch, Englisch, Türkisch, Arabisch, Russisch', 'Deutsch, Englisch, Türkisch, Arabisch und Russisch', 'Deutsch, Englisch, Türkisch, Arabisch oder Russisch', '5 Sprachen']],
+    en: [['German, English, Turkish, Arabic', 'German, English, Turkish and Arabic', 'German, English, Turkish or Arabic', '4 languages'],
+      ['German, English, Turkish, Arabic, Russian', 'German, English, Turkish, Arabic and Russian', 'German, English, Turkish, Arabic or Russian', '5 languages']],
+    tr: [['Almanca, İngilizce, Türkçe, Arapça', 'Almanca, İngilizce, Türkçe ve Arapça', 'Almanca, İngilizce, Türkçe veya Arapça', '4 dil'],
+      ['Almanca, İngilizce, Türkçe, Arapça, Rusça', 'Almanca, İngilizce, Türkçe, Arapça ve Rusça', 'Almanca, İngilizce, Türkçe, Arapça veya Rusça', '5 dil']],
+    ar: [['الألمانية والإنجليزية والتركية والعربية', 'الألمانية والإنجليزية والتركية والعربية', 'الألمانية أو الإنجليزية أو التركية أو العربية', '4 لغات'],
+      ['الألمانية والإنجليزية والتركية والعربية والروسية', 'الألمانية والإنجليزية والتركية والعربية والروسية', 'الألمانية أو الإنجليزية أو التركية أو العربية أو الروسية', '5 لغات']],
+    ru: [['Немецкий, английский, турецкий, арабский', 'немецком, английском, турецком и арабском', 'немецкий, английский, турецкий или арабский', '4 языка'],
+      ['Немецкий, английский, турецкий, арабский, русский', 'немецком, английском, турецком, арабском и русском', 'немецкий, английский, турецкий, арабский или русский', '5 языков']],
+    hy: [['Գերմաներեն, անգլերեն, թուրքերեն, արաբերեն', 'գերմաներեն, անգլերեն, թուրքերեն և արաբերեն', 'գերմաներեն, անգլերեն, թուրքերեն կամ արաբերեն', '4 լեզու']],
+  };
+  for (const st of STELLUNGEN) {
+    const codes = appSprachCodes(st);
+    const falsch = [];
+    for (const l of SPRACHEN) {
+      const x = appSprachListen(T[l], codes);
+      const soll = !st.hy && VORHER[l][st.ru ? 1 : 0];
+      if (soll && [x.sprachen, x.satz, x.oder, x.anzahl].join(' | ') !== soll.join(' | ')) falsch.push(`${l}: ${x.satz}`);
+      for (const [art, liste] of [['sprachen', x.sprachen], ['satz', x.satz], ['oder', x.oder]]) {
+        const stellen = codes.map((c) => klein(liste).indexOf(klein(T[l].appSprachen[art === 'satz' ? 'namenSatz' : 'namen'][c])));
+        if (stellen.some((i, k) => i < 0 || (k > 0 && i <= stellen[k - 1]))) falsch.push(`${l} ${art}: Reihenfolge/fehlt in „${liste}“`);
+        for (const aus of ['ru', 'hy'].filter((c) => !codes.includes(c))) if (nennt(liste, l, aus)) falsch.push(`${l} ${art}: ${aus} in „${liste}“`);
+      }
+      if (x.anzahl !== T[l].appSprachen.anzahl[codes.length] || !x.anzahl.includes(String(codes.length))) falsch.push(`${l}: Anzahl ${x.anzahl}`);
+    }
+    pruefe(
+      `Sprachlisten der App, Stellung „${st.name}“ (${codes.join(', ')}): in allen ${SPRACHEN.length} Seitensprachen vollständig, in fester Reihenfolge, ohne ausgeschaltete Sprache${st.hy ? '' : ', wortgleich mit den Listen vor Armenisch'}`,
+      falsch.length === 0,
+      falsch.slice(0, 3).join(' ; '),
+    );
+  }
+
+  // Stellung „beide aus“ (dieser Build): Hinweis auf /ru/ und /hy/, weder Russisch noch Armenisch in einer Sprachliste der App
+  const fehler = { ru: [], hy: [] };
   for (const l of SPRACHEN) {
     let gesamt = 0;
     for (const pfad of ['/', '/schlange/', '/paketberg/', '/preis/', '/regal/2/', '/regal/3/', '/regal/4/', '/regal/5/']) {
@@ -776,19 +911,49 @@ PRAEFIX = '';
       const html = await r.text();
       const l_ = listen(html);
       gesamt += l_.length;
-      if (l_.some((x) => x.toLowerCase().includes(wort(l)))) fehler.push(`${vor(l)}${pfad}: Russisch in Liste`);
-      if (pfad === '/' && l_.length < 4) fehler.push(`${vor(l)}/: nur ${l_.length} Sprachlisten`);
-      if (inLanguage(html).includes('"ru"')) fehler.push(`${vor(l)}${pfad}: JSON-LD nennt ru`);
-      const hinweise = (html.match(/data-ru-hinweis/g) || []).length;
-      const soll = l !== 'ru' ? 0 : pfad.startsWith('/regal/') ? 1 : 2;
-      if (hinweise !== soll) fehler.push(`${vor(l)}${pfad}: ${hinweise} Hinweise statt ${soll}`);
-      if (l === 'ru' && !pfad.startsWith('/regal/') && html.indexOf('data-ru-hinweis') > html.indexOf('data-store=')) fehler.push(`${vor(l)}${pfad}: Hinweis erst nach dem Store-Knopf`);
+      if (pfad === '/' && l_.length < 4) for (const h of ['ru', 'hy']) fehler[h].push(`${vor(l)}/: nur ${l_.length} Sprachlisten`);
+      for (const h of ['ru', 'hy']) {
+        if (l_.some((x) => nennt(x, l, h))) fehler[h].push(`${vor(l)}${pfad}: ${h} in Liste`);
+        if (inLanguage(html).includes(`"${h}"`)) fehler[h].push(`${vor(l)}${pfad}: JSON-LD nennt ${h}`);
+        const hinweise = hinweisZahl(html, h);
+        const soll = l !== h ? 0 : pfad.startsWith('/regal/') ? 1 : 2;
+        if (hinweise !== soll) fehler[h].push(`${vor(l)}${pfad}: ${hinweise} Hinweise (${h}) statt ${soll}`);
+        if (l === h && !pfad.startsWith('/regal/') && html.indexOf(`data-app-hinweis="${h}"`) > html.indexOf('data-store=')) fehler[h].push(`${vor(l)}${pfad}: Hinweis erst nach dem Store-Knopf`);
+      }
     }
-    if (gesamt < 5) fehler.push(`${l}: nur ${gesamt} Sprachlisten (FAQ + Regal fehlen?)`);
+    if (gesamt < 5) for (const h of ['ru', 'hy']) fehler[h].push(`${l}: nur ${gesamt} Sprachlisten (FAQ + Regal fehlen?)`);
   }
-  const qr = await (await fetch(BASIS + '/ru/qr/')).text();
-  if ((qr.match(/data-ru-hinweis/g) || []).length !== 1) fehler.push('/ru/qr/: Hinweis fehlt');
-  pruefe('Schalter aus: Hinweis auf /ru/ vor dem ersten Store-Knopf und beim Schluss, Russisch in keiner Sprachliste der App (5 Sprachen, JSON-LD)', fehler.length === 0, fehler.slice(0, 4).join(' ; '));
+  for (const h of ['ru', 'hy']) {
+    const qr = await (await fetch(BASIS + `/${h}/qr/`)).text();
+    if (hinweisZahl(qr, h) !== 1) fehler[h].push(`/${h}/qr/: Hinweis fehlt`);
+  }
+  pruefe(`Schalter aus: Hinweis auf /ru/ vor dem ersten Store-Knopf und beim Schluss, Russisch in keiner Sprachliste der App (${SPRACHEN.length} Sprachen, JSON-LD)`, fehler.ru.length === 0, fehler.ru.slice(0, 4).join(' ; '));
+  pruefe(`Schalter aus: Hinweis auf /hy/ und /hy/qr/ vor dem ersten Store-Knopf und beim Schluss, Armenisch in keiner Sprachliste der App (${SPRACHEN.length} Sprachen, JSON-LD)`, fehler.hy.length === 0, fehler.hy.slice(0, 4).join(' ; '));
+
+  // Wortlaut der Hinweise: Russisch unverändert (live und gegengelesen), Armenisch wie in hy.ts mit den 4 Sprachen von heute
+  const hinweisText = async (pfad, l) => {
+    const html = await (await fetch(BASIS + pfad)).text();
+    return (html.match(new RegExp(`data-app-hinweis="${l}"[\\s\\S]*?<\\/p>`))?.[0] || '').replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/^[^>]*>/, '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+  };
+  const ruText = await hinweisText('/ru/', 'ru');
+  pruefe('Hinweis auf /ru/ wortgleich wie vor Armenisch', ruText === 'Русский язык в приложении скоро появится. А пока оно работает на немецком, английском, турецком и арабском.', ruText);
+  const hyText = await hinweisText('/hy/', 'hy');
+  const hySoll = T.hy.appSprachen.hinweis.replace('{satz}', 'գերմաներեն, անգլերեն, թուրքերեն և արաբերեն');
+  pruefe(`Hinweis auf /hy/: „${hyText}“`, hyText === hySoll && /^Հավելվածի հայերեն տարբերակը շուտով/.test(hyText), hySoll);
+
+  // Armenische Seite: Rechtstexte englisch mit Hinweis „(անգլերենով)“, App-Bilder deutsch mit Hinweis
+  {
+    const html = await (await fetch(BASIS + '/hy/')).text();
+    const daten = html.match(/<a[^>]*href="([^"]*)"[^>]*>Գաղտնիության քաղաքականություն \(անգլերենով\)<\/a>/)?.[1] || '';
+    const faq = html.match(/<a href="([^"]*)">գաղտնիության քաղաքականությունում<\/a> \(անգլերենով\)/)?.[1] || '';
+    const agb = html.match(/<a[^>]*href="([^"]*)"[^>]*>պայմանները՝ անգլերենով<\/a>/)?.[1] || '';
+    const bilder = html.includes('(Նկարներում հավելվածը գերմաներեն է։)') && (html.match(/\(էկրանը գերմաներեն է\)/g) || []).length >= 3;
+    pruefe(
+      '/hy/: Datenschutz und AGB führen zu /en/privacy/ und /en/terms/ mit „(անգլերենով)“; Bildschirme als deutsch gekennzeichnet',
+      daten.endsWith('/en/privacy/') && faq.endsWith('/en/privacy/') && agb.endsWith('/en/terms/') && bilder,
+      `${daten} | ${faq} | ${agb} | ${bilder}`,
+    );
+  }
 
   // Schriften auf /ru/: Fließtext in einer Schrift (kein Wechsel mitten im Satz), Überschriften ganz in Geologica
   const ctx = await kontext({ ua: null, breite: 390, hoehe: 844 });
@@ -816,7 +981,74 @@ PRAEFIX = '';
   pruefe('/ru/ lädt nur die russische Überschriften-Schrift (kein Bricolage)', schriften.join() === 'geologica-800-ru', schriften.join());
   await ctx.close();
 
-  // Stellung „an“: eigener Build mit APP.russischInDerApp = true in einer Kopie
+  // Schriften auf /hy/: JEDER Text mit armenischen Buchstaben (samt ։ ՞ ՜ ՝ « » und lateinischen Namen daneben) steht in
+  // der eigenen Schrift (Noto Sans Armenian der Seite, nicht der gleichnamigen Systemschrift). Erlaubt ist die
+  // Systemschrift nur für Zeichen außerhalb der Untermenge (✓ → ⋯ …). FAQ offen, ein Suchtreffer sichtbar.
+  for (const pfad of ['/hy/', '/hy/regal/2/', '/hy/qr/', '/hy/404/']) {
+    const c = await kontext({ ua: null, breite: 390, hoehe: 844 });
+    const q = await seite(c, pfad);
+    await ganzeSeiteSichtbar(q);
+    if (pfad === '/hy/') await q.locator('.hero [data-demo] input').fill('Yıl');
+    const anzahl = await q.evaluate(
+      ([arm, inSchrift]) => {
+        const ARM = new RegExp(arm, 'u');
+        const DRIN = new RegExp(inSchrift, 'u');
+        document.querySelectorAll('details').forEach((d) => (d.open = true));
+        let n = 0;
+        for (const e of document.querySelectorAll('body *')) {
+          if (e.closest('script, style, [hidden], dialog:not([open])')) continue;
+          const eigen = [...e.childNodes].filter((k) => k.nodeType === 3).map((k) => k.textContent).join('');
+          if (!ARM.test(eigen)) continue;
+          e.dataset.pruefHy = String([...eigen].filter((z) => !DRIN.test(z) && z.trim()).length);
+          n++;
+        }
+        return n;
+      },
+      [ARMENISCH.source, IN_HY_SCHRIFT.source],
+    );
+    const s = await c.newCDPSession(q);
+    await s.send('DOM.enable');
+    await s.send('CSS.enable');
+    const { root: w } = await s.send('DOM.getDocument', { depth: -1 });
+    const { nodeIds } = await s.send('DOM.querySelectorAll', { nodeId: w.nodeId, selector: '[data-pruef-hy]' });
+    const fremd = [];
+    let gemessen = 0;
+    for (const id of nodeIds) {
+      const { fonts } = await s.send('CSS.getPlatformFontsForNode', { nodeId: id });
+      if (!fonts.length) continue; // nicht gezeichnet (z. B. Plan-B-Blatt zu)
+      gemessen++;
+      const { attributes } = await s.send('DOM.getAttributes', { nodeId: id });
+      const erlaubt = Number(attributes[attributes.indexOf('data-pruef-hy') + 1]);
+      const system = fonts.filter((f) => !f.isCustomFont || f.familyName !== 'Noto Sans Armenian').reduce((a, f) => a + f.glyphCount, 0);
+      if (system > erlaubt) {
+        const { outerHTML } = await s.send('DOM.getOuterHTML', { nodeId: id });
+        fremd.push(`${outerHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40)}: ${fonts.map((f) => `${f.familyName}${f.isCustomFont ? '' : ' (System)'} ${f.glyphCount}`).join(' + ')}`);
+      }
+    }
+    pruefe(`${pfad}: armenischer Text nie in einer Systemschrift (${gemessen} von ${anzahl} Elementen gezeichnet und gemessen)`, gemessen > (pfad === '/hy/' ? 150 : 10) && fremd.length === 0, fremd.slice(0, 3).join(' ; '));
+    if (pfad === '/hy/') {
+      const geladen = await q.evaluate(() => performance.getEntriesByType('resource').filter((e) => e.name.endsWith('.woff2')).map((e) => e.name.split('/').pop().split('.')[0]).sort());
+      pruefe('/hy/ lädt genau die drei armenischen Schnitte (400, 700, 800), kein Bricolage', geladen.join() === 'noto-sans-armenian-400,noto-sans-armenian-700,noto-sans-armenian-800', geladen.join());
+    }
+    await c.close();
+  }
+  // Die anderen Sprachen laden die armenische Schrift nie (auch nicht wegen „Հայերեն“ in der Sprachwahl)
+  {
+    const c = await kontext({ ua: null, breite: 390, hoehe: 844 });
+    const laden = [];
+    for (const l of SPRACHEN.filter((x) => x !== 'hy')) {
+      const q = await seite(c, vor(l) + '/');
+      await q.locator('.kopf .sprachwahl summary').click();
+      await q.waitForTimeout(200);
+      const geladen = await q.evaluate(() => performance.getEntriesByType('resource').filter((e) => e.name.endsWith('.woff2')).map((e) => e.name.split('/').pop().split('.')[0]));
+      if (geladen.some((x) => x.startsWith('noto-sans-armenian'))) laden.push(`${l}: ${geladen.join()}`);
+      await q.close();
+    }
+    pruefe('Deutsch, Englisch, Türkisch, Arabisch, Russisch laden die armenische Schrift nicht (Sprachwahl offen)', laden.length === 0, laden.join(' ; '));
+    await c.close();
+  }
+
+  // Die anderen drei Stellungen: eigener Build je Stellung in einer Kopie (der echte Schalter bleibt false)
   const kopie = resolve(import.meta.dirname, '../.tmp/schalter-an');
   const wurzel = resolve(import.meta.dirname, '..');
   rmSync(kopie, { recursive: true, force: true });
@@ -828,25 +1060,47 @@ PRAEFIX = '';
   symlinkSync(join(wurzel, 'node_modules'), join(kopie, 'node_modules'));
   const site = join(kopie, 'src/config/site.ts');
   const alt = readFileSync(site, 'utf8');
-  writeFileSync(site, alt.replace('russischInDerApp: false as boolean', 'russischInDerApp: true as boolean'));
-  let anFehler = [];
-  if (alt === readFileSync(site, 'utf8')) anFehler.push('Schalter in site.ts nicht gefunden');
-  else {
-    execSync('npx astro build', { cwd: kopie, stdio: 'ignore', env: { ...process.env, SITE_URL: 'http://localhost', BASE_PATH: '/', SITE_LAUNCHED: '' } });
-    const dist = join(kopie, 'dist');
-    const dateien = [];
-    const sammeln = (d) => readdirSync(d, { withFileTypes: true }).forEach((e) => (e.isDirectory() ? sammeln(join(d, e.name)) : e.name.endsWith('.html') && dateien.push(join(d, e.name))));
-    sammeln(dist);
-    for (const datei of dateien) {
-      const html = readFileSync(datei, 'utf8');
-      const l = datei.replace(dist, '').match(/^\/(en|tr|ar|ru)\//)?.[1] || 'de';
-      if (html.includes('data-ru-hinweis')) anFehler.push(`${datei.replace(dist, '')}: Hinweis noch da`);
-      const l_ = listen(html);
-      if (l_.some((x) => !x.toLowerCase().includes(wort(l)))) anFehler.push(`${datei.replace(dist, '')}: Liste ohne Russisch`);
-      if (html.includes('"inLanguage":[') && !inLanguage(html).includes('"ru"')) anFehler.push(`${datei.replace(dist, '')}: JSON-LD ohne ru`);
+  for (const st of STELLUNGEN.slice(1)) {
+    let neu = alt;
+    if (st.ru) neu = neu.replace('russischInDerApp: false as boolean', 'russischInDerApp: true as boolean');
+    if (st.hy) neu = neu.replace('armenischInDerApp: false as boolean', 'armenischInDerApp: true as boolean');
+    writeFileSync(site, neu);
+    const anFehler = [];
+    const codes = appSprachCodes(st);
+    const an = ['ru', 'hy'].filter((c) => st[c]);
+    const aus = ['ru', 'hy'].filter((c) => !st[c]);
+    if (neu.split('true as boolean').length - 1 !== an.length) anFehler.push('Schalter in site.ts nicht gefunden');
+    else {
+      execSync('npx astro build', { cwd: kopie, stdio: 'ignore', env: { ...process.env, SITE_URL: 'http://localhost', BASE_PATH: '/', SITE_LAUNCHED: '' } });
+      const dist = join(kopie, 'dist');
+      const dateien = [];
+      const sammeln = (d) => readdirSync(d, { withFileTypes: true }).forEach((e) => (e.isDirectory() ? sammeln(join(d, e.name)) : e.name.endsWith('.html') && dateien.push(join(d, e.name))));
+      sammeln(dist);
+      let gelistet = 0;
+      for (const datei of dateien) {
+        const html = readFileSync(datei, 'utf8');
+        const rel = datei.replace(dist, '');
+        const l = spracheVon(rel);
+        for (const h of an) if (hinweisZahl(html, h)) anFehler.push(`${rel}: Hinweis (${h}) noch da`);
+        for (const h of aus) if (l !== h && hinweisZahl(html, h)) anFehler.push(`${rel}: Hinweis (${h}) auf fremder Seite`);
+        if (rel.match(/^\/(ru|hy)\/index\.html$/) && aus.includes(l) && hinweisZahl(html, l) !== 2) anFehler.push(`${rel}: Hinweis fehlt`);
+        const l_ = listen(html);
+        gelistet += l_.length;
+        for (const h of an) if (l_.some((x) => !nennt(x, l, h))) anFehler.push(`${rel}: Liste ohne ${h}`);
+        for (const h of aus) if (l_.some((x) => nennt(x, l, h))) anFehler.push(`${rel}: Liste mit ${h}`);
+        if (html.includes('"inLanguage":[') && inLanguage(html) !== codes.map((c) => `"${c}"`).join(',')) anFehler.push(`${rel}: JSON-LD ${inLanguage(html)}`);
+      }
+      if (gelistet < SPRACHEN.length * 5) anFehler.push(`nur ${gelistet} Sprachlisten`);
     }
+    pruefe(
+      st.ru && !st.hy
+        ? 'Schalter an (Build mit APP.russischInDerApp = true): kein Hinweis mehr, Russisch in allen Sprachlisten und im JSON-LD'
+        : `Stellung „${st.name}“ (Build mit ${an.map((c) => (c === 'ru' ? 'russischInDerApp' : 'armenischInDerApp') + ' = true').join(', ')}): kein Hinweis für ${an.join(' und ')}, ${an.join(' und ')} in allen Sprachlisten und im JSON-LD${aus.length ? `, Hinweis für ${aus[0]} bleibt, ${aus[0]} in keiner Liste` : ''}`,
+      anFehler.length === 0,
+      anFehler.slice(0, 4).join(' ; '),
+    );
   }
-  pruefe('Schalter an (Build mit APP.russischInDerApp = true): kein Hinweis mehr, Russisch in allen Sprachlisten und im JSON-LD', anFehler.length === 0, anFehler.slice(0, 4).join(' ; '));
+  writeFileSync(site, alt);
 }
 
 // ── 8. Geräteerkennung ──────────────────────────────────────────────────────────────────────────
@@ -927,7 +1181,7 @@ if (BILDER) {
     const r = await seite(s, vor(l) + '/');
     await r.waitForTimeout(1300);
     await r.screenshot({ path: bild(`sprachen/mobil-erster-bildschirm-${l}.png`) });
-    if (l === 'ar' || l === 'tr' || l === 'ru') {
+    if (l === 'ar' || l === 'tr' || l === 'ru' || l === 'hy') {
       await durchscrollen(r);
       await r.waitForTimeout(800);
       await r.evaluate(() => scrollTo(0, 0));
@@ -988,6 +1242,7 @@ for (const breite of [360, 390]) {
     [1440, 900, null, 'desktop', 'de'],
     [390, 844, IPHONE, 'mobil, arabisch (RTL)', 'ar'],
     [1440, 900, null, 'desktop, arabisch (RTL)', 'ar'],
+    [390, 844, IPHONE, 'mobil, armenisch', 'hy'],
   ]) {
     const ctx = await kontext({ ua, breite, hoehe });
     const p = await seite(ctx, vor(l) + '/');
@@ -1048,7 +1303,7 @@ for (const breite of [360, 390]) {
   }
   // Jede weitere Seite in jeder Sprache einmal ganz (Handy, nach dem Durchscrollen)
   const alle = await kontext({ ua: null, breite: 390, hoehe: 844 });
-  await gleichzeitig(SEITEN.concat(RECHT_SEITEN).filter((x) => x !== '/' && x !== '/ar/'), 3, async (pfad) => {
+  await gleichzeitig(SEITEN.concat(RECHT_SEITEN).filter((x) => x !== '/' && x !== '/ar/' && x !== '/hy/'), 3, async (pfad) => {
     const p = await seite(alle, pfad);
     await durchscrollen(p, 900, 40);
     await p.waitForTimeout(700);

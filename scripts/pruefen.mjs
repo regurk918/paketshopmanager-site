@@ -469,10 +469,23 @@ for (const l of SPRACHEN) {
   pruefe('Kein 3. automatisches Nachladen', (await anzahl()) === 18);
   pruefe('Knopf „Mehr aus dem Regal“ sichtbar', await p.locator('[data-regal-mehr]').isVisible());
   pruefe('Schlusskarte noch versteckt', !(await p.locator('[data-regal-ende]').isVisible()));
-  await p.locator('[data-regal-mehr]').click();
-  await p.waitForFunction(() => !document.querySelector('[data-regal-mehr]'), null, { timeout: 5000 });
+  // Jeder Tipp auf den Knopf lädt den nächsten Teil (/regal/<n>/). Tippen, bis der Knopf weg ist (höchstens 10×);
+  // dann müssen alle Plätze aller Teile da sein (gezählt auf den Seiten /regal/<n>/ selbst).
+  let soll = 6;
+  for (let teil = 2; teil < 30; teil++) {
+    const r = await fetch(BASIS + vor(l) + `/regal/${teil}/`);
+    if (r.status !== 200) break;
+    soll += ((await r.text()).match(/<li class="drop" id="regal-/g) || []).length;
+  }
+  let tipps = 0;
+  while ((await p.locator('[data-regal-mehr]').count()) && tipps < 10) {
+    const vorher = await anzahl();
+    await p.locator('[data-regal-mehr]').click();
+    await p.waitForFunction((v) => document.querySelectorAll('[data-regal-liste] > li').length > v, vorher, { timeout: 5000 });
+    tipps++;
+  }
   const n = await anzahl();
-  pruefe('Knopf lädt den Rest', n > 18, String(n));
+  pruefe('Knopf lädt den Rest (je Tipp ein Teil, bis alle Plätze da sind)', n > 18 && n === soll, `${n} von ${soll} Plätzen, ${tipps}× getippt`);
   pruefe('Danach Schlusskarte sichtbar, Knopf weg', (await p.locator('[data-regal-ende]').isVisible()) && (await p.locator('[data-regal-mehr]').count()) === 0);
   const meldung = await p.locator('[data-regal-live]').textContent();
   pruefe('Live-Meldung für Screenreader in der Seitensprache', meldung === T[l].regal.geladen.replace('{n}', meldung.match(/\d+/)?.[0]), meldung);

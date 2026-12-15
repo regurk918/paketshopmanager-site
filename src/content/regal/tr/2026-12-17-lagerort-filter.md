@@ -1,5 +1,5 @@
 ---
-title: "Yeni: Listeyi depolama yerine göre filtrele"
+title: "Listeyi depolama yerine göre filtrele"
 gegengelesen_von: "henüz anadili Türkçe olan biri tarafından okunmadı"
 ---
 

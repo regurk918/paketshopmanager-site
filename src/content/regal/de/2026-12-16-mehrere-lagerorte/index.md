@@ -1,6 +1,6 @@
 ---
 type: neu
-title: "Neu: Mehrere Lagerorte auf einmal anlegen"
+title: "Mehrere Lagerorte auf einmal anlegen"
 date: 2026-12-16
 ---
 

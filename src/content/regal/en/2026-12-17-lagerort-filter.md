@@ -1,5 +1,5 @@
 ---
-title: "New: Filter the list by storage location"
+title: "Filter the list by storage location"
 gegengelesen_von: "not yet proofread by a native speaker"
 ---
 

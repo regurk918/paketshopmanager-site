@@ -1,6 +1,6 @@
 ---
 type: tipp
-title: "App auf Türkisch oder Arabisch"
+title: "Sprache der App ändern"
 date: 2026-11-29
 ---
 

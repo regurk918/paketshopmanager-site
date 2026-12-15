@@ -1,5 +1,5 @@
 ---
-title: "New: Add several storage locations at once"
+title: "Add several storage locations at once"
 gegengelesen_von: "not yet proofread by a native speaker"
 ---
 

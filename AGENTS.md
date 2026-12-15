@@ -1,8 +1,8 @@
 # Rezepte für die Pflege (Menschen und Agenten)
 
 Grundregel: **Ein Element = eine Datei (bzw. ein Ordner).** Der Build prüft jede Datei und bricht mit einer deutschen
-Meldung ab, wenn etwas fehlt oder gegen die Regeln verstößt. Danach `npm run build`, bei Grün committen; der Push auf
-`main` veröffentlicht automatisch.
+Meldung ab, wenn etwas fehlt oder gegen die Regeln verstößt. Danach `npm run build`, bei Grün committen. Veröffentlicht
+wird nur mit `npm run deploy` (Cloudflare); ein Push auf `main` aktualisiert lediglich die GitHub-Pages-Vorschau.
 
 Was der Build ablehnt (Schema in `src/content.config.ts`, Leitplanken in `src/integrations/inhalt-pruefung.mjs`):
 fehlende Pflichtfelder (`alt`, `transcript`, `poster`, `duration_s` bei Video), Titel über 60 Zeichen, Tipps über 280 Zeichen,
@@ -100,7 +100,7 @@ Fehlt eine Sprache, fehlt das Element nur dort. FAQ genauso: `src/content/fragen
 Ordnern um eins hochzählen (`git mv`) und ihre `reihenfolge` mit. Die Kennung der Frage (`data-faq`, Anker
 `#frage-<nn>-<name>`) ändert sich dabei; `npm run pruefen` sucht die Kontakt-Frage unter `15-kontakt`. Heute 15 Fragen.
 
-`type: neu` erscheint als „Neu in der App“: Titel „Neu: …“ (Armenisch „Նոր՝ …“), Text wie ein Tipp höchstens 280
+`type: neu` erscheint mit dem Etikett „Neu in der App“; der Titel wiederholt „Neu“ deshalb nicht, Text wie ein Tipp höchstens 280
 Zeichen (der Build prüft die Länge nur bei `tipp`), nur Fakten, die in der veröffentlichten App-Version stimmen.
 
 Nach jedem 3. Element setzt der Build eine CTA-Karte. 6 Plätze stehen auf der Startseite, der Rest auf `/regal/2/` usw.
@@ -337,7 +337,6 @@ wie dort, in «…»:
 | ersetzen (beim Import) | փոխարինել | „werden ersetzt“ → „փոխարինվում են“ |
 | Filter „Abgelaufen“ / nach Lagerort filtern | «Ժամկետանց» զտիչ / զտել ըստ պահման վայրի | Name des Filters aus der App; vor „ըստ“ Artikel „-ն“ („ցանկն ըստ“) |
 | mehrere (Lagerorte) / auf einmal | մի քանի (պահման վայր) / միանգամից | nach „մի քանի“ Einzahl; Namen mit Komma trennen → „բաժանիր ստորակետով“ |
-| Neu: … (Titel im Regal) | Նոր՝ … | Etikett „Neu in der App“ → «Նորություն հավելվածում» |
 | speichern (Knopf) / gespeichert sein | Պահպանել / պահվում է | App-Wortlaut seit 12/2026; Android sagt für den Knopf „Պահել“, das hieße bei „Paket“ aber auch „behalten“ |
 | Pakete gesamt (Zähler im Eingang) / Eingang (Kopfzeile) | Ընդամենը / Ընդունում | kurz, weil die langen Formen auf dem Handy abgeschnitten wurden |
 | Profilbild (Play Store) | պրոֆիլի նկար | so auch Android |

@@ -1,6 +1,6 @@
 ---
 type: neu
-title: "Neu: Liste nach Lagerort filtern"
+title: "Liste nach Lagerort filtern"
 date: 2026-12-17
 ---
 

@@ -1,6 +1,6 @@
 ---
 type: neu
-title: "Neu: Mit den Paketen aufs neue Handy umziehen"
+title: "Mit den Paketen aufs neue Handy umziehen"
 date: 2026-12-18
 ---
 

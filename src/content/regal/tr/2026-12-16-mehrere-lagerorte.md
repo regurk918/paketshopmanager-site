@@ -1,5 +1,5 @@
 ---
-title: "Yeni: Birden fazla depolama yerini tek seferde ekle"
+title: "Birden fazla depolama yerini tek seferde ekle"
 gegengelesen_von: "henüz anadili Türkçe olan biri tarafından okunmadı"
 ---
 

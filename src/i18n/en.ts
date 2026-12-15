@@ -184,7 +184,7 @@ export const en: Texte = {
       ['What', 'App for parcel shops: every package gets a number when it arrives, and at pickup 3 letters of the name are enough.'],
       ['For whom', 'Late-night shops, kiosks, stationery shops and other small shops that accept packages. For business use.'],
       ['Price', '30 days free, then €1.99 a month or €19.99 a year, incl. VAT. No use without a subscription.'],
-      ['Devices', 'iPhone with iOS 15.5 or later and Android phones. No separate iPad version.'],
+      ['Devices', 'iPhone with iOS 16.4 or later and Android phones. No separate iPad version.'],
       ['Languages', '{sprachen}'],
       ['Data', 'Stored only on the phone. No account, no cloud, no ads.'],
       ['Provider', 'REGURK LIMITED, Dublin'],
@@ -251,5 +251,5 @@ export const en: Texte = {
     hinweis: '',
   },
   clip: { abspielen: 'Play video' },
-  jsonLd: { os: 'iOS 15.5 or later, Android' },
+  jsonLd: { os: 'iOS 16.4 or later, Android' },
 };

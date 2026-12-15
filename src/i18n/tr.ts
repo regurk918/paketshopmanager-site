@@ -184,7 +184,7 @@ export const tr: Texte = {
       ['Ne', 'Paket noktaları için uygulama: Gelen her paket bir numara alır, teslimde adın 3 harfi yeter.'],
       ['Kimin için', 'Späti’ler, büfeler, kırtasiyeler ve paket kabul eden diğer küçük dükkânlar. Ticari kullanım için.'],
       ['Fiyat', '30 gün ücretsiz, sonra ayda 1,99 € veya yılda 19,99 €, KDV dahil. Abonelik olmadan kullanılamaz.'],
-      ['Cihazlar', 'iOS 15.5 ve üstü iPhone’lar ve Android telefonlar. Ayrı bir iPad sürümü yok.'],
+      ['Cihazlar', 'iOS 16.4 ve üstü iPhone’lar ve Android telefonlar. Ayrı bir iPad sürümü yok.'],
       ['Diller', '{sprachen}'],
       ['Veriler', 'Yalnızca telefonda kaydedilir. Hesap yok, bulut yok, reklam yok.'],
       ['Sağlayıcı', 'REGURK LIMITED, Dublin'],
@@ -251,5 +251,5 @@ export const tr: Texte = {
     hinweis: '',
   },
   clip: { abspielen: 'Videoyu oynat' },
-  jsonLd: { os: 'iOS 15.5 veya üstü, Android' },
+  jsonLd: { os: 'iOS 16.4 veya üstü, Android' },
 };

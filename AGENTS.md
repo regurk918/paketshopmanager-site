@@ -316,6 +316,10 @@ siehe Abschnitt 0. Text des Hinweises: `appSprachen.hinweis` in `src/i18n/hy.ts`
 | Suche (Funktion) | որոնում | im Erzähltext „suchen“ auch փնտրել |
 | Liste / „Alle Pakete“ | ցանկ / «Բոլոր ծանրոցները» | filtern → զտել, Filter → զտիչ |
 | Einstellungen | Կարգավորումներ | so auch Google Play auf Armenisch |
+| speichern (Knopf) / gespeichert sein | Պահպանել / պահվում է | App-Wortlaut seit 12/2026; Android sagt für den Knopf „Պահել“, das hieße bei „Paket“ aber auch „behalten“ |
+| Pakete gesamt (Zähler im Eingang) / Eingang (Kopfzeile) | Ընդամենը / Ընդունում | kurz, weil die langen Formen auf dem Handy abgeschnitten wurden |
+| Profilbild (Play Store) | պրոֆիլի նկար | so auch Android |
+| KI (in sichtbaren Sätzen) | հավելվածը („die App lernt …“) | die Abkürzung „ԱԲ“ nur in den Überschriften des Trainings-Bereichs |
 | Darstellung (Einstellung) | Տեսք | |
 | hell / dunkel | բաց / մուգ (թեմա) | |
 | Schriftgröße | տառաչափ | „vier Schriftgrößen“ → „տառաչափի չորս տարբերակ“ |
@@ -337,6 +341,6 @@ siehe Abschnitt 0. Text des Hinweises: `appSprachen.hinweis` in `src/i18n/hy.ts`
 | Clip / Tipp / Reel | հոլովակ / խորհուրդ / Ռիլս | |
 
 **Offen für die Gegenleser** (nicht geprüft, bewusst so entschieden): „ծանրոցների կետ“ für Paketshop (Alternative
-„ծանրոցների ընդունման կետ“); „-ը“ oder „-ն“ vor Wörtern mit ե-, ո-, և- („Apple-ը և“, „ծանրոցը որպես“); „Ռիլս“ für Reel;
+„ծանրոցների ընդունման կետ“); „Ռիլս“ für Reel;
 „Բացել դիտարկիչում“ für „Im Browser öffnen“ (Instagram und TikTok haben keine armenische Oberfläche, der Knopf heißt dort
 so, wie das Handy eingestellt ist); „Չեղարկել բաժանորդագրությունը“ als Name des Google-Play-Knopfs (nicht geprüft).

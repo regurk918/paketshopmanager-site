@@ -84,7 +84,7 @@ BILDER=1 npm run pruefen                       # dazu Screenshots nach docs/scre
 
 `npm run pruefen` läuft für alle sechs Sprachen: Es crawlt alle Seiten, Links und Bilder (dazu `lang`, `dir`, canonical,
 hreflang, Store- und Rechtslinks je Sprache), testet Mini-Suche, Sticky-Leiste, Plan-B-Blatt (auch gespiegelt auf Arabisch),
-Feed (2× automatisch, dann Knopf, dann Schlusskarte), reduzierte Bewegung, Reel-Pfade, Kampagnen-Kennungen, QR-Weiche,
+Feed (2× automatisch, dann je Tipp auf den Knopf ein Teil bis zum letzten, dann Schlusskarte), reduzierte Bewegung, Reel-Pfade, Kampagnen-Kennungen, QR-Weiche,
 die automatische Sprachwahl mit nachgestellten Browsersprachen (mit und ohne gespeicherte Wahl, ohne JavaScript, als
 Googlebot), den Sprachumschalter (Tastatur, Escape, Wahl merken, Kampagne mitnehmen), die Rechtstexte (wortgleich mit
 `src/recht/`, keine Umleitung, Ziele der alten Adressen), Geräteerkennung, die Seite ohne JavaScript, Überlauf bei 360/390 px

@@ -860,8 +860,10 @@ PRAEFIX = '';
 }
 
 // ── 7e. Sprachen der App: Hinweis „kommt bald“ auf /ru/ und /hy/, Sprachlisten, Schriften, Schalter in allen Stellungen ──
-// Zwei unabhängige Schalter in src/config/site.ts: APP.russischInDerApp und APP.armenischInDerApp. Dieser Build hat beide
-// auf false; die drei anderen Stellungen baut die Prüfung in einer Kopie (der echte Schalter bleibt unberührt).
+// Zwei unabhängige Schalter in src/config/site.ts: APP.russischInDerApp und APP.armenischInDerApp. Die Prüfung liest ihre
+// Stellung aus der Datei. Diese Stellung hat der Build hinter astro preview; die drei anderen baut die Prüfung je in einer
+// Kopie (der echte Schalter bleibt unberührt). Alle vier Stellungen bekommen dieselben Prüfungen, egal welche eingestellt
+// ist: Seiten (pruefeSeiten), alle Seiten des Builds (pruefeBuild) und der Wortlaut jedes Hinweises (pruefeHinweise).
 {
   const { appSprachCodes, appSprachListen } = await import('../src/i18n/app-sprachen.ts');
   const klein = (x) => x.toLocaleLowerCase('und');
@@ -871,12 +873,23 @@ PRAEFIX = '';
     [...html.matchAll(/data-app-sprachen[^>]*>([\s\S]*?)<\/(?:li|span|dd)>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim());
   const inLanguage = (html) => html.match(/"inLanguage":\[([^\]]*)\]/)?.[1] || '';
   const hinweisZahl = (html, l) => (html.match(new RegExp(`data-app-hinweis="${l}"`, 'g')) || []).length;
+  const SCHALTER = { ru: 'russischInDerApp', hy: 'armenischInDerApp' };
+  const NAME = { ru: 'Russisch', hy: 'Armenisch' };
+  const schalterMuster = (h) => new RegExp(`${SCHALTER[h]}: (true|false) as boolean`);
+  const siteDatei = resolve(import.meta.dirname, '../src/config/site.ts');
+  const gelesen = Object.fromEntries(['ru', 'hy'].map((h) => [h, readFileSync(siteDatei, 'utf8').match(schalterMuster(h))?.[1]]));
+  pruefe(
+    `Schalter in src/config/site.ts gelesen: russischInDerApp = ${gelesen.ru}, armenischInDerApp = ${gelesen.hy}`,
+    ['ru', 'hy'].every((h) => gelesen[h] === 'true' || gelesen[h] === 'false'),
+  );
+  const KONFIG = { ru: gelesen.ru === 'true', hy: gelesen.hy === 'true' };
   const STELLUNGEN = [
-    { ru: false, hy: false, name: 'beide aus (heute)' },
+    { ru: false, hy: false, name: 'beide aus' },
     { ru: true, hy: false, name: 'Russisch an' },
     { ru: false, hy: true, name: 'Armenisch an' },
     { ru: true, hy: true, name: 'beide an' },
-  ];
+  ].map((st) => ({ ...st, konfiguriert: st.ru === KONFIG.ru && st.hy === KONFIG.hy }));
+  const vorsatz = (st) => `Stellung „${st.name}“ (${st.konfiguriert ? 'eingestellt, Build hinter astro preview' : 'eigener Build'})`;
 
   // Die Listen selbst, für alle vier Stellungen in allen sechs Seitensprachen (ohne Build). Die beiden Stellungen ohne
   // Armenisch müssen Wort für Wort die Listen ergeben, die vor Armenisch fest in den Sprachdateien standen.
@@ -914,45 +927,139 @@ PRAEFIX = '';
     );
   }
 
-  // Stellung „beide aus“ (dieser Build): Hinweis auf /ru/ und /hy/, weder Russisch noch Armenisch in einer Sprachliste der App
-  const fehler = { ru: [], hy: [] };
-  for (const l of SPRACHEN) {
-    let gesamt = 0;
-    for (const pfad of ['/', '/schlange/', '/paketberg/', '/preis/', '/regal/2/', '/regal/3/', '/regal/4/', '/regal/5/']) {
-      const r = await fetch(BASIS + vor(l) + pfad);
-      if (r.status !== 200) continue;
-      const html = await r.text();
-      const l_ = listen(html);
-      gesamt += l_.length;
-      if (pfad === '/' && l_.length < 4) for (const h of ['ru', 'hy']) fehler[h].push(`${vor(l)}/: nur ${l_.length} Sprachlisten`);
-      for (const h of ['ru', 'hy']) {
-        if (l_.some((x) => nennt(x, l, h))) fehler[h].push(`${vor(l)}${pfad}: ${h} in Liste`);
-        if (inLanguage(html).includes(`"${h}"`)) fehler[h].push(`${vor(l)}${pfad}: JSON-LD nennt ${h}`);
-        const hinweise = hinweisZahl(html, h);
-        const soll = l !== h ? 0 : pfad.startsWith('/regal/') ? 1 : 2;
-        if (hinweise !== soll) fehler[h].push(`${vor(l)}${pfad}: ${hinweise} Hinweise (${h}) statt ${soll}`);
-        if (l === h && !pfad.startsWith('/regal/') && html.indexOf(`data-app-hinweis="${h}"`) > html.indexOf('data-store=')) fehler[h].push(`${vor(l)}${pfad}: Hinweis erst nach dem Store-Knopf`);
+  // Seiten einer Stellung, je Sprache: Startseite, Reel-Pfade, alle Regal-Teile und die QR-Weichen von /ru/ und /hy/.
+  // Ausgeschaltete Sprache: Hinweis auf ihren Seiten (2× auf Start- und Reel-Seiten, vor dem ersten Store-Knopf; 1× im
+  // Regal und auf der QR-Weiche), nirgends sonst, in keiner Sprachliste. Eingeschaltete Sprache: kein Hinweis, in jeder
+  // Sprachliste. JSON-LD inLanguage genau die Sprachen der Stellung. lade(pfad) gibt das HTML oder null (Seite fehlt).
+  const SEITEN_7E = ['/', '/schlange/', '/paketberg/', '/preis/', ...Array.from({ length: 19 }, (_, i) => `/regal/${i + 2}/`)];
+  const pruefeSeiten = async (st, lade) => {
+    const codes = appSprachCodes(st);
+    const fehler = { ru: [], hy: [] };
+    for (const l of SPRACHEN) {
+      let gesamt = 0;
+      for (const pfad of SEITEN_7E) {
+        const html = await lade(vor(l) + pfad);
+        if (html === null) continue;
+        const l_ = listen(html);
+        gesamt += l_.length;
+        if (pfad === '/' && l_.length < 4) for (const h of ['ru', 'hy']) fehler[h].push(`${vor(l)}/: nur ${l_.length} Sprachlisten`);
+        if (pfad === '/' && !html.includes('"inLanguage":[')) for (const h of ['ru', 'hy']) fehler[h].push(`${vor(l)}/: JSON-LD ohne inLanguage`);
+        for (const h of ['ru', 'hy']) {
+          const hinweise = hinweisZahl(html, h);
+          if (html.includes('"inLanguage":[') && inLanguage(html) !== codes.map((c) => `"${c}"`).join(',')) fehler[h].push(`${vor(l)}${pfad}: JSON-LD ${inLanguage(html)}`);
+          if (st[h]) {
+            const ohne = l_.find((x) => !nennt(x, l, h));
+            if (ohne !== undefined) fehler[h].push(`${vor(l)}${pfad}: Liste ohne ${h} („${ohne}“)`);
+            if (hinweise !== 0) fehler[h].push(`${vor(l)}${pfad}: ${hinweise} Hinweise (${h}) statt 0`);
+            continue;
+          }
+          if (l_.some((x) => nennt(x, l, h))) fehler[h].push(`${vor(l)}${pfad}: ${h} in Liste`);
+          const soll = l !== h ? 0 : pfad.startsWith('/regal/') ? 1 : 2;
+          if (hinweise !== soll) fehler[h].push(`${vor(l)}${pfad}: ${hinweise} Hinweise (${h}) statt ${soll}`);
+          if (l === h && !pfad.startsWith('/regal/') && html.indexOf(`data-app-hinweis="${h}"`) > html.indexOf('data-store=')) fehler[h].push(`${vor(l)}${pfad}: Hinweis erst nach dem Store-Knopf`);
+        }
       }
+      if (gesamt < 5) for (const h of ['ru', 'hy']) fehler[h].push(`${l}: nur ${gesamt} Sprachlisten (FAQ + Regal fehlen?)`);
     }
-    if (gesamt < 5) for (const h of ['ru', 'hy']) fehler[h].push(`${l}: nur ${gesamt} Sprachlisten (FAQ + Regal fehlen?)`);
-  }
-  for (const h of ['ru', 'hy']) {
-    const qr = await (await fetch(BASIS + `/${h}/qr/`)).text();
-    if (hinweisZahl(qr, h) !== 1) fehler[h].push(`/${h}/qr/: Hinweis fehlt`);
-  }
-  pruefe(`Schalter aus: Hinweis auf /ru/ vor dem ersten Store-Knopf und beim Schluss, Russisch in keiner Sprachliste der App (${SPRACHEN.length} Sprachen, JSON-LD)`, fehler.ru.length === 0, fehler.ru.slice(0, 4).join(' ; '));
-  pruefe(`Schalter aus: Hinweis auf /hy/ und /hy/qr/ vor dem ersten Store-Knopf und beim Schluss, Armenisch in keiner Sprachliste der App (${SPRACHEN.length} Sprachen, JSON-LD)`, fehler.hy.length === 0, fehler.hy.slice(0, 4).join(' ; '));
-
-  // Wortlaut der Hinweise: Russisch unverändert (live und gegengelesen), Armenisch wie in hy.ts mit den 4 Sprachen von heute
-  const hinweisText = async (pfad, l) => {
-    const html = await (await fetch(BASIS + pfad)).text();
-    return (html.match(new RegExp(`data-app-hinweis="${l}"[\\s\\S]*?<\\/p>`))?.[0] || '').replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/^[^>]*>/, '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+    for (const h of ['ru', 'hy']) {
+      const qr = await lade(`/${h}/qr/`);
+      const soll = st[h] ? 0 : 1;
+      if (qr === null) fehler[h].push(`/${h}/qr/ fehlt`);
+      else if (hinweisZahl(qr, h) !== soll) fehler[h].push(`/${h}/qr/: ${hinweisZahl(qr, h)} Hinweise statt ${soll}`);
+    }
+    for (const h of ['ru', 'hy']) {
+      pruefe(
+        st[h]
+          ? `${vorsatz(st)}: ${NAME[h]} an – kein Hinweis auf /${h}/ und /${h}/qr/, ${NAME[h]} in jeder Sprachliste der App (${SPRACHEN.length} Sprachen, JSON-LD)`
+          : `${vorsatz(st)}: ${NAME[h]} aus – Hinweis auf /${h}/ und /${h}/qr/ vor dem ersten Store-Knopf und beim Schluss, ${NAME[h]} in keiner Sprachliste der App (${SPRACHEN.length} Sprachen, JSON-LD)`,
+        fehler[h].length === 0,
+        fehler[h].slice(0, 4).join(' ; '),
+      );
+    }
   };
-  const ruText = await hinweisText('/ru/', 'ru');
-  pruefe('Hinweis auf /ru/ wortgleich wie vor Armenisch', ruText === 'Русский язык в приложении скоро появится. А пока оно работает на немецком, английском, турецком и арабском.', ruText);
-  const hyText = await hinweisText('/hy/', 'hy');
-  const hySoll = T.hy.appSprachen.hinweis.replace('{satz}', 'գերմաներեն, անգլերեն, թուրքերեն և արաբերեն');
-  pruefe(`Hinweis auf /hy/: „${hyText}“`, hyText === hySoll && /^Հավելվածի հայերեն տարբերակը շուտով/.test(hyText), hySoll);
+
+  // Alle HTML-Seiten eines Builds ({ rel, html }): Hinweise nur für ausgeschaltete Sprachen und nur auf deren Seiten,
+  // Sprachlisten mit jeder eingeschalteten und ohne jede ausgeschaltete Sprache, JSON-LD genau die Sprachen der Stellung.
+  const pruefeBuild = (st, dateien) => {
+    const codes = appSprachCodes(st);
+    const an = ['ru', 'hy'].filter((c) => st[c]);
+    const aus = ['ru', 'hy'].filter((c) => !st[c]);
+    const anFehler = [];
+    let gelistet = 0;
+    for (const { rel, html } of dateien) {
+      const l = spracheVon(rel);
+      for (const h of an) if (hinweisZahl(html, h)) anFehler.push(`${rel}: Hinweis (${h}) noch da`);
+      for (const h of aus) if (l !== h && hinweisZahl(html, h)) anFehler.push(`${rel}: Hinweis (${h}) auf fremder Seite`);
+      if (rel.match(/^\/(ru|hy)\/index\.html$/) && aus.includes(l) && hinweisZahl(html, l) !== 2) anFehler.push(`${rel}: Hinweis fehlt`);
+      const l_ = listen(html);
+      gelistet += l_.length;
+      for (const h of an) if (l_.some((x) => !nennt(x, l, h))) anFehler.push(`${rel}: Liste ohne ${h}`);
+      for (const h of aus) if (l_.some((x) => nennt(x, l, h))) anFehler.push(`${rel}: Liste mit ${h}`);
+      if (html.includes('"inLanguage":[') && inLanguage(html) !== codes.map((c) => `"${c}"`).join(',')) anFehler.push(`${rel}: JSON-LD ${inLanguage(html)}`);
+    }
+    if (gelistet < SPRACHEN.length * 5) anFehler.push(`nur ${gelistet} Sprachlisten`);
+    pruefe(
+      `${vorsatz(st)}: alle ${dateien.length} Seiten des Builds – ${[
+        an.length ? `kein Hinweis für ${an.join(' und ')}, ${an.join(' und ')} in allen Sprachlisten` : '',
+        aus.length ? `Hinweis für ${aus.join(' und ')} nur auf der eigenen Seite, ${aus.join(' und ')} in keiner Liste` : '',
+      ].filter(Boolean).join('; ')}, JSON-LD inLanguage ${codes.join(',')}`,
+      anFehler.length === 0,
+      anFehler.slice(0, 4).join(' ; '),
+    );
+  };
+
+  // Wortlaut der Hinweise. Stellung „beide aus“: Russisch unverändert (live und gegengelesen), Armenisch wie in hy.ts mit
+  // den 4 Sprachen. Ist nur eine Sprache aus, nennt ihr Hinweis die Sprachen der Stellung (mit der anderen).
+  const hinweisText = (html, l) =>
+    ((html || '').match(new RegExp(`data-app-hinweis="${l}"[\\s\\S]*?<\\/p>`))?.[0] || '').replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/^[^>]*>/, '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+  const pruefeHinweise = async (st, lade) => {
+    if (!st.ru && !st.hy) {
+      const ruText = hinweisText(await lade('/ru/'), 'ru');
+      pruefe(`${vorsatz(st)}: Hinweis auf /ru/ wortgleich wie vor Armenisch`, ruText === 'Русский язык в приложении скоро появится. А пока оно работает на немецком, английском, турецком и арабском.', ruText);
+      const hyText = hinweisText(await lade('/hy/'), 'hy');
+      const hySoll = T.hy.appSprachen.hinweis.replace('{satz}', 'գերմաներեն, անգլերեն, թուրքերեն և արաբերեն');
+      pruefe(`${vorsatz(st)}: Hinweis auf /hy/: „${hyText}“`, hyText === hySoll && /^Հավելվածի հայերեն տարբերակը շուտով/.test(hyText), hySoll);
+      return;
+    }
+    for (const h of ['ru', 'hy'].filter((c) => !st[c])) {
+      const text = hinweisText(await lade(`/${h}/`), h);
+      const soll = T[h].appSprachen.hinweis.replace('{satz}', appSprachListen(T[h], appSprachCodes(st)).satz);
+      pruefe(`${vorsatz(st)}: Hinweis auf /${h}/ nennt die Sprachen der Stellung: „${text}“`, text === soll, soll);
+    }
+  };
+
+  const ladeHttp = async (pfad) => {
+    const r = await fetch(BASIS + pfad);
+    return r.status === 200 ? r.text() : null;
+  };
+  const ladeDatei = (dist) => async (pfad) => {
+    const datei = join(dist, pfad, 'index.html');
+    return existsSync(datei) ? readFileSync(datei, 'utf8') : null;
+  };
+  const htmlDateien = (dist) => {
+    const raus = [];
+    const sammeln = (d) =>
+      readdirSync(d, { withFileTypes: true }).forEach((e) =>
+        e.isDirectory() ? sammeln(join(d, e.name)) : e.name.endsWith('.html') && raus.push({ rel: join(d, e.name).replace(dist, ''), html: readFileSync(join(d, e.name), 'utf8') }),
+      );
+    sammeln(dist);
+    return raus;
+  };
+
+  // Die eingestellte Stellung: Seiten über astro preview, alle Seiten aus dist/ (das astro preview ausliefert).
+  {
+    const st = STELLUNGEN.find((x) => x.konfiguriert);
+    const dist = resolve(import.meta.dirname, '../dist');
+    const anders = [];
+    for (const l of SPRACHEN) {
+      const datei = join(dist, vor(l), 'index.html');
+      if (!existsSync(datei) || readFileSync(datei, 'utf8') !== (await ladeHttp(vor(l) + '/'))) anders.push(vor(l) + '/');
+    }
+    pruefe('dist/ ist der Stand hinter astro preview (Startseiten aller Sprachen gleich)', anders.length === 0, anders.join(' '));
+    await pruefeSeiten(st, ladeHttp);
+    pruefeBuild(st, htmlDateien(dist));
+    await pruefeHinweise(st, ladeHttp);
+  }
 
   // Armenische Seite: Rechtstexte englisch mit Hinweis „(անգլերենով)“, App-Bilder deutsch mit Hinweis
   {
@@ -1061,7 +1168,8 @@ PRAEFIX = '';
     await c.close();
   }
 
-  // Die anderen drei Stellungen: eigener Build je Stellung in einer Kopie (der echte Schalter bleibt false)
+  // Die anderen drei Stellungen: eigener Build je Stellung in einer Kopie (der echte Schalter bleibt, wie er ist),
+  // jeweils mit beiden Schaltern auf den Werten der Stellung. Dieselben Prüfungen wie für die eingestellte Stellung.
   const kopie = resolve(import.meta.dirname, '../.tmp/schalter-an');
   const wurzel = resolve(import.meta.dirname, '..');
   rmSync(kopie, { recursive: true, force: true });
@@ -1073,45 +1181,18 @@ PRAEFIX = '';
   symlinkSync(join(wurzel, 'node_modules'), join(kopie, 'node_modules'));
   const site = join(kopie, 'src/config/site.ts');
   const alt = readFileSync(site, 'utf8');
-  for (const st of STELLUNGEN.slice(1)) {
+  for (const st of STELLUNGEN.filter((x) => !x.konfiguriert)) {
     let neu = alt;
-    if (st.ru) neu = neu.replace('russischInDerApp: false as boolean', 'russischInDerApp: true as boolean');
-    if (st.hy) neu = neu.replace('armenischInDerApp: false as boolean', 'armenischInDerApp: true as boolean');
+    for (const h of ['ru', 'hy']) neu = neu.replace(schalterMuster(h), `${SCHALTER[h]}: ${st[h]} as boolean`);
     writeFileSync(site, neu);
-    const anFehler = [];
-    const codes = appSprachCodes(st);
-    const an = ['ru', 'hy'].filter((c) => st[c]);
-    const aus = ['ru', 'hy'].filter((c) => !st[c]);
-    if (neu.split('true as boolean').length - 1 !== an.length) anFehler.push('Schalter in site.ts nicht gefunden');
-    else {
-      execSync('npx astro build', { cwd: kopie, stdio: 'ignore', env: { ...process.env, SITE_URL: 'http://localhost', BASE_PATH: '/', SITE_LAUNCHED: '' } });
-      const dist = join(kopie, 'dist');
-      const dateien = [];
-      const sammeln = (d) => readdirSync(d, { withFileTypes: true }).forEach((e) => (e.isDirectory() ? sammeln(join(d, e.name)) : e.name.endsWith('.html') && dateien.push(join(d, e.name))));
-      sammeln(dist);
-      let gelistet = 0;
-      for (const datei of dateien) {
-        const html = readFileSync(datei, 'utf8');
-        const rel = datei.replace(dist, '');
-        const l = spracheVon(rel);
-        for (const h of an) if (hinweisZahl(html, h)) anFehler.push(`${rel}: Hinweis (${h}) noch da`);
-        for (const h of aus) if (l !== h && hinweisZahl(html, h)) anFehler.push(`${rel}: Hinweis (${h}) auf fremder Seite`);
-        if (rel.match(/^\/(ru|hy)\/index\.html$/) && aus.includes(l) && hinweisZahl(html, l) !== 2) anFehler.push(`${rel}: Hinweis fehlt`);
-        const l_ = listen(html);
-        gelistet += l_.length;
-        for (const h of an) if (l_.some((x) => !nennt(x, l, h))) anFehler.push(`${rel}: Liste ohne ${h}`);
-        for (const h of aus) if (l_.some((x) => nennt(x, l, h))) anFehler.push(`${rel}: Liste mit ${h}`);
-        if (html.includes('"inLanguage":[') && inLanguage(html) !== codes.map((c) => `"${c}"`).join(',')) anFehler.push(`${rel}: JSON-LD ${inLanguage(html)}`);
-      }
-      if (gelistet < SPRACHEN.length * 5) anFehler.push(`nur ${gelistet} Sprachlisten`);
-    }
-    pruefe(
-      st.ru && !st.hy
-        ? 'Schalter an (Build mit APP.russischInDerApp = true): kein Hinweis mehr, Russisch in allen Sprachlisten und im JSON-LD'
-        : `Stellung „${st.name}“ (Build mit ${an.map((c) => (c === 'ru' ? 'russischInDerApp' : 'armenischInDerApp') + ' = true').join(', ')}): kein Hinweis für ${an.join(' und ')}, ${an.join(' und ')} in allen Sprachlisten und im JSON-LD${aus.length ? `, Hinweis für ${aus[0]} bleibt, ${aus[0]} in keiner Liste` : ''}`,
-      anFehler.length === 0,
-      anFehler.slice(0, 4).join(' ; '),
-    );
+    const gesetzt = ['ru', 'hy'].every((h) => neu.match(schalterMuster(h))?.[1] === String(st[h]));
+    pruefe(`${vorsatz(st)}: Schalter in der Kopie von site.ts gesetzt (${['ru', 'hy'].map((h) => `${SCHALTER[h]} = ${st[h]}`).join(', ')})`, gesetzt);
+    if (!gesetzt) continue;
+    execSync('npx astro build', { cwd: kopie, stdio: 'ignore', env: { ...process.env, SITE_URL: 'http://localhost', BASE_PATH: '/', SITE_LAUNCHED: '' } });
+    const dist = join(kopie, 'dist');
+    await pruefeSeiten(st, ladeDatei(dist));
+    pruefeBuild(st, htmlDateien(dist));
+    await pruefeHinweise(st, ladeDatei(dist));
   }
   writeFileSync(site, alt);
 }

@@ -19,19 +19,20 @@ gelten für die Oberflächentexte in `src/i18n/`.
 Sechs Sprachen: Deutsch (Quelle, an der Wurzel `/`), Englisch `/en/`, Türkisch `/tr/`, Arabisch `/ar/` (rechts nach links),
 Russisch `/ru/`, Armenisch `/hy/`, jeweils mit denselben Unterpfaden (`/tr/schlange/`, `/hy/regal/2/` …).
 
-**Zwei Schalter in `src/config/site.ts`: `APP.russischInDerApp` und `APP.armenischInDerApp`.** Die Website spricht
-Russisch und Armenisch, die App beides heute noch nicht (Russisch kommt mit App-Version 1.1.0, Armenisch mit einer
-späteren; 1.0.2 kann Deutsch, Englisch, Türkisch, Arabisch). Die Schalter sind unabhängig voneinander. Solange einer
-`false` ist, zeigen die Seiten dieser Sprache vor dem ersten Download-Knopf, beim Schluss-CTA und auf `/<sprache>/qr/` den
-Hinweis „… kommt bald, bis dahin gibt es die App auf …“ (`/ru/`: „Русский язык в приложении скоро появится …“, `/hy/`:
-„Հավելվածի հայերեն տարբերակը շուտով կլինի …“), und die Sprache steht in keiner Sprachliste der App – in keiner der
-sechs Sprachen (Hero, Kachel „4 Sprachen“, Steckbrief, FAQ „Sprachen“, Regal-Tipp „Sprache“, JSON-LD `inLanguage`, und
-im Hinweis der jeweils anderen Sprache). **Nach dem jeweiligen App-Release: den Schalter auf `true` setzen, bauen,
-`npm run pruefen`.** Dann verschwindet der Hinweis dieser Sprache und sie steht überall in den Listen. Die Listen baut
+**Zwei Schalter in `src/config/site.ts`: `APP.russischInDerApp` und `APP.armenischInDerApp`.** Seit App-Version 1.1.0
+spricht die App beide Sprachen (1.0.2 konnte Deutsch, Englisch, Türkisch, Arabisch); **beide Schalter stehen auf `true`**.
+Dann steht jede der sechs Sprachen in jeder Sprachliste der App, in allen sechs Seitensprachen (Hero, Kachel „6 Sprachen“,
+Steckbrief, FAQ „Sprachen“, Regal-Tipp „Sprache“, JSON-LD `inLanguage`), und keine Seite zeigt einen Hinweis. Die
+Schalter sind unabhängig voneinander. Steht einer auf `false` (nur für eine App-Version ohne diese Sprache), zeigen die
+Seiten dieser Sprache vor dem ersten Download-Knopf, beim Schluss-CTA und auf `/<sprache>/qr/` den Hinweis „… kommt bald,
+bis dahin gibt es die App auf …“ (`/ru/`: „Русский язык в приложении скоро появится …“, `/hy/`: „Հավելվածի հայերեն
+տարբերակը շուտով կլինի …“), und die Sprache fehlt in allen Sprachlisten der App (auch im Hinweis der jeweils anderen
+Sprache). **Nach jeder Änderung eines Schalters: bauen, `npm run pruefen`.** Die Listen baut
 `src/i18n/app-sprachen.ts` aus Bausteinen unter `appSprachen` in `src/i18n/<sprache>.ts` (`namen`, `namenSatz` für
 gebeugte Formen wie russisch „на немецком“, `verbinden`, `anzahl`, `hinweis` mit `{satz}`); Reihenfolge immer
 de, en, tr, ar, ru, hy. In Markdown stehen dafür die Platzhalter `{{sprachen-satz}}` und `{{sprachen-oder}}`.
-`npm run pruefen` prüft alle vier Stellungen (die drei umgelegten je in einem eigenen Build in `.tmp/`).
+`npm run pruefen` liest die Stellung aus `site.ts` und prüft alle vier Stellungen gleich gründlich: die eingestellte am
+Build hinter `astro preview`, die drei anderen je in einem eigenen Build in `.tmp/schalter-an/`.
 
 - **Oberflächentexte** (Knöpfe, Slides, Meta-Titel, Plan B, Leiste …): `src/i18n/de.ts` ist die Quelle, `en.ts`, `tr.ts`, `ar.ts`,
   `ru.ts`, `hy.ts` haben genau dieselbe Form – fehlt ein Schlüssel, meldet `npm run check` einen Fehler.
@@ -41,8 +42,10 @@ de, en, tr, ar, ru, hy. In Markdown stehen dafür die Platzhalter `{{sprachen-sa
   „لم يراجعها …“, „ещё не вычитано …“, „դեռ չի ստուգվել …“), ist sie noch nicht von einem Muttersprachler gelesen. Das blockiert nichts; der Build zählt es nur
   („Noch nicht von Muttersprachlern gegengelesen …“). Nach dem Gegenlesen den Namen eintragen.
 - **Ton**: kurz, einfach, per du (Türkisch „sen“, Russisch „ты“, Armenisch „դու“). Begriffe wie in der App
-  (`paketshop-app2/i18n/locales/*.json`): Englisch „package“, Türkisch Raf/Bölme/kargo firması/„Alındı olarak işaretle“,
-  Arabisch طرد/شركة الشحن/رف/مقصورة. Armenisch hat die App noch nicht: Das Glossar in Abschnitt 12 ist die Vorlage für sie.
+  (App-Version 1.1.0: `paketshop-app-sdk58/i18n/locales/*.json`, sechs Sprachen): Englisch „package“, Türkisch
+  Raf/Bölme/kargo firması/„Alındı olarak işaretle“, Arabisch طرد/شركة الشحن/رف/مقصورة. Namen von Bereichen, Knöpfen und
+  Filtern der App („Daten übertragen“, „Pakete exportieren“, Filter „Abgelaufen“ …) in jeder Sprache wörtlich aus der
+  App übernehmen, nie neu übersetzen. Das Glossar in Abschnitt 12 hält die armenischen Begriffe von Seite und App gleich.
   Preise und Testbedingungen exakt wie auf Deutsch (1,99 € / 19,99 €, 30 Tage, Kündigung 24 Stunden vorher).
 - **Automatische Sprachwahl**: Wer eine deutsche Seite ohne eigene Wahl öffnet und unter seinen Browsersprachen als erste
   der sechs angebotenen Englisch, Türkisch, Arabisch, Russisch oder Armenisch hat (`navigator.languages` der Reihe nach;
@@ -93,8 +96,16 @@ Numarayı kalın bir kalemle iki yüzüne yaz. Böylece paket yan yatsa bile num
 
 Fehlt eine Sprache, fehlt das Element nur dort. FAQ genauso: `src/content/fragen/de/<nn>-<name>.md` (mit `frage`,
 `reihenfolge`), Übersetzungen `src/content/fragen/<en|tr|ar|ru|hy>/<nn>-<name>.md` (nur `frage` und Antwort).
+`<nn>` ist gleich `reihenfolge` (ganze Zahl). Neue Frage zwischen zwei bestehenden: die Dateien dahinter in allen sechs
+Ordnern um eins hochzählen (`git mv`) und ihre `reihenfolge` mit. Die Kennung der Frage (`data-faq`, Anker
+`#frage-<nn>-<name>`) ändert sich dabei; `npm run pruefen` sucht die Kontakt-Frage unter `15-kontakt`. Heute 15 Fragen.
+
+`type: neu` erscheint als „Neu in der App“: Titel „Neu: …“ (Armenisch „Նոր՝ …“), Text wie ein Tipp höchstens 280
+Zeichen (der Build prüft die Länge nur bei `tipp`), nur Fakten, die in der veröffentlichten App-Version stimmen.
 
 Nach jedem 3. Element setzt der Build eine CTA-Karte. 6 Plätze stehen auf der Startseite, der Rest auf `/regal/2/` usw.
+Heute 19 Elemente und 6 CTA-Karten, also 25 Plätze: Startseite und `/regal/2/` bis `/regal/5/` (dort steht nur noch
+ein Platz). Der Feed lädt zweimal von selbst nach, danach lädt jeder Tipp auf „Mehr aus dem Regal“ einen Teil.
 Nur Fakten über die App, die belegt sind (Konzept, App-Texte). Keine erfundenen Zahlen, Stimmen oder Bewertungen.
 
 ## 2. Reel einbauen (Landepfad + Regal)
@@ -282,10 +293,12 @@ Oberlängen hoch (bis 0,77 em) reichen; die Markierung „Ծան“ liegt hinter
 verdeckt. `npm run pruefen` misst, dass jeder Text mit armenischen Buchstaben in dieser Schrift gezeichnet wird, dass `/hy/`
 genau die drei Dateien lädt und keine andere Sprache sie lädt.
 
-**Schalter.** `APP.armenischInDerApp` in `src/config/site.ts` (heute `false`), unabhängig von `APP.russischInDerApp`,
-siehe Abschnitt 0. Text des Hinweises: `appSprachen.hinweis` in `src/i18n/hy.ts`.
+**Schalter.** `APP.armenischInDerApp` in `src/config/site.ts` (seit App-Version 1.1.0 `true`), unabhängig von
+`APP.russischInDerApp`, siehe Abschnitt 0. Text des Hinweises (nur bei `false`): `appSprachen.hinweis` in `src/i18n/hy.ts`.
 
-**Glossar** (Website und künftige App-Übersetzung; ein armenisches Wort je Begriff):
+**Glossar** (Website und App; ein armenisches Wort je Begriff). Seit 1.1.0 hat die App eigene armenische Texte
+(`paketshop-app-sdk58/i18n/locales/hy.json`); Namen von Knöpfen und Bereichen der App stehen auf der Seite wörtlich
+wie dort, in «…»:
 
 | Deutsch | Armenisch | Hinweis |
 |---|---|---|
@@ -316,6 +329,15 @@ siehe Abschnitt 0. Text des Hinweises: `appSprachen.hinweis` in `src/i18n/hy.ts`
 | Suche (Funktion) | որոնում | im Erzähltext „suchen“ auch փնտրել |
 | Liste / „Alle Pakete“ | ցանկ / «Բոլոր ծանրոցները» | filtern → զտել, Filter → զտիչ |
 | Einstellungen | Կարգավորումներ | so auch Google Play auf Armenisch |
+| Daten übertragen (Bereich in den Einstellungen) | «Տվյալների տեղափոխում» | App-Wortlaut 1.1.0; „unter …“ → „«Տվյալների տեղափոխում» բաժնում“ |
+| exportieren / importieren (Pakete) | արտահանել / ներմուծել | Knöpfe «Արտահանել ծանրոցները», «Ներմուծել ծանրոցները» (App) |
+| auf ein neues Handy umziehen | (ծանրոցները) տեղափոխել նոր հեռախոս | wie die App: «Ծանրոցներդ տեղափոխիր այլ հեռախոս» |
+| Kennwort / verschlüsselt | գաղտնաբառ / գաղտնագրված | App-Wortlaut; „mindestens 8 Zeichen“ → „առնվազն 8 նիշ“ |
+| Datei | ֆայլ | „Datei schicken“ → „ֆայլն ուղարկել“ |
+| ersetzen (beim Import) | փոխարինել | „werden ersetzt“ → „փոխարինվում են“ |
+| Filter „Abgelaufen“ / nach Lagerort filtern | «Ժամկետանց» զտիչ / զտել ըստ պահման վայրի | Name des Filters aus der App; vor „ըստ“ Artikel „-ն“ („ցանկն ըստ“) |
+| mehrere (Lagerorte) / auf einmal | մի քանի (պահման վայր) / միանգամից | nach „մի քանի“ Einzahl; Namen mit Komma trennen → „բաժանիր ստորակետով“ |
+| Neu: … (Titel im Regal) | Նոր՝ … | Etikett „Neu in der App“ → «Նորություն հավելվածում» |
 | speichern (Knopf) / gespeichert sein | Պահպանել / պահվում է | App-Wortlaut seit 12/2026; Android sagt für den Knopf „Պահել“, das hieße bei „Paket“ aber auch „behalten“ |
 | Pakete gesamt (Zähler im Eingang) / Eingang (Kopfzeile) | Ընդամենը / Ընդունում | kurz, weil die langen Formen auf dem Handy abgeschnitten wurden |
 | Profilbild (Play Store) | պրոֆիլի նկար | so auch Android |
@@ -344,3 +366,6 @@ siehe Abschnitt 0. Text des Hinweises: `appSprachen.hinweis` in `src/i18n/hy.ts`
 „ծանրոցների ընդունման կետ“); „Ռիլս“ für Reel;
 „Բացել դիտարկիչում“ für „Im Browser öffnen“ (Instagram und TikTok haben keine armenische Oberfläche, der Knopf heißt dort
 so, wie das Handy eingestellt ist); „Չեղարկել բաժանորդագրությունը“ als Name des Google-Play-Knopfs (nicht geprüft).
+Neu mit App-Version 1.1.0, noch von niemandem gelesen: FAQ `08-umziehen`, die angehängten Sätze in `06-zwei-handys`,
+`07-app-loeschen` und im Regal-Eintrag `2026-12-07-zwei-handys`, die drei Regal-Einträge `2026-12-16-mehrere-lagerorte`,
+`2026-12-17-lagerort-filter`, `2026-12-18-umziehen`.

@@ -16,16 +16,17 @@ export const APP = {
    *  „Ein Bug? Eine Idee?“) und der Fehler-Teil der FAQ „Kontakt“. Die HTML-Quellen in src/recht/ und die FAQ-Dateien
    *  nennen die Adressen als Text; ändert sich eine, dort mit ändern (npm run pruefen prüft die Zuordnung). */
   support: 'support@paketshopmanager.app',
-  /** SCHALTER: Spricht die App Russisch? Heute nicht (Russisch kommt mit App-Version 1.1.0; 1.0.2 kann Deutsch,
-   *  Englisch, Türkisch, Arabisch). Solange false: /ru/ zeigt den Hinweis „Russische Version kommt bald“, und Russisch
-   *  steht in keiner Sprachliste der App (alle sechs Sprachen). Nach dem Release von 1.1.0 auf true setzen: Der Hinweis
-   *  verschwindet, Russisch steht in allen Listen (Hero, Funktionen, Steckbrief, FAQ, Regal, JSON-LD, Hinweis auf /hy/). */
-  russischInDerApp: false as boolean,
-  /** SCHALTER: Spricht die App Armenisch? Heute nicht (kommt mit einer späteren App-Version). Genau wie
-   *  russischInDerApp, unabhängig davon: Solange false, zeigt /hy/ den Hinweis „Armenisch kommt bald“ (er nennt die
-   *  Sprachen der App heute, mit Russisch, sobald russischInDerApp true ist), und Armenisch steht in keiner Sprachliste
-   *  der App. Nach dem Release auf true setzen, bauen, npm run pruefen. Die Listen baut src/i18n/app-sprachen.ts. */
-  armenischInDerApp: false as boolean,
+  /** SCHALTER: Spricht die App Russisch? Ja, seit App-Version 1.1.0 (1.0.2 konnte Deutsch, Englisch, Türkisch,
+   *  Arabisch). true: Russisch steht in allen Sprachlisten der App (Hero, Funktionen, Steckbrief, FAQ, Regal, JSON-LD,
+   *  Hinweis auf /hy/), /ru/ zeigt keinen Hinweis. false (nur für eine App-Version ohne Russisch): /ru/ zeigt den
+   *  Hinweis „Russische Version kommt bald“, und Russisch steht in keiner Sprachliste der App (alle sechs Sprachen). */
+  russischInDerApp: true as boolean,
+  /** SCHALTER: Spricht die App Armenisch? Ja, seit App-Version 1.1.0. Genau wie russischInDerApp, unabhängig davon:
+   *  true: Armenisch steht in allen Sprachlisten der App, /hy/ zeigt keinen Hinweis. false: /hy/ zeigt den Hinweis
+   *  „Armenisch kommt bald“ (er nennt die Sprachen der App, mit Russisch, wenn russischInDerApp true ist), und
+   *  Armenisch steht in keiner Sprachliste der App. Nach jeder Änderung bauen, npm run pruefen (prüft alle vier
+   *  Stellungen). Die Listen baut src/i18n/app-sprachen.ts. */
+  armenischInDerApp: true as boolean,
   appStoreId: '6777671866',
   playId: 'com.paketshop.manager',
 } as const;

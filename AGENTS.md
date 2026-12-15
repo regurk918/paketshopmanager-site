@@ -44,7 +44,7 @@ Build hinter `astro preview`, die drei anderen je in einem eigenen Build in `.tm
 - **Ton**: kurz, einfach, per du (Türkisch „sen“, Russisch „ты“, Armenisch „դու“). Begriffe wie in der App
   (App-Version 1.1.0: `paketshop-app-sdk58/i18n/locales/*.json`, sechs Sprachen): Englisch „package“, Türkisch
   Raf/Bölme/kargo firması/„Alındı olarak işaretle“, Arabisch طرد/شركة الشحن/رف/مقصورة. Namen von Bereichen, Knöpfen und
-  Filtern der App („Daten übertragen“, „Pakete exportieren“, Filter „Abgelaufen“ …) in jeder Sprache wörtlich aus der
+  Filtern der App („Handy wechseln“, „Pakete exportieren“, Filter „Abgelaufen“ …) in jeder Sprache wörtlich aus der
   App übernehmen, nie neu übersetzen. Das Glossar in Abschnitt 12 hält die armenischen Begriffe von Seite und App gleich.
   Preise und Testbedingungen exakt wie auf Deutsch (1,99 € / 19,99 €, 30 Tage, Kündigung 24 Stunden vorher).
 - **Automatische Sprachwahl**: Wer eine deutsche Seite ohne eigene Wahl öffnet und unter seinen Browsersprachen als erste
@@ -329,7 +329,7 @@ wie dort, in «…»:
 | Suche (Funktion) | որոնում | im Erzähltext „suchen“ auch փնտրել |
 | Liste / „Alle Pakete“ | ցանկ / «Բոլոր ծանրոցները» | filtern → զտել, Filter → զտիչ |
 | Einstellungen | Կարգավորումներ | so auch Google Play auf Armenisch |
-| Daten übertragen (Bereich in den Einstellungen) | «Տվյալների տեղափոխում» | App-Wortlaut 1.1.0; „unter …“ → „«Տվյալների տեղափոխում» բաժնում“ |
+| Handy wechseln (Bereich in den Einstellungen) | «Հեռախոսի փոխում» | App-Wortlaut 1.1.0; „unter …“ → „«Հեռախոսի փոխում» բաժնում“; hieß vorher „Daten übertragen“ («Տվյալների տեղափոխում»), umbenannt, weil die Datenschutztexte „keine Übertragung“ sagen |
 | exportieren / importieren (Pakete) | արտահանել / ներմուծել | Knöpfe «Արտահանել ծանրոցները», «Ներմուծել ծանրոցները» (App) |
 | auf ein neues Handy umziehen | (ծանրոցները) տեղափոխել նոր հեռախոս | wie die App: «Ծանրոցներդ տեղափոխիր այլ հեռախոս» |
 | Kennwort / verschlüsselt | գաղտնաբառ / գաղտնագրված | App-Wortlaut; „mindestens 8 Zeichen“ → „առնվազն 8 նիշ“ |

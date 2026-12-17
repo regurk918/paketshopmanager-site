@@ -1,0 +1,32 @@
+{
+  // Preview Worker with the contact form (AGENTS.md recipe 13). Same Worker script and asset routing as wrangler.jsonc,
+  // but on workers.dev, without custom domains, and with the two secrets declared as required.
+  //
+  //   KONTAKT_VORSCHAU=1 SITE_URL=https://paketshopmanager-vorschau.regurk.workers.dev BASE_PATH=/ npm run build
+  //   npx wrangler secret put RESEND_API_KEY -c wrangler.vorschau.jsonc        (once per Worker)
+  //   npx wrangler secret put TURNSTILE_SECRET_KEY -c wrangler.vorschau.jsonc  (once per Worker)
+  //   npx wrangler deploy -c wrangler.vorschau.jsonc
+  // For the second preview add --name paketshopmanager-vorschau-110 to all three wrangler commands (and its SITE_URL).
+  //
+  // Local test without real keys (no mail leaves the machine): see AGENTS.md recipe 13, "Lokal testen".
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "paketshopmanager-vorschau",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-13",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"]
+  },
+  "secrets": {
+    "required": ["RESEND_API_KEY", "TURNSTILE_SECRET_KEY"]
+  }
+  // Per-IP rate limit (optional): the Worker uses a binding called KONTAKT_LIMIT if it exists. The Cloudflare docs
+  // do not say whether the Rate Limiting binding is available on the Workers Free plan, so it is not switched on.
+  // To try it, add (namespace_id: any positive integer, unique in the account; limits count per Cloudflare location):
+  //   "ratelimits": [{ "name": "KONTAKT_LIMIT", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }]
+}

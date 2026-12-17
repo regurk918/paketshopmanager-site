@@ -1,17 +1,27 @@
 {
-  // Static site on Cloudflare Workers (assets only, no Worker script: asset requests are free and unlimited).
-  // The site is launched (indexable since 13 Dec 2026). Build and deploy with one command: npm run deploy
-  // (it builds with SITE_LAUNCHED=true for paketshopmanager.app; needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID).
-  // A build without SITE_LAUNCHED puts noindex on every page: never deploy such a build to this Worker.
+  // Static site on Cloudflare Workers. The site is launched (indexable since 13 Dec 2026). Build and deploy with one
+  // command: npm run deploy (it builds with SITE_LAUNCHED=true for paketshopmanager.app; needs CLOUDFLARE_API_TOKEN and
+  // CLOUDFLARE_ACCOUNT_ID). A build without SITE_LAUNCHED puts noindex on every page: never deploy such a build here.
+  //
+  // Worker script (worker/index.ts) only for the contact form: run_worker_first sends /api/* and nothing else to it, so
+  // every page, image and font stays a free static-asset request. The contact form is switched off on the live site
+  // (KONTAKT.aktiv = false in src/config/site.ts, AGENTS.md recipe 13): no /kontakt/ page, no links. This Worker has no
+  // RESEND_API_KEY / TURNSTILE_SECRET_KEY secrets, so /api/kontakt answers 503 until the form is approved and they are set
+  // (npx wrangler secret put RESEND_API_KEY, npx wrangler secret put TURNSTILE_SECRET_KEY). They are deliberately not
+  // listed under "secrets.required" here: wrangler deploy refuses to deploy while a required secret is missing.
+  // The preview Workers use wrangler.vorschau.jsonc.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "paketshopmanager-site",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-12-13",
   "workers_dev": false,
   "preview_urls": false,
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
-    "not_found_handling": "404-page"
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"]
   },
   "routes": [
     { "pattern": "paketshopmanager.app", "custom_domain": true },

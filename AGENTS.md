@@ -24,8 +24,9 @@ links), Russisch `/ru/`, Armenisch `/hy/`, Vietnamesisch `/vi/`, jeweils mit den
 
 **Drei Schalter in `src/config/site.ts`: `APP.russischInDerApp`, `APP.armenischInDerApp` und
 `APP.vietnamesischInDerApp`.** Seit App-Version 1.1.0 spricht die App Russisch und Armenisch (1.0.2 konnte Deutsch,
-Englisch, Türkisch, Arabisch); **diese beiden Schalter stehen auf `true`**. Vietnamesisch spricht die App noch nicht
-(die App-Übersetzung ist in Arbeit): **`APP.vietnamesischInDerApp` steht auf `false`**. Ein Schalter auf `true`: Die
+Englisch, Türkisch, Arabisch); **diese beiden Schalter stehen auf `true`**. Die vietnamesische App-Übersetzung ist
+fertig und kommt mit App-Version 1.1.0 (Builds 60/20); bis 1.1.0 in den Stores ist, **steht
+`APP.vietnamesischInDerApp` auf `false`**. Ein Schalter auf `true`: Die
 Sprache steht in jeder Sprachliste der App, in allen sieben Seitensprachen (Hero, Kachel „6 Sprachen“, Steckbrief,
 FAQ „Sprachen“, Regal-Tipp „Sprache“, JSON-LD `inLanguage`), und ihre Seiten zeigen keinen Hinweis. Die Schalter sind
 unabhängig voneinander. Ein Schalter auf `false`: Die Seiten dieser Sprache zeigen vor dem ersten Download-Knopf, beim
@@ -49,11 +50,12 @@ eingestellte am Build hinter `astro preview`, die sieben anderen je in einem eig
   „لم يراجعها …“, „ещё не вычитано …“, „դեռ չի ստուգվել …“, „chưa được người bản ngữ đọc lại“), ist sie noch nicht von einem Muttersprachler gelesen. Das blockiert nichts; der Build zählt es nur
   („Noch nicht von Muttersprachlern gegengelesen …“). Nach dem Gegenlesen den Namen eintragen.
 - **Ton**: kurz, einfach, per du (Türkisch „sen“, Russisch „ты“, Armenisch „դու“, Vietnamesisch „bạn“). Begriffe wie in der App
-  (App-Version 1.1.0: `paketshop-app-sdk58/i18n/locales/*.json`, sechs Sprachen): Englisch „package“, Türkisch
+  (App-Version 1.1.0: `paketshop-app-sdk58/i18n/locales/*.json`, sieben Sprachen): Englisch „package“, Türkisch
   Raf/Bölme/kargo firması/„Alındı olarak işaretle“, Arabisch طرد/شركة الشحن/رف/مقصورة. Namen von Bereichen, Knöpfen und
   Filtern der App („Handy wechseln“, „Pakete exportieren“, Filter „Abgelaufen“ …) in jeder Sprache wörtlich aus der
   App übernehmen, nie neu übersetzen. Das Glossar in Abschnitt 12 hält die armenischen Begriffe von Seite und App gleich,
-das in Abschnitt 13 die vietnamesischen (Quelle: `vi.json` und `vi-glossar.md` der App, Branch `feature/vietnamesisch`).
+das in Abschnitt 13 die vietnamesischen (Quelle: `i18n/locales/vi.json` und `i18n/locales/vi-glossar.md` der App,
+  `paketshop-app-sdk58`, Branch `upgrade/sdk-58`).
   Preise und Testbedingungen exakt wie auf Deutsch (1,99 € / 19,99 €, 30 Tage, Kündigung 24 Stunden vorher).
 - **Automatische Sprachwahl**: Wer eine deutsche Seite ohne eigene Wahl öffnet und unter seinen Browsersprachen als erste
   der sieben angebotenen Englisch, Türkisch, Arabisch, Russisch, Armenisch oder Vietnamesisch hat (`navigator.languages`
@@ -416,7 +418,8 @@ h3 1,2), der Hero ist so groß wie auf `/ru/`, die Markierung „bưu“ liegt h
 dass Überschriften und Knöpfe auf `/vi/` ganz in dieser Schrift stehen, die Zeilenhöhe mindestens 1,1 ist, `/vi/` nur
 diese Datei lädt und keine andere Sprache sie lädt.
 
-**Schalter.** `APP.vietnamesischInDerApp` in `src/config/site.ts` (heute `false`), unabhängig von den beiden anderen,
+**Schalter.** `APP.vietnamesischInDerApp` in `src/config/site.ts` (heute `false`; die App-Übersetzung ist fertig und
+kommt mit App-Version 1.1.0, Builds 60/20; nach dem Store-Release auf `true`), unabhängig von den beiden anderen,
 siehe Abschnitt 0. Text des Hinweises: `appSprachen.hinweis` in `src/i18n/vi.ts`.
 
 **Glossar** (Website und App; ein vietnamesisches Wort je Begriff, wie in `vi.json` / `vi-glossar.md` der App). Namen
@@ -438,7 +441,11 @@ von Knöpfen, Bereichen und Filtern der App stehen auf der Seite wörtlich wie d
 | Abholung (durch den Kunden) | (khách) lấy hàng | nicht „nhận“, das ist die Annahme im Laden |
 | als abgeholt markieren | đánh dấu đã lấy | Knopf “Đánh dấu đã lấy” |
 | Label scannen / Scanner | quét nhãn / máy quét | Kamera → máy ảnh |
-| (Buchstaben) tippen / auf Knopf tippen | nhập / nhấn | |
+| (Buchstaben) tippen / auf Knopf tippen | nhập / nhấn | „nhập“ allein nur fürs Eintippen (Name, Kennwort) |
+| eintippen (statt scannen) / manuell | nhập … bằng tay | nie „nhập tay“ oder „thủ công“; App-Knopf “Nhập bằng tay” |
+| (Paket) erfassen / falsch erfasst | thêm (bưu kiện) / bị ghi sai | nicht „nhập“, nie „nhập hàng“ (Ware einkaufen); „Falsch erfasst?“ → „Ghi sai?“ wie App-FAQ |
+| Funktion (der App) | tính năng | nicht „chức năng“ („Alle Funktionen“ → „Đủ mọi tính năng“) |
+| nicht / noch nicht | không / chưa | „chưa“ nur, wo Deutsch „noch nicht“ meint; „Keine 7 Cent“ → „Chưa đến 7 cent“ (= weniger als) |
 | Vorname / Nachname | tên / họ | „Vor- oder Nachname“ → „tên hoặc họ“ |
 | Kunde | khách | nie „quý khách“ |
 | Aushilfe | người làm thêm | unsicher, siehe unten |
@@ -447,13 +454,14 @@ von Knöpfen, Bereichen und Filtern der App stehen auf der Seite wörtlich wie d
 | Liste „Alle Pakete“ | “Tất cả bưu kiện” | Filter → bộ lọc |
 | Einstellungen / Darstellung / Schriftgröße | Cài đặt / “Giao diện” / cỡ chữ | hell / dunkel → sáng / tối |
 | Handy wechseln (Bereich) | “Đổi điện thoại” | nicht „chuyển dữ liệu“ |
-| Pakete exportieren / importieren | “Xuất bưu kiện” / “Nhập bưu kiện” | |
+| Pakete exportieren / importieren | “Xuất bưu kiện” / “Nhập từ tệp” | Knöpfe der App; im Text „xuất bưu kiện ra tệp“ / „nhập từ tệp“, nie „nhập“ allein |
 | Kennwort / Datei / verschlüsselt | mật khẩu / tệp / được mã hóa | „mindestens 8 Zeichen“ → „ít nhất 8 ký tự“ |
 | Texterkennung / Erkennung korrigieren | nhận dạng chữ / sửa một lần nhận dạng | |
 | Blitz(licht) | đèn flash | |
 | Tutorial / Benachrichtigung | hướng dẫn / thông báo | |
 | Konto / ohne Konto | tài khoản / không cần tài khoản | „keine Anmeldung“ → „không phải tạo tài khoản“ (nicht „đăng ký“, das ist das Abo) |
-| Abo | gói đăng ký | Google Play sagt „gói thuê bao“: in den Play-Schritten Googles Menünamen “Thanh toán và gói thuê bao”, “Hủy gói thuê bao” |
+| Abo / ein Abo abschließen | gói đăng ký / chọn gói đăng ký | iPhone-Schritte mit den iOS-Menünamen wie App-FAQ `a13_ios`: “Đăng ký”, “Hủy đăng ký”. Google Play sagt „gói thuê bao“: in den Play-Schritten Googles Menünamen “Thanh toán và gói thuê bao”, “Gói thuê bao”, “Hủy gói thuê bao” |
+| 2 Monate gratis (Jahresabo) | Tiết kiệm 2 tháng | falls die Ersparnis je auf der Seite steht; nicht „Miễn phí 2 tháng“ (klingt nach zweitem Test) |
 | 30 Tage gratis testen / Testphase | Dùng thử miễn phí 30 ngày / thời gian dùng thử | Knopf wörtlich wie in der App |
 | gratis | miễn phí | nur mit Preis im selben Block (Build-Regel) |
 | kündigen | hủy | „spätestens 24 Stunden vorher“ → „chậm nhất 24 giờ trước“ |
@@ -465,6 +473,11 @@ von Knöpfen, Bereichen und Filtern der App stehen auf der Seite wörtlich wie d
 | Internet | mạng / kết nối | „brauchen keine Verbindung“ → „không cần kết nối“; nie „không cần mạng/internet“ (Build-Regel wie „ohne Internet“) |
 
 **Offen für die Gegenleser** (nicht geprüft, bewusst so entschieden): „người làm thêm“ für Aushilfe (Alternative
-„người phụ việc“); “Mở trong trình duyệt” als Name des Instagram-/TikTok-Knopfs „Im Browser öffnen“; „Gói đăng ký“ und
-„Hủy gói đăng ký“ als iPhone-Menünamen (aus der App übernommen, nicht am Gerät geprüft); „ki-ốt“; „bút dạ“ für Marker;
-Hero „Nhập 3 chữ cái. Thấy ngay bưu kiện.“; „Số quay vòng“ für „Nummern kommen wieder“.
+„người phụ việc“); “Mở trong trình duyệt” als Name des Instagram-/TikTok-Knopfs „Im Browser öffnen“; „Đăng ký“ und
+„Hủy đăng ký“ als iPhone-Menünamen (wie App-FAQ `a13_ios`, nicht am Gerät geprüft); „ki-ốt“; „bút dạ“ für Marker;
+Hero „Nhập 3 chữ cái. Thấy ngay bưu kiện.“; „Số quay vòng“ für „Nummern kommen wieder“; „Tự học“ für die Kachel
+„Lernt mit“ (vorher „Biết học hỏi“, klang nach Charakterzug eines Menschen); „Hàng người chờ“ für „Die Schlange“
+(Alternative „Hàng chờ“ oder „Xếp hàng“; bewusst nicht geändert, weil Reel-Überschrift und Vorschaubild daran hängen);
+„Ghi sai?“ für „Falsch erfasst?“. Zweite Lesung (blinde Rückübersetzung ins Deutsche und Abgleich mit der App,
+kein Muttersprachler) am 17.12.2026: Bedeutung, Preise und Bedingungen stimmen; angeglichen wurden „nhập từ tệp“,
+„bằng tay“, „tính năng“, „ghi sai“, „chọn gói đăng ký“ und die iPhone-Menünamen.

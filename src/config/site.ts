@@ -27,10 +27,10 @@ export const APP = {
    *  Armenisch steht in keiner Sprachliste der App. Nach jeder Änderung bauen, npm run pruefen (prüft alle acht
    *  Stellungen der drei Schalter). Die Listen baut src/i18n/app-sprachen.ts. */
   armenischInDerApp: true as boolean,
-  /** SCHALTER: Spricht die App Vietnamesisch? Noch nicht (die App-Übersetzung ist in Arbeit, Branch
-   *  feature/vietnamesisch der App). Genau wie die
-   *  beiden anderen Schalter, unabhängig von ihnen: false: /vi/ zeigt vor dem ersten Download-Knopf, beim Schluss-CTA
-   *  und auf /vi/qr/ den Hinweis „Tiếng Việt trong ứng dụng sắp ra mắt …“ (er nennt die Sprachen der App nach den
+  /** SCHALTER: Spricht die App Vietnamesisch? Die App-Übersetzung ist fertig und kommt mit App-Version 1.1.0
+   *  (Builds 60/20); bis 1.1.0 in den Stores ist, bleibt der Schalter auf false. Genau wie die beiden anderen
+   *  Schalter, unabhängig von ihnen: false: /vi/ zeigt vor dem ersten Download-Knopf, beim Schluss-CTA und auf
+   *  /vi/qr/ den Hinweis „Tiếng Việt trong ứng dụng sắp ra mắt …“ (er nennt die Sprachen der App nach den
    *  anderen Schaltern), und Vietnamesisch steht in keiner Sprachliste der App, in keiner Seitensprache. true (nach
    *  dem App-Release): kein Hinweis, Vietnamesisch steht überall in den Listen („7 Sprachen“). Danach bauen,
    *  npm run pruefen (prüft alle acht Stellungen der drei Schalter). */

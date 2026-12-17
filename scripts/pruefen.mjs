@@ -397,6 +397,145 @@ for (const l of SPRACHEN) {
   await ctx.close();
 }
 
+PRAEFIX = '';
+// ── 2b. Slide 03 „Schluss mit Suchen“ und die getippte Hero-Überschrift (alle Sprachen) ─────────────
+// Stoppuhr-Vergleich: Endbild bei reduzierter Bewegung (1:27 gegen 0:03, gefunden), Ablauf mit Bewegung (rechts bleibt
+// bei 0:03 stehen, links läuft weiter), jeder Name passt aufs Etikett, nichts ragt heraus (360 px), Arabisch gespiegelt
+// (Stapel rechts, Drehung und „Nein.“-Stempel zur anderen Seite), axe nur auf der Slide. Dazu „warum“ beim Preis und
+// die Hero-Überschrift: Text und aria-label gleich der eingestellten h1, obwohl sie in Stücken animiert wird.
+for (const l of SPRACHEN) {
+  PRAEFIX = `[${l}] `;
+  const n = T[l].nutzen;
+  const d = n.duell;
+  const rtl = l === 'ar';
+  const ruhig = await kontext({ bewegung: 'reduce', breite: 360 });
+  const p = await seite(ruhig, vor(l) + '/');
+  await p.locator('#nutzen').scrollIntoViewIfNeeded();
+  await p.waitForTimeout(300);
+  const s = await p.evaluate(() => {
+    const q = (x) => document.querySelector(x);
+    const box = q('#nutzen .duell');
+    const r = (e) => e.getBoundingClientRect();
+    const b = r(box);
+    const etikett = q('[data-name]');
+    const namen = JSON.parse(box.dataset.namen);
+    // Jeden Namen der Reihe nach aufs Etikett legen und messen (die Ellipse wäre nur Notbremse).
+    const zuLang = namen.filter((x) => {
+      etikett.textContent = x;
+      return etikett.scrollWidth > etikett.clientWidth + 1;
+    });
+    etikett.textContent = namen[0];
+    const raus = [...box.querySelectorAll('*')]
+      .filter((e) => r(e).width > 0 && (r(e).left < b.left - 1 || r(e).right > b.right + 1))
+      .map((e) => e.className);
+    const ohne = r(q('.duell-ohne')), mit = r(q('.duell-mit')), bild = r(q('.duell-ohne .duell-bild')), nein = r(q('[data-nein]'));
+    return {
+      nr: q('#nutzen .fach-nr')?.textContent,
+      titel: q('#nutzen-titel')?.textContent,
+      reihenfolge: [...document.querySelectorAll('main > section .fach-nr')].map((e) => e.textContent).join(' '),
+      karten: document.querySelectorAll('#nutzen .nutzen-karten li').length,
+      kern: q('.nutzen-kern')?.textContent,
+      label: box.getAttribute('aria-label'),
+      laeuft: box.classList.contains('laeuft'),
+      uhren: [q('[data-uhr="ohne"]').textContent, q('[data-uhr="mit"]').textContent],
+      feld: q('[data-feld]').textContent,
+      treffer: getComputedStyle(q('[data-treffer]')).visibility === 'visible' ? q('[data-treffer]').textContent : '',
+      fertig: getComputedStyle(q('[data-fertig]')).visibility === 'visible' ? q('[data-fertig]').textContent : '',
+      zuLang,
+      raus,
+      imBild: b.left >= 0 && b.right <= innerWidth,
+      stapelRechts: ohne.left > mit.left,
+      // Der Stempel sitzt oben am Ende der Zeile (inline-end), leicht gedreht: Mitte und Kante mit 6 px Spiel.
+      neinRechts: nein.left + nein.width / 2 > bild.left + bild.width / 2 && Math.abs(nein.right - bild.right) < 6,
+      neinLinks: nein.left + nein.width / 2 < bild.left + bild.width / 2 && Math.abs(nein.left - bild.left) < 6,
+      warum: q('#preis .preis-warum')?.textContent,
+      warumZiel: q('#preis .preis-warum a')?.getAttribute('href'),
+    };
+  });
+  pruefe(
+    `Slide 03 „${n.titel}“ da, Nummern 01–09 der Reihe nach, 4 Karten, Kernsatz`,
+    s.nr === '03' && s.titel === n.titel && s.reihenfolge === '01 02 03 04 05 06 07 08 09' && s.karten === 4 && s.kern === n.kern,
+    `${s.nr} ${s.reihenfolge} ${s.karten}`,
+  );
+  const nachname = d.name.split(' ').pop();
+  pruefe(
+    `Stoppuhr-Vergleich, reduzierte Bewegung: Endbild ${s.uhren.join(' gegen ')}, „${s.feld}“ → ${d.name}, ${d.fach}, „${d.gefunden}“`,
+    !s.laeuft && s.uhren.join() === '1:27,0:03' && s.feld === d.getippt && s.treffer === `3${d.name}${d.fach}` && s.fertig === d.gefunden && s.label === d.label,
+    JSON.stringify([s.uhren, s.feld, s.treffer, s.fertig]),
+  );
+  pruefe(
+    `Getippt „${d.getippt}“ = die ersten 3 Buchstaben von „${nachname}“, Ort wie in der Mini-Suche`,
+    d.getippt.length === 3 && nachname.startsWith(d.getippt) && d.fach === T[l].demo.orte[0] && d.namen.length === T.de.nutzen.duell.namen.length,
+  );
+  pruefe(
+    `Stoppuhr-Vergleich (360 px): alle ${d.namen.length} Namen passen aufs Etikett, nichts ragt heraus`,
+    s.zuLang.length === 0 && s.raus.length === 0 && s.imBild,
+    `${s.zuLang.join(' ')} ${s.raus.slice(0, 3).join(' ')}`,
+  );
+  pruefe(
+    rtl ? 'Rechts nach links: Stapel rechts, App links, „Nein.“ links am Etikett' : 'Stapel links, App rechts, „Nein.“ rechts am Etikett',
+    rtl ? s.stapelRechts && s.neinLinks : !s.stapelRechts && s.neinRechts,
+  );
+  pruefe(`Preis: „${T[l].preis.warumLink}“ führt zu Slide 03`, s.warum === `${T[l].preis.warum} ${T[l].preis.warumLink}` && s.warumZiel === '#nutzen', s.warum);
+  await ganzeSeiteSichtbar(p);
+  await p.addScriptTag({ content: AXE });
+  const axe = await p.evaluate(async () => {
+    const e = await window.axe.run('#nutzen', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } });
+    return e.violations.map((v) => `${v.id} (${v.nodes.length})`);
+  });
+  pruefe('axe WCAG 2.2 AA ohne Verstoß: Slide 03, Endbild', axe.length === 0, axe.join(' ; '));
+  await ruhig.close();
+
+  // Mit Bewegung: Hero-Überschrift und Ablauf des Vergleichs
+  const lebhaft = await kontext({ breite: 390 });
+  const q = await seite(lebhaft, vor(l) + '/');
+  const h1 = await q.evaluate(() => {
+    const e = document.querySelector('#hero-titel');
+    return { text: e.textContent, label: e.getAttribute('aria-label'), tippen: e.classList.contains('tippen'), zeichen: [...e.querySelectorAll('.tz')].map((z) => z.textContent) };
+  });
+  const sollZeichen = rtl ? [T[l].hero.markiert] : [...T[l].hero.markiert];
+  pruefe(
+    `Hero-Überschrift tippt sich ein (${rtl ? 'ganze Wörter' : 'Buchstabe für Buchstabe'}: ${h1.zeichen.join('|')}), Text und aria-label = „${T[l].hero.h1}“`,
+    h1.tippen && h1.text === T[l].hero.h1 && h1.label === T[l].hero.h1 && h1.zeichen.join('|') === sollZeichen.join('|'),
+    JSON.stringify(h1),
+  );
+  await q.locator('#nutzen .duell').scrollIntoViewIfNeeded();
+  await q.waitForTimeout(400);
+  const frueh = await q.evaluate(() => ({ laeuft: document.querySelector('.duell').classList.contains('laeuft'), treffer: getComputedStyle(document.querySelector('[data-treffer]')).visibility }));
+  await q.waitForTimeout(2600);
+  const spaet = await q.evaluate(() => {
+    const box = document.querySelector('.duell');
+    const m = getComputedStyle(box).transform.match(/matrix\(([^)]+)\)/);
+    return {
+      gefunden: box.classList.contains('gefunden'),
+      uhren: [box.querySelector('[data-uhr="ohne"]').textContent, box.querySelector('[data-uhr="mit"]').textContent],
+      feld: box.querySelector('[data-feld]').textContent,
+      treffer: getComputedStyle(box.querySelector('[data-treffer]')).visibility,
+      drehung: m ? Math.sign(Number(m[1].split(',')[1])) : 0,
+    };
+  });
+  const sek = (x) => Number(x.split(':')[0]) * 60 + Number(x.split(':')[1]);
+  pruefe(
+    `Stoppuhr-Vergleich läuft im Bild: rechts nach „${spaet.feld}“ bei ${spaet.uhren[1]} gefunden, links weiter (${spaet.uhren[0]}), gedreht ${rtl ? 'gespiegelt' : 'nach links'}`,
+    frueh.laeuft && frueh.treffer === 'hidden' && spaet.gefunden && spaet.uhren[1] === '0:03' && sek(spaet.uhren[0]) > 3 && spaet.feld === d.getippt && spaet.treffer === 'visible' && spaet.drehung === (rtl ? 1 : -1),
+    JSON.stringify([frueh, spaet]),
+  );
+  // Nach dem Tippen (--ende ist gut 2 s, hier sind über 3 s vergangen): jeder Buchstabe und jedes Wort sichtbar, kein
+  // Cursor mehr. Fing einen Rundungsfehler von Chrome ab, der auf /vi/ das „u“ von „bưu“ unsichtbar ließ.
+  const h1Ende = await q.evaluate(() =>
+    [...document.querySelectorAll('#hero-titel .tz, #hero-titel .tw')]
+      .filter((e) => {
+        const c = getComputedStyle(e);
+        return c.visibility !== 'visible' || Number(c.opacity) < 1 || c.boxShadow !== 'none';
+      })
+      .map((e) => e.textContent),
+  );
+  pruefe('Hero-Überschrift nach dem Tippen ganz sichtbar, kein Cursor übrig', h1Ende.length === 0, h1Ende.join(' '));
+  if (BILDER) await q.locator('#nutzen .duell').screenshot({ path: bild(l === 'de' ? 'mobil-stoppuhr-vergleich.png' : `sprachen/mobil-${l}-stoppuhr-vergleich.png`) });
+  await lebhaft.close();
+}
+PRAEFIX = '';
+
 // ── 3. Sticky-Leiste (Deutsch und Arabisch/rechts-nach-links) ────────────────────────────────────
 for (const l of ['de', 'ar']) {
   PRAEFIX = `[${l}] `;
@@ -563,13 +702,15 @@ PRAEFIX = '';
       const pfad = `${vor(l)}/${ordner}/`;
       const p = await seite(ctx, pfad);
       const text = (await p.locator('h1').textContent()).trim();
+      // Animiert sich die Überschrift (h1_markiert), liest der Screenreader das aria-label: auch das muss stimmen.
+      const label = (await p.locator('h1').getAttribute('aria-label')) ?? text;
       const href = await p.locator('.hero a[data-store="ios"]').first().getAttribute('href');
       const kan = await p.locator('link[rel=canonical]').getAttribute('href');
       const og = await p.locator('meta[property="og:image"]').getAttribute('content');
       const titel = await p.title();
       pruefe(
         `${pfad}: Hero „${text}“, Title, ct=${ct}, canonical auf ${vor(l) || ''}/, eigenes OG-Bild`,
-        text === h1[l] && titel === T[l].meta.titelMuster.replace('{h1}', h1[l]) && href.includes(`ct=${ct}&`) && kan.endsWith(BASIS_PFAD + vor(l) + '/') && og.endsWith(`/og/${l === 'de' ? '' : l + '/'}${ordner}.jpg`),
+        text === h1[l] && label === h1[l] && titel === T[l].meta.titelMuster.replace('{h1}', h1[l]) && href.includes(`ct=${ct}&`) && kan.endsWith(BASIS_PFAD + vor(l) + '/') && og.endsWith(`/og/${l === 'de' ? '' : l + '/'}${ordner}.jpg`),
         `${titel} | ${href.split('?')[1]} | ${kan} | ${og}`,
       );
       if (BILDER && l === 'de') {

@@ -1065,7 +1065,7 @@ html[data-os='android'] .cta-alt-ios {
   }
 }
 
-/* ── Slide 03 (dunkel): echte Bildschirme ─────────────────────────────── */
+/* ── Slide 04 (dunkel): echte Bildschirme ─────────────────────────────── */
 .ablauf {
   list-style: none;
   margin: 0;
@@ -1195,7 +1195,7 @@ html[data-os='android'] .cta-alt-ios {
   margin-top: 10px;
 }
 
-/* ── Slide 04 (Weiß): Funktionen als Sticker-Raster ──────────────────────── */
+/* ── Slide 05 (Weiß): Funktionen als Sticker-Raster ──────────────────────── */
 .faecher {
   list-style: none;
   margin: 0;
@@ -1230,7 +1230,7 @@ html[data-os='android'] .cta-alt-ios {
   font-size: 1.0625rem;
 }
 
-/* ── Slide 05 (Flieder): Daten ────────────────────────────────────────── */
+/* ── Slide 06 (Flieder): Daten ────────────────────────────────────────── */
 .ehrlich {
   border-radius: 28px;
   padding: 20px 22px 18px;
@@ -1250,7 +1250,7 @@ html[data-os='android'] .cta-alt-ios {
   color: var(--violett);
 }
 
-/* ── Slide 06 (Teal): Preis als großer weißer Sticker ────────────────────── */
+/* ── Slide 07 (Teal): Preis als großer weißer Sticker ────────────────────── */
 .preiskarte {
   position: relative;
   max-width: 30rem;
@@ -1314,7 +1314,7 @@ html[data-os='android'] .cta-alt-ios {
   max-width: 36rem;
 }
 
-/* ── Slide 07 (Weiß): FAQ ─────────────────────────────────────────────── */
+/* ── Slide 08 (Weiß): FAQ ─────────────────────────────────────────────── */
 .faq {
   max-width: 46rem;
   border-top: 1px solid #e4dcfb;
@@ -1360,7 +1360,7 @@ html[data-os='android'] .cta-alt-ios {
   margin-bottom: 0;
 }
 
-/* ── Slide 08 (Flieder): Das Regal ────────────────────────────────────── */
+/* ── Slide 09 (Flieder): Das Regal ────────────────────────────────────── */
 .regal-liste {
   list-style: none;
   margin: 0;
@@ -1886,6 +1886,7 @@ h1,
 h2,
 h3,
 .uebergang,
+.nutzen-kern,
 .preis-gratis,
 .knopf span,
 .karte,
@@ -1921,6 +1922,9 @@ html[lang='ar'] .uebergang {
 }
 html[lang='ar'] .uebergang {
   font-size: clamp(1.75rem, 6.8vw, 3rem);
+}
+html[lang='ar'] .nutzen-kern {
+  line-height: 1.34;
 }
 html[lang='ar'] h3 {
   line-height: 1.4;
@@ -2092,7 +2096,8 @@ html[lang='ru'] h1 {
   line-height: 1;
 }
 html[lang='ru'] h2,
-html[lang='ru'] .uebergang {
+html[lang='ru'] .uebergang,
+html[lang='ru'] .nutzen-kern {
   line-height: 1.04;
 }
 
@@ -2137,7 +2142,8 @@ html[lang='hy'] h1 {
   line-height: 1.1;
 }
 html[lang='hy'] h2,
-html[lang='hy'] .uebergang {
+html[lang='hy'] .uebergang,
+html[lang='hy'] .nutzen-kern {
   line-height: 1.08;
 }
 /* Die Markierung („Ծան“) ist so hoch wie die ganze Schrifthöhe (1,36 em) und würde sonst die Unterlängen der Zeile
@@ -2176,6 +2182,7 @@ html[lang='vi'] h1 {
 }
 html[lang='vi'] h2,
 html[lang='vi'] .uebergang,
+html[lang='vi'] .nutzen-kern,
 html[lang='vi'] .preis-gratis {
   line-height: 1.12;
 }
@@ -2216,6 +2223,271 @@ html[lang='vi'] h1 mark {
 }
 @media (prefers-reduced-motion: reduce) {
   .app-sprache-hinweis {
+    transform: none !important;
+  }
+}
+
+/* ── Hero-Überschrift tippt sich ein (nur mit JS, ohne reduzierte Bewegung; HeroText.astro) ──
+   Wörter ploppen auf, die 3 Buchstaben erscheinen einzeln mit Cursor und Treffer-Markierung, dann der Rest.
+   Alles nimmt von Anfang an seinen Platz ein (visibility/opacity): nichts verschiebt sich.
+   Die Animationen beschreiben nur den Zustand vor und während des Erscheinens (fill: backwards, sonst keiner); danach
+   gilt der normale Stil. Ein Endzustand über „forwards“/„both“ ist unzuverlässig: Chrome rechnet den Fortschritt einer
+   beendeten Animation mit Rundungsfehler (0,99999…), steps(1) bliebe dann auf dem Anfang stehen – der letzte Buchstabe
+   unsichtbar, der Cursor stehen geblieben (passierte auf /vi/ bei „bưu“). */
+.tk {
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .js .tippen .tw {
+    display: inline-block;
+    animation: tippen-wort 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) var(--t) backwards;
+  }
+  .js .tippen .tm {
+    background: none;
+    padding: 0;
+  }
+  .js .tippen .tz {
+    background: var(--teal-hell);
+    animation:
+      tippen-zeichen 0s var(--t) backwards,
+      tippen-cursor 150ms var(--t);
+  }
+  .js .tippen .tz.erstes {
+    border-start-start-radius: 0.18em;
+    border-end-start-radius: 0.18em;
+    padding-inline-start: 0.06em;
+  }
+  .js .tippen .tz.letztes {
+    border-start-end-radius: 0.18em;
+    border-end-end-radius: 0.18em;
+    padding-inline-end: 0.06em;
+    animation:
+      tippen-zeichen 0s var(--t) backwards,
+      tippen-cursor 420ms var(--t);
+  }
+}
+@keyframes tippen-wort {
+  from {
+    opacity: 0;
+    transform: translateY(0.3em) scale(0.85);
+  }
+}
+/* Bis zu seinem Zeitpunkt ist der Buchstabe unsichtbar (Dauer 0, nur die Vorlaufzeit zählt). */
+@keyframes tippen-zeichen {
+  from,
+  to {
+    visibility: hidden;
+  }
+}
+/* Der Cursor: ein Strich direkt hinter dem eben getippten Buchstaben (Schatten, ändert kein Layout), nur solange
+   die Animation läuft. */
+@keyframes tippen-cursor {
+  from,
+  to {
+    box-shadow: calc(0.08em * var(--spiegel)) 0 0 0 #fff;
+  }
+}
+
+/* ── Slide 03 (Violett): Schluss mit Suchen – Stoppuhr-Vergleich und vier Nutzen ─────────────── */
+.nutzen .fach-einleitung {
+  color: #f2edff;
+  font-size: 1.1875rem;
+}
+.duell {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  max-width: 34rem;
+  background: #fff;
+  color: var(--pflaume);
+  border-radius: 32px;
+  padding: 18px 14px 16px;
+  transform: rotate(calc(-1.2deg * var(--spiegel)));
+  box-shadow: 0 16px 0 -6px rgb(27 16 54 / 0.35);
+}
+.duell-seite {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  border-radius: 22px;
+  padding: 12px 12px 14px;
+}
+.duell-ohne {
+  background: #f4eff9;
+}
+.duell-mit {
+  background: var(--flieder);
+}
+.duell p {
+  margin: 0;
+}
+.duell-kopf {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--grau);
+  min-height: 2.6em;
+}
+.duell-uhr {
+  font: 800 clamp(2.4rem, 11vw, 3.4rem) / 1 var(--etikett);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.duell-ohne .duell-uhr {
+  color: var(--warnrot);
+}
+.duell-mit .duell-uhr {
+  color: var(--violett);
+}
+.duell-bild {
+  position: relative;
+  min-height: 92px;
+  display: grid;
+  align-content: center;
+  gap: 6px;
+}
+.duell-etikett {
+  justify-self: start;
+  background: #d9a066;
+  color: var(--pflaume);
+  /* Schmal genug für „Schmidt?“ auch in Geologica (/ru/) auf 360 px; die Ellipse ist nur Notbremse. */
+  font: 800 clamp(0.9375rem, 4.4vw, 1.125rem) / 1 var(--etikett);
+  padding: 14px 10px;
+  border-radius: 10px;
+  box-shadow: inset 0 -6px 0 rgb(90 50 15 / 0.25);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.duell-nein {
+  position: absolute;
+  inset-inline-end: 0;
+  top: 0;
+  font: 800 1.25rem/1 var(--etikett);
+  color: var(--warnrot);
+  transform: rotate(calc(8deg * var(--spiegel)));
+}
+.duell-feld {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #fff;
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-weight: 700;
+  min-height: 34px;
+}
+.duell-feld svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--grau);
+}
+.duell-treffer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border-radius: 14px;
+  padding: 6px 10px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.15;
+  min-width: 0;
+}
+.duell-treffer b {
+  font: 800 1.75rem/1 var(--etikett);
+  color: var(--violett);
+}
+.duell-treffer small {
+  display: block;
+  font-weight: 400;
+  color: var(--grau);
+}
+.duell-status {
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+.duell-fertig {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--teal-tief);
+}
+.duell-fertig svg {
+  width: 20px;
+  height: 20px;
+}
+/* Ablauf mit JS: Die Klassen setzt main.ts, solange der Vergleich im Bild ist. */
+.duell.laeuft .duell-treffer,
+.duell.laeuft .duell-fertig,
+.duell.laeuft .duell-nein {
+  visibility: hidden;
+}
+.duell.laeuft.gefunden .duell-treffer,
+.duell.laeuft.gefunden .duell-fertig {
+  visibility: visible;
+  animation: pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.duell.laeuft .duell-nein.zeigen {
+  visibility: visible;
+}
+.nutzen-kern {
+  display: inline-block;
+  font: 800 clamp(1.8rem, 7vw, 2.8rem) / 1 var(--etikett);
+  letter-spacing: -0.025em;
+  max-width: 34rem;
+  margin: 32px 0 0;
+  padding: 18px 22px 20px;
+  border-radius: 26px;
+  background: #fff;
+  color: var(--violett);
+  transform: rotate(calc(1.2deg * var(--spiegel)));
+  text-wrap: balance;
+}
+.nutzen-karten {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.nutzen-karten li {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  column-gap: 14px;
+  background: rgb(255 255 255 / 0.12);
+  border-radius: 24px;
+  padding: 16px 18px 18px;
+}
+.nutzen-karten svg {
+  width: 40px;
+  height: 40px;
+  padding: 7px;
+  border-radius: 50%;
+  color: var(--pflaume);
+  background: var(--teal-hell);
+  grid-row: span 2;
+}
+.nutzen-karten h3 {
+  margin: 6px 0 4px;
+}
+.nutzen-karten p {
+  margin: 0;
+  color: #f2edff;
+}
+.preis-warum {
+  margin: 10px 0 0;
+  font-size: 1.0625rem;
+}
+.preis-warum a {
+  font-weight: 700;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .duell,
+  .nutzen-kern {
     transform: none !important;
   }
 }

@@ -1,0 +1,57 @@
+---
+// Slide 03 „Schluss mit Suchen.“ (Violett): Was der Laden davon hat, ohne Rechnerei.
+// Eine Stoppuhr im Vergleich: links die Suche im Stapel (die Uhr läuft weiter, Namen werden verworfen),
+// rechts die App („Mül“ getippt, Nummer 3, die Uhr bleibt bei 0:03 stehen). Beide Uhren laufen im selben Takt.
+// Ohne JavaScript oder mit reduzierter Bewegung: das Endbild (1:27 gegen 0:03).
+import FachKopf from './FachKopf.astro';
+import Symbol from './Symbol.astro';
+import { seitenTexte } from '../i18n';
+
+const { t } = seitenTexte(Astro.url);
+const n = t.nutzen;
+const d = n.duell;
+const icons = ['uhr', 'haken', 'konto', 'liste'] as const;
+---
+
+<section class="fach slide slide-violett nutzen" id="nutzen" aria-labelledby="nutzen-titel">
+  <div class="huelle">
+    <FachKopf nr="03" id="nutzen-titel">{n.titel}</FachKopf>
+    <p class="fach-einleitung">{n.einleitung}</p>
+    <div class="zweispaltig">
+      <div>
+        <div class="duell" role="img" aria-label={d.label} data-duell data-namen={JSON.stringify(d.namen)} data-getippt={d.getippt}>
+          <div class="duell-seite duell-ohne" aria-hidden="true">
+            <p class="duell-kopf">{d.ohne}</p>
+            <p class="duell-uhr" data-uhr="ohne">1:27</p>
+            <div class="duell-bild">
+              <span class="duell-etikett" data-name>{d.namen[0]}</span>
+              <span class="duell-nein" data-nein>{d.nein}</span>
+            </div>
+            <p class="duell-status">{d.sucht}</p>
+          </div>
+          <div class="duell-seite duell-mit" aria-hidden="true">
+            <p class="duell-kopf">{d.mit}</p>
+            <p class="duell-uhr" data-uhr="mit">0:03</p>
+            <div class="duell-bild">
+              <span class="duell-feld"><Symbol name="lupe" /><span data-feld>{d.getippt}</span></span>
+              <span class="duell-treffer" data-treffer><b>3</b><span>{d.name}<small>{d.fach}</small></span></span>
+            </div>
+            <p class="duell-status duell-fertig" data-fertig><Symbol name="haken" />{d.gefunden}</p>
+          </div>
+        </div>
+        <p class="nutzen-kern">{n.kern}</p>
+      </div>
+      <ul class="nutzen-karten">
+        {
+          n.karten.map((k, i) => (
+            <li class="drop" style={`--i:${i}`}>
+              <Symbol name={icons[i]} />
+              <h3>{k.titel}</h3>
+              <p>{k.text}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+</section>

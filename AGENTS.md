@@ -158,7 +158,7 @@ sonst zerreißt die verbundene Schrift; auf Vietnamesisch ganze Silben), `sublin
 dazu die sechs Textdateien `src/content/reels/<en|tr|ar|ru|hy|vi>/<pfad>.md`. Danach `npm run og` für die Vorschaubilder
 aller Sprachen. Reservierte Namen: regal, qr, 404, tr, ar, en, ru, hy, vi, de, og, datenschutz, agb, support, impressum, privacy, terms.
 
-## 3. Hero-Clip für `/` oder Erklärvideo für Slide 03 („Vom Eingang bis zur Abholung“)
+## 3. Hero-Clip für `/` oder Erklärvideo für Slide 04 („Vom Eingang bis zur Abholung“)
 
 Ordner im Regal (`src/content/regal/de/…`) mit `slot`; für die anderen Sprachen `alt`/`transcript` in den Übersetzungsdateien:
 

@@ -48,7 +48,7 @@ export const vi: Texte = {
     h1: 'Nhập 3 chữ cái. Thấy ngay bưu kiện.',
     markiert: 'bưu',
     unterzeile:
-      'Khi nhận hàng, mỗi bưu kiện được cấp một số. Bạn viết số đó lên bưu kiện rồi đặt lên kệ. Khi khách đến, bạn nhập 3 chữ cái của tên – và ứng dụng cho bạn thấy số.',
+      'Khi nhận hàng, mỗi bưu kiện được cấp một số. Khi khách đến, bạn nhập 3 chữ cái của tên và biết ngay bưu kiện của họ nằm ở đâu. Không phải lục chồng hàng trong khi khách chờ ngày càng đông.',
     handyAlt:
       'Tìm bưu kiện trong ứng dụng (màn hình bằng tiếng Đức): đã nhập “Mül”, hiện Peter Müller với số 3 và vị trí Regal 1 + Fach 2.',
     fakten: ['Cho iPhone và Android', '{sprachen}', 'Không cần tài khoản'],
@@ -94,6 +94,29 @@ export const vi: Texte = {
         titel: 'Khách đến',
         text: 'Nhập 3 chữ cái của tên hoặc họ. Ứng dụng hiện số. Lấy bưu kiện, đánh dấu đã lấy, xong. Sau đó số này lại được dùng cho bưu kiện khác.',
       },
+    ],
+  },
+  nutzen: {
+    titel: 'Hết cảnh lục tìm.',
+    einleitung: 'Nếu không có số, bạn phải lục tìm từng bưu kiện trong chồng hàng, ngày nào cũng vậy, với mỗi khách. Với Paketshop Manager, bạn biết bưu kiện nằm ở đâu chỉ trong vài giây.',
+    duell: {
+      label: 'So sánh: bên trái là lục tìm trong chồng hàng, đồng hồ vẫn chạy. Bên phải là tìm trong ứng dụng: nhập “Mül”, hiện Peter Müller, số 3, tìm thấy sau 3 giây.',
+      ohne: 'Không đánh số',
+      mit: 'Với Paketshop Manager',
+      namen: ['Schmidt?', 'Yılmaz?', 'Becker?', 'Kaya?', 'Nowak?'],
+      nein: 'Sai rồi.',
+      sucht: 'Bạn vẫn đang tìm\u00a0…',
+      getippt: 'Mül',
+      name: 'Peter Müller',
+      fach: 'Kệ 1 · Ngăn 2',
+      gefunden: 'Tìm thấy rồi.',
+    },
+    kern: 'Bưu kiện nào cũng tìm ra trong vài giây. Không còn mất hàng phút trong chồng hàng.',
+    karten: [
+      { titel: 'Hàng chờ ngắn hơn', text: 'Khách nói tên, bạn lấy ngay bưu kiện từ đúng ngăn. Khách xếp sau chờ ít hơn.' },
+      { titel: 'Không giao nhầm bưu kiện', text: 'Hai người tên Müller? Bạn thấy tên, số và ngăn trước khi đưa bưu kiện qua quầy.' },
+      { titel: 'Ai cũng tìm được bưu kiện', text: 'Người làm thêm hay người trong gia đình: chỉ cần 3 chữ cái là biết bưu kiện nằm ở đâu. Không ai phải gọi hỏi bạn.' },
+      { titel: 'Không bưu kiện nào bị bỏ quên', text: 'Ứng dụng cho bạn thấy bưu kiện nào đã nằm quá lâu. Bạn gửi trả hãng vận chuyển kịp lúc, tránh rắc rối.' },
     ],
   },
   ablauf: {
@@ -156,6 +179,8 @@ export const vi: Texte = {
     jahr: { vor: 'hoặc', preis: '19,99 €', nach: 'mỗi năm' },
     umgerechnet: '(khoảng 1,67 € mỗi tháng)',
     tag: 'Chưa đến 7 cent mỗi ngày.',
+    warum: 'Đổi lại, bạn tìm ra mọi bưu kiện trong vài giây, thay vì lục chồng hàng.',
+    warumLink: 'Xem thử trông như thế nào',
     haken: ['Đủ mọi tính năng', 'iPhone và Android', 'Không quảng cáo'],
     klein:
       'Giá đã bao gồm VAT. Gói đăng ký và việc thanh toán đều qua App Store hoặc Google Play. Không có gói đăng ký thì không dùng được ứng dụng. Gói đăng ký tự động gia hạn nếu bạn không hủy chậm nhất 24 giờ trước khi hết hạn – điều này cũng áp dụng cho thời gian dùng thử. Paketshop Manager dành cho mục đích kinh doanh (xem {agb}).',

@@ -76,7 +76,7 @@ const regal = defineCollection({
         campaign: z.string().regex(/^[a-z0-9-]+$/, { message: 'campaign: nur a–z, 0–9 und -, z. B. schlange.' }).optional(),
         pinned: z.boolean().default(false),
         draft: z.boolean().default(false),
-        // Optional: Platz auf der Startseite statt im Feed (Hero-Clip auf „/“ oder Erklärvideo in Slide 03).
+        // Optional: Platz auf der Startseite statt im Feed (Hero-Clip auf „/“ oder Erklärvideo in Slide 04).
         slot: z.enum(['hero', 'erklaervideo']).optional(),
         in_feed: z.boolean().optional(),
       })

@@ -496,6 +496,17 @@ for (const l of SPRACHEN) {
     frueh.laeuft && frueh.treffer === 'hidden' && spaet.gefunden && spaet.uhren[1] === '0:03' && sek(spaet.uhren[0]) > 3 && spaet.feld === d.getippt && spaet.treffer === 'visible' && spaet.drehung === (rtl ? 1 : -1),
     JSON.stringify([frueh, spaet]),
   );
+  // Nach dem Tippen (--ende ist gut 2 s, hier sind über 3 s vergangen): jeder Buchstabe und jedes Wort sichtbar, kein
+  // Cursor mehr. Fing einen Rundungsfehler von Chrome ab, der auf /vi/ das „u“ von „bưu“ unsichtbar ließ.
+  const h1Ende = await q.evaluate(() =>
+    [...document.querySelectorAll('#hero-titel .tz, #hero-titel .tw')]
+      .filter((e) => {
+        const c = getComputedStyle(e);
+        return c.visibility !== 'visible' || Number(c.opacity) < 1 || c.boxShadow !== 'none';
+      })
+      .map((e) => e.textContent),
+  );
+  pruefe('Hero-Überschrift nach dem Tippen ganz sichtbar, kein Cursor übrig', h1Ende.length === 0, h1Ende.join(' '));
   if (BILDER) await q.locator('#nutzen .duell').screenshot({ path: bild(l === 'de' ? 'mobil-stoppuhr-vergleich.png' : `sprachen/mobil-${l}-stoppuhr-vergleich.png`) });
   await lebhaft.close();
 }

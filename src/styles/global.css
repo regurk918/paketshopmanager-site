@@ -2187,14 +2187,18 @@ html[lang='hy'] h1 mark {
 
 /* ── Hero-Überschrift tippt sich ein (nur mit JS, ohne reduzierte Bewegung; HeroText.astro) ──
    Wörter ploppen auf, die 3 Buchstaben erscheinen einzeln mit Cursor und Treffer-Markierung, dann der Rest.
-   Alles nimmt von Anfang an seinen Platz ein (visibility/opacity): nichts verschiebt sich. */
+   Alles nimmt von Anfang an seinen Platz ein (visibility/opacity): nichts verschiebt sich.
+   Die Animationen beschreiben nur den Zustand vor und während des Erscheinens (fill: backwards, sonst keiner); danach
+   gilt der normale Stil. Ein Endzustand über „forwards“/„both“ ist unzuverlässig: Chrome rechnet den Fortschritt einer
+   beendeten Animation mit Rundungsfehler (0,99999…), steps(1) bliebe dann auf dem Anfang stehen – der letzte Buchstabe
+   unsichtbar, der Cursor stehen geblieben (passierte auf /vi/ bei „bưu“). */
 .tk {
   white-space: nowrap;
 }
 @media (prefers-reduced-motion: no-preference) {
   .js .tippen .tw {
     display: inline-block;
-    animation: tippen-wort 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) var(--t) both;
+    animation: tippen-wort 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) var(--t) backwards;
   }
   .js .tippen .tm {
     background: none;
@@ -2203,8 +2207,8 @@ html[lang='hy'] h1 mark {
   .js .tippen .tz {
     background: var(--teal-hell);
     animation:
-      tippen-zeichen 1ms steps(1) var(--t) both,
-      tippen-cursor 150ms steps(1) var(--t) both;
+      tippen-zeichen 0s var(--t) backwards,
+      tippen-cursor 150ms var(--t);
   }
   .js .tippen .tz.erstes {
     border-start-start-radius: 0.18em;
@@ -2216,8 +2220,8 @@ html[lang='hy'] h1 mark {
     border-end-end-radius: 0.18em;
     padding-inline-end: 0.06em;
     animation:
-      tippen-zeichen 1ms steps(1) var(--t) both,
-      tippen-cursor 420ms steps(1) var(--t) both;
+      tippen-zeichen 0s var(--t) backwards,
+      tippen-cursor 420ms var(--t);
   }
 }
 @keyframes tippen-wort {
@@ -2226,21 +2230,19 @@ html[lang='hy'] h1 mark {
     transform: translateY(0.3em) scale(0.85);
   }
 }
+/* Bis zu seinem Zeitpunkt ist der Buchstabe unsichtbar (Dauer 0, nur die Vorlaufzeit zählt). */
 @keyframes tippen-zeichen {
-  from {
+  from,
+  to {
     visibility: hidden;
   }
-  to {
-    visibility: visible;
-  }
 }
-/* Der Cursor: ein Strich direkt hinter dem eben getippten Buchstaben (Schatten, ändert kein Layout) */
+/* Der Cursor: ein Strich direkt hinter dem eben getippten Buchstaben (Schatten, ändert kein Layout), nur solange
+   die Animation läuft. */
 @keyframes tippen-cursor {
-  from {
-    box-shadow: calc(0.08em * var(--spiegel)) 0 0 0 #fff;
-  }
+  from,
   to {
-    box-shadow: none;
+    box-shadow: calc(0.08em * var(--spiegel)) 0 0 0 #fff;
   }
 }
 

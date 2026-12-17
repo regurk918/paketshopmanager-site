@@ -2243,84 +2243,157 @@ html[lang='hy'] h1 mark {
   color: #f2edff;
   font-size: 1.1875rem;
 }
-.rechner {
-  position: relative;
-  max-width: 32rem;
+.duell {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  max-width: 34rem;
   background: #fff;
   color: var(--pflaume);
-  border-radius: 34px;
-  padding: 24px 22px 20px;
+  border-radius: 32px;
+  padding: 18px 14px 16px;
   transform: rotate(calc(-1.2deg * var(--spiegel)));
   box-shadow: 0 16px 0 -6px rgb(27 16 54 / 0.35);
-  overflow: hidden;
 }
-.rechner::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: 10px;
-  background: linear-gradient(var(--verlauf), var(--kaugummi), var(--teal-hell));
+.duell-seite {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  border-radius: 22px;
+  padding: 12px 12px 14px;
 }
-.rechner h3 {
-  font-size: 1.9rem;
-  color: var(--violett);
-  margin: 4px 0 14px;
+.duell-ohne {
+  background: #f4eff9;
 }
-.rechner :focus-visible {
-  outline-color: var(--pflaume);
+.duell-mit {
+  background: var(--flieder);
 }
-.regler {
-  display: block;
-  margin-bottom: 14px;
+.duell p {
+  margin: 0;
 }
-.regler-kopf {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
-  font-size: 1rem;
+.duell-kopf {
+  font-size: 0.875rem;
+  font-weight: 700;
   color: var(--grau);
+  min-height: 2.6em;
 }
-.regler output {
-  font: 800 1.5rem/1 var(--etikett);
-  color: var(--pflaume);
+.duell-uhr {
+  font: 800 clamp(2.4rem, 11vw, 3.4rem) / 1 var(--etikett);
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.duell-ohne .duell-uhr {
+  color: var(--warnrot);
+}
+.duell-mit .duell-uhr {
+  color: var(--violett);
+}
+.duell-bild {
+  position: relative;
+  min-height: 92px;
+  display: grid;
+  align-content: center;
+  gap: 6px;
+}
+.duell-etikett {
+  justify-self: start;
+  background: #d9a066;
+  color: var(--pflaume);
+  font: 800 1.125rem/1 var(--etikett);
+  padding: 14px 12px;
+  border-radius: 10px;
+  box-shadow: inset 0 -6px 0 rgb(90 50 15 / 0.25);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
-.regler input {
-  width: 100%;
-  min-height: 44px;
-  accent-color: var(--violett);
-  cursor: pointer;
+.duell-nein {
+  position: absolute;
+  inset-inline-end: 0;
+  top: 0;
+  font: 800 1.25rem/1 var(--etikett);
+  color: var(--warnrot);
+  transform: rotate(calc(8deg * var(--spiegel)));
 }
-.rechner-annahme,
-.rechner-klein {
-  font-size: 0.9375rem;
+.duell-feld {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #fff;
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-weight: 700;
+  min-height: 34px;
+}
+.duell-feld svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
   color: var(--grau);
-  margin: 0 0 14px;
 }
-.rechner-klein {
-  margin: 12px 0 0;
+.duell-treffer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border-radius: 14px;
+  padding: 6px 10px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.15;
+  min-width: 0;
 }
-.rechner-ergebnis {
-  background: var(--flieder);
-  border-radius: 24px;
-  padding: 16px 18px 6px;
-}
-.rechner-ergebnis p {
-  margin: 0 0 10px;
-  font-size: 1.0625rem;
-}
-.rechner-gross span {
-  display: block;
-  color: var(--grau);
-  font-size: 1rem;
-}
-.rechner-gross b {
-  display: block;
-  font: 800 clamp(2.2rem, 9vw, 3rem) / 1 var(--etikett);
-  letter-spacing: -0.025em;
+.duell-treffer b {
+  font: 800 1.75rem/1 var(--etikett);
   color: var(--violett);
+}
+.duell-treffer small {
+  display: block;
+  font-weight: 400;
+  color: var(--grau);
+}
+.duell-status {
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+.duell-fertig {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--teal-tief);
+}
+.duell-fertig svg {
+  width: 20px;
+  height: 20px;
+}
+/* Ablauf mit JS: Die Klassen setzt main.ts, solange der Vergleich im Bild ist. */
+.duell.laeuft .duell-treffer,
+.duell.laeuft .duell-fertig,
+.duell.laeuft .duell-nein {
+  visibility: hidden;
+}
+.duell.laeuft.gefunden .duell-treffer,
+.duell.laeuft.gefunden .duell-fertig {
+  visibility: visible;
+  animation: pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.duell.laeuft .duell-nein.zeigen {
+  visibility: visible;
+}
+.nutzen-kern {
+  display: inline-block;
+  font: 800 clamp(1.8rem, 7vw, 2.8rem) / 1 var(--etikett);
+  letter-spacing: -0.025em;
+  max-width: 34rem;
+  margin: 32px 0 0;
+  padding: 18px 22px 20px;
+  border-radius: 26px;
+  background: #fff;
+  color: var(--violett);
+  transform: rotate(calc(1.2deg * var(--spiegel)));
+  text-wrap: balance;
 }
 .nutzen-karten {
   list-style: none;
@@ -2362,7 +2435,8 @@ html[lang='hy'] h1 mark {
   white-space: nowrap;
 }
 @media (prefers-reduced-motion: reduce) {
-  .rechner {
+  .duell,
+  .nutzen-kern {
     transform: none !important;
   }
 }

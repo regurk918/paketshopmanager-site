@@ -185,26 +185,47 @@ function videos(root: ParentNode = document) {
 if (document.readyState === 'complete') videos();
 else addEventListener('load', () => videos());
 
-// ── Rechner „Rechne selbst“ (Slide Nutzen): dieselbe Rechnung wie Nutzen.astro ───────────────
-$$<HTMLFormElement>('[data-rechner]').forEach((f) => {
-  const o = f.dataset;
-  const zahl = (x: number) => new Intl.NumberFormat(sprache, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(x);
-  const euro = (x: number) => new Intl.NumberFormat(sprache, { style: 'currency', currency: 'EUR' }).format(x);
-  const setze = (k: string, text: string) => ($('[data-aus="' + k + '"]', f)!.textContent = text);
-  const neu = () => {
-    const p = +(f.elements.namedItem('pakete') as HTMLInputElement).value;
-    const s = +(f.elements.namedItem('sekunden') as HTMLInputElement).value;
-    const gespart = p * Math.max(0, s - +o.mitApp!);
-    const min = Math.max(1, Math.round(gespart / 60));
-    const std = (gespart * +o.tage!) / 3600;
-    $('[data-wert="pakete"]', f)!.textContent = String(p);
-    $('[data-wert="sekunden"]', f)!.textContent = o.sek!.replace('{n}', String(s));
-    setze('minuten', (new Intl.PluralRules(sprache).select(min) === 'one' ? o.minutenOne! : o.minutenOther!).replace('{n}', String(min)));
-    setze('monat', o.monat!.replace('{stunden}', zahl(std)));
-    setze('preis', o.preisText!.replace('{preis}', euro(+o.preis! / Math.max(std, 0.1))));
+// ── Stoppuhr-Vergleich (Slide Nutzen): läuft, solange er im Bild ist; beide Uhren im selben Takt ──────
+// Rechts: „Mül“ wird getippt, nach 3 Sekunden steht der Treffer da und die Uhr bleibt stehen.
+// Links läuft die Uhr weiter, nach dem Fund rechts im Zeitraffer, Namen werden verworfen.
+// Ohne JS oder mit reduzierter Bewegung: das Endbild (1:27 gegen 0:03).
+const TAKT = 2; // angezeigte Sekunden je echter Sekunde, bis rechts gefunden ist
+const RAFFER = 12; // danach links
+const uhr = (s: number) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+$$<HTMLElement>('[data-duell]').forEach((box) => {
+  if (reduziert || !('IntersectionObserver' in window)) return;
+  const namen: string[] = JSON.parse(box.dataset.namen || '[]');
+  const wort = box.dataset.getippt || '';
+  const ohne = $('[data-uhr="ohne"]', box)!, mit = $('[data-uhr="mit"]', box)!;
+  const name = $('[data-name]', box)!, nein = $('[data-nein]', box)!, feld = $('[data-feld]', box)!;
+  let start = 0, raf = 0;
+  const schritt = (jetzt: number) => {
+    const echt = (jetzt - start) / 1000;
+    const s = echt * TAKT;
+    const links = s < 3 ? s : 3 + (echt - 3 / TAKT) * RAFFER;
+    ohne.textContent = uhr(Math.min(links, 599));
+    const getippt = Math.min(wort.length, Math.max(0, Math.floor((s - 0.4) / 0.6) + 1));
+    feld.textContent = wort.slice(0, getippt);
+    const fertig = s >= 3;
+    box.classList.toggle('gefunden', fertig);
+    mit.textContent = uhr(Math.min(s, 3));
+    const k = Math.floor(echt / 0.8);
+    name.textContent = namen[k % namen.length];
+    nein.classList.toggle('zeigen', echt % 0.8 > 0.5);
+    raf = requestAnimationFrame(schritt);
   };
-  f.addEventListener('input', neu);
-  f.addEventListener('change', () => track('rechner'));
+  new IntersectionObserver(
+    (es) =>
+      es.forEach((e) => {
+        cancelAnimationFrame(raf);
+        if (e.isIntersecting) {
+          box.classList.add('laeuft');
+          start = performance.now();
+          raf = requestAnimationFrame(schritt);
+        }
+      }),
+    { threshold: 0.6 },
+  ).observe(box);
 });
 
 // ── Mini-Suche „Probier’s aus“ (verhält sich wie die App: ab 3 Buchstaben, Teil des Namens) ───────

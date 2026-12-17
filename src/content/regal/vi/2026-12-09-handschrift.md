@@ -1,5 +1,5 @@
 ---
-title: "Chữ viết tay? Cứ nhập tay"
+title: "Chữ viết tay? Cứ nhập bằng tay"
 gegengelesen_von: "chưa được người bản ngữ đọc lại"
 ---
 

@@ -1,5 +1,5 @@
 ---
-title: "Nhập sai? Làm thế này"
+title: "Ghi sai? Làm thế này"
 gegengelesen_von: "chưa được người bản ngữ đọc lại"
 ---
 

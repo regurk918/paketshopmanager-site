@@ -5,7 +5,9 @@
 // bưu kiện (Paket), số bưu kiện, hãng vận chuyển (Paketdienst), kệ / ngăn (Regal / Fach), vị trí (Lagerort),
 // nhận hàng (Eingang), lấy (Abholung durch den Kunden), đánh dấu đã lấy (als abgeholt markieren),
 // thời hạn giữ hàng (Lagerfrist), quét nhãn (Label scannen), gói đăng ký (Abo), dùng thử miễn phí (gratis testen),
-// Cài đặt (Einstellungen), Đổi điện thoại (Handy wechseln). „Paketshop“ bleibt deutsch.
+// Cài đặt (Einstellungen), Đổi điện thoại (Handy wechseln), thêm (Paket erfassen; „falsch erfasst“ = ghi sai),
+// nhập từ tệp (importieren; „nhập“ allein heißt nur eintippen), bằng tay (manuell, nie „nhập tay“), tính năng
+// (Funktion, nicht chức năng), không (nicht; chưa nur für „noch nicht“). „Paketshop“ bleibt deutsch.
 // Preise und Bedingungen exakt wie auf Deutsch. Noch nicht von einem Muttersprachler gegengelesen.
 import type { Texte } from './de';
 
@@ -14,7 +16,7 @@ export const vi: Texte = {
   meta: {
     title: 'Paketshop Manager – tìm bưu kiện theo số',
     description:
-      'Ứng dụng cho Paketshop của bạn: mỗi bưu kiện có một số, khi khách đến lấy chỉ cần nhập 3 chữ cái. Miễn phí 30 ngày, sau đó 1,99 €/tháng.',
+      'Ứng dụng cho Paketshop của bạn: mỗi bưu kiện được cấp một số, khi khách đến lấy chỉ cần nhập 3 chữ cái. Miễn phí 30 ngày, sau đó 1,99 €/tháng.',
     ogTitle: 'Nhập 3 chữ cái. Thấy ngay bưu kiện.',
     ogDescription:
       'Paketshop Manager cấp cho mỗi bưu kiện một số. Miễn phí 30 ngày, sau đó 1,99 € mỗi tháng. Cho iPhone và Android.',
@@ -36,7 +38,7 @@ export const vi: Texte = {
     imAppStore: 'trên App Store',
     beiGooglePlay: 'trên Google Play',
     preiszeileLang:
-      'Sau đó 1,99 € mỗi tháng hoặc 19,99 € mỗi năm, đã bao gồm VAT. Để bắt đầu, bạn đăng ký gói trong cửa hàng ứng dụng. Nếu bạn hủy chậm nhất 24 giờ trước khi hết thời gian dùng thử, bạn không phải trả gì.',
+      'Sau đó 1,99 € mỗi tháng hoặc 19,99 € mỗi năm, đã bao gồm VAT. Để bắt đầu, bạn chọn gói đăng ký trong cửa hàng ứng dụng. Nếu bạn hủy chậm nhất 24 giờ trước khi hết thời gian dùng thử, bạn không phải trả gì.',
     preiszeileKurz: 'sau đó 1,99 €/tháng',
     altAndroid: 'Điện thoại Android? Vào Google Play tại đây.',
     altIos: 'iPhone? Vào App Store tại đây.',
@@ -82,7 +84,7 @@ export const vi: Texte = {
     schritte: [
       {
         titel: 'Bưu kiện đến',
-        text: 'Quét nhãn bằng máy ảnh. Ứng dụng đọc tên và hãng vận chuyển. Nếu có lúc không được, bạn nhập tay cả hai. Sau đó bưu kiện được cấp số.',
+        text: 'Quét nhãn bằng máy ảnh. Ứng dụng đọc tên và hãng vận chuyển. Nếu có lúc không được, bạn nhập cả hai bằng tay. Sau đó bưu kiện được cấp số.',
       },
       {
         titel: 'Viết số, đặt lên kệ',
@@ -132,19 +134,19 @@ export const vi: Texte = {
       { titel: '{anzahl}', text: '{sprachen}. Tiếng Ả Rập còn hiển thị từ phải sang trái.' },
       { titel: 'Dễ đọc', text: 'Giao diện sáng hoặc tối, bốn cỡ chữ.' },
       { titel: 'Không cần tài khoản', text: 'Không phải tạo tài khoản, không có mật khẩu.' },
-      { titel: 'Biết học hỏi', text: 'Khi bạn sửa một lần nhận dạng, ứng dụng ghi nhớ mẫu đó, ngay trên điện thoại của bạn.' },
+      { titel: 'Tự học', text: 'Khi bạn sửa một lần nhận dạng, ứng dụng ghi nhớ mẫu đó, ngay trên điện thoại của bạn.' },
     ],
   },
   daten: {
     titel: 'Dữ liệu bưu kiện ở lại trong cửa hàng của bạn.',
-    text: 'Tên, số, vị trí: tất cả chỉ được lưu trên điện thoại của bạn. Không đám mây, không tài khoản, không quảng cáo. Ngay cả chúng tôi cũng không xem được dữ liệu của bạn. Chức năng nhận dạng chữ chạy ngay trên điện thoại.',
+    text: 'Tên, số, vị trí: tất cả chỉ được lưu trên điện thoại của bạn. Không đám mây, không tài khoản, không quảng cáo. Ngay cả chúng tôi cũng không xem được dữ liệu của bạn. Tính năng nhận dạng chữ chạy ngay trên điện thoại.',
     link: 'Đọc chính sách quyền riêng tư (bằng tiếng Anh)',
     ehrlichTitel: 'Nói thật nhé',
     ehrlich: [
       'Mỗi cửa hàng một điện thoại. Mỗi điện thoại tự đếm số riêng.',
       'Nếu bạn xóa ứng dụng, dữ liệu cũng mất theo.',
       'Việc khách lấy hàng, bạn vẫn xác nhận với hãng vận chuyển như thường lệ. Paketshop Manager không thay thế thiết bị hay ứng dụng của hãng.',
-      'Nhập sai tên hoặc hãng vận chuyển? Hãy đánh dấu bưu kiện là đã lấy rồi tạo lại. Sau khi lưu, bạn chỉ đổi được vị trí.',
+      'Tên hoặc hãng vận chuyển bị ghi sai? Hãy đánh dấu bưu kiện là đã lấy rồi tạo lại. Sau khi lưu, bạn chỉ đổi được vị trí.',
     ],
   },
   preis: {
@@ -154,7 +156,7 @@ export const vi: Texte = {
     jahr: { vor: 'hoặc', preis: '19,99 €', nach: 'mỗi năm' },
     umgerechnet: '(khoảng 1,67 € mỗi tháng)',
     tag: 'Chưa đến 7 cent mỗi ngày.',
-    haken: ['Đủ mọi chức năng', 'iPhone và Android', 'Không quảng cáo'],
+    haken: ['Đủ mọi tính năng', 'iPhone và Android', 'Không quảng cáo'],
     klein:
       'Giá đã bao gồm VAT. Gói đăng ký và việc thanh toán đều qua App Store hoặc Google Play. Không có gói đăng ký thì không dùng được ứng dụng. Gói đăng ký tự động gia hạn nếu bạn không hủy chậm nhất 24 giờ trước khi hết hạn – điều này cũng áp dụng cho thời gian dùng thử. Paketshop Manager dành cho mục đích kinh doanh (xem {agb}).',
     agb: 'điều khoản, bằng tiếng Anh',

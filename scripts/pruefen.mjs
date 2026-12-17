@@ -6,7 +6,8 @@
 //   npm run pruefen            (optional: PRUEF_URL=http://127.0.0.1:4321/paketshopmanager-site  BILDER=1)
 //
 // BILDER=1 legt Screenshots in docs/screenshots/ ab (Sprachen in docs/screenshots/sprachen/).
-// Alle Abschnitte laufen für Deutsch, Englisch, Türkisch, Arabisch (rechts-nach-links), Russisch und Armenisch.
+// Alle Abschnitte laufen für Deutsch, Englisch, Türkisch, Arabisch (rechts-nach-links), Russisch, Armenisch und
+// Vietnamesisch.
 import { chromium } from 'playwright';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
@@ -18,7 +19,7 @@ const BASIS_PFAD = new URL(BASIS).pathname;
 const BILDER = process.env.BILDER === '1';
 const bildOrdner = resolve(import.meta.dirname, '../docs/screenshots');
 const bild = (name) => join(bildOrdner, name);
-const SPRACHEN = ['de', 'en', 'tr', 'ar', 'ru', 'hy'];
+const SPRACHEN = ['de', 'en', 'tr', 'ar', 'ru', 'hy', 'vi'];
 const vor = (l) => (l === 'de' ? '' : '/' + l);
 /** Sprache eines Pfads ohne Basis-Pfad: '/hy/regal/2/' → 'hy', '/schlange/' → 'de'. */
 const PRAEFIX_MUSTER = new RegExp(`^\\/(${SPRACHEN.filter((l) => l !== 'de').join('|')})\\/`);
@@ -31,6 +32,10 @@ const HY_FRAGE_AUSRUF = /[?!]/u;
 const HY_HOEFLICH = /(?<![Ա-և])(?:դուք|ձեր[ըն]?|ձեզ[ա-և]*|եք|չեք)(?![Ա-և])/iu;
 /** Texte, die trotz der beiden Muster erlaubt sind (heute keine). */
 const HY_ERLAUBT = [];
+/** Vietnamesisch: Texte mit vietnamesischen Buchstaben (ă đ ơ ư, Tonzeichen) und was darin nicht vorkommen darf: andere
+ *  Anrede als „bạn“ (wie die Build-Regel in src/integrations/inhalt-pruefung.mjs). Dazu muss jeder Text NFC sein. */
+const VIETNAMESISCH = /[ăâđêôơưĂÂĐÊÔƠƯ\u1EA0-\u1EF9àáảãạèéẻẽẹìíỉĩịòóỏõọùúủũụỳýỷỹỵ]/u;
+const VI_ANREDE = /(?<!\p{L})(?:quý khách|quý vị|anh\s*(?:\/|,|hoặc|và)?\s*chị|chị|ông\s*(?:\/|,|hoặc|và)?\s*bà|ông|bà|các bạn|ngài)(?!\p{L})/iu;
 /** Alle Seitentypen: Startseite, Reel-Landepfade, Regal-Seite, QR-Weiche, 404. */
 const SEITEN_DE = ['/', '/schlange/', '/paketberg/', '/preis/', '/regal/2/', '/qr/', '/gibt-es-nicht/'];
 const SEITEN = SPRACHEN.flatMap((l) => SEITEN_DE.map((x) => vor(l) + x));
@@ -44,6 +49,7 @@ const T = {
   ar: (await import('../src/i18n/ar.ts')).ar,
   ru: (await import('../src/i18n/ru.ts')).ru,
   hy: (await import('../src/i18n/hy.ts')).hy,
+  vi: (await import('../src/i18n/vi.ts')).vi,
 };
 const inhalt = resolve(import.meta.dirname, '../src/content');
 const feld = (text, name) => text.match(new RegExp(`^${name}:\\s*"?(.+?)"?\\s*$`, 'm'))?.[1];
@@ -175,6 +181,9 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
   const hyFehler = [];
   let hyTexte = 0;
   let hySeiten = 0;
+  const viFehler = [];
+  let viTexte = 0;
+  let viSeiten = 0;
   const gesehen = new Set();
   const ressourcen = new Set();
   const extern = new Set();
@@ -242,6 +251,16 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
         if (m) hyFehler.push(`${pfad}: „${m[0]}“ in „${text.trim().slice(0, 60)}“`);
       }
     }
+    // Vietnamesisch: immer „bạn“, alle Texte in NFC (sonst fehlen der Überschriften-Schrift die kombinierenden Akzente).
+    if (sprache === 'vi') {
+      viSeiten++;
+      for (const text of daten.texte.filter((x) => VIETNAMESISCH.test(x))) {
+        viTexte++;
+        const m = text.match(VI_ANREDE);
+        if (m) viFehler.push(`${pfad}: „${m[0]}“ in „${text.trim().slice(0, 60)}“`);
+        if (text !== text.normalize('NFC')) viFehler.push(`${pfad}: nicht NFC: „${text.trim().slice(0, 60)}“`);
+      }
+    }
     // Sprache, Richtung, canonical und hreflang je Seite
     const kanSprache = spracheVon(new URL(daten.kanonisch).pathname.replace(BASIS_PFAD, ''));
     if (daten.lang !== sprache) sprachFehler.push(`${pfad}: lang=${daten.lang}`);
@@ -293,6 +312,11 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
     hySeiten >= 8 && hyTexte > 100 && hyFehler.length === 0,
     hyFehler.slice(0, 4).join(' ; '),
   );
+  pruefe(
+    `Vietnamesisch: immer „bạn“ (kein quý khách, anh/chị, ông/bà, các bạn), alles in NFC (${viSeiten} Seiten, ${viTexte} Texte samt Alt-, ARIA- und Meta-Texten)`,
+    viSeiten >= 8 && viTexte > 100 && viFehler.length === 0,
+    viFehler.slice(0, 4).join(' ; '),
+  );
   pruefe(`Jede Sprache gleich viele Seiten (${Object.entries(jeSprache).map(([l, n]) => l + ' ' + n).join(', ')})`, new Set(Object.values(jeSprache)).size === 1);
   pruefe(
     'Footer überall hallo@paketshopmanager.app; psm@regurk.ie auf keiner Seite (auch nicht in den Rechtstexten)',
@@ -303,7 +327,7 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
   pruefe(`Alle ${RECHT_SEITEN.length} Rechtsseiten über Links erreichbar`, rechtGefunden.length === RECHT_SEITEN.length, RECHT_SEITEN.filter((x) => !rechtGefunden.includes(x)).join(' '));
   const erlaubtExtern = [
     /^https:\/\/apps\.apple\.com\/(de\/)?app\/paketshop-manager\/id6777671866\?/,
-    /^https:\/\/play\.google\.com\/store\/apps\/details\?id=com\.paketshop\.manager&hl=(de|en|tr|ar|ru|hy)&referrer=/,
+    /^https:\/\/play\.google\.com\/store\/apps\/details\?id=com\.paketshop\.manager&hl=(de|en|tr|ar|ru|hy|vi)&referrer=/,
     // Nur aus den Rechtstexten (Datenschutzerklärung 5.1 und 13):
     /^https:\/\/(www\.apple\.com\/legal\/privacy\/|policies\.google\.com\/privacy|www\.dataprotection\.ie\/?)$/,
     /^mailto:(hallo|support)@paketshopmanager\.app$/,
@@ -556,7 +580,7 @@ PRAEFIX = '';
         await p.waitForTimeout(1200);
         await p.screenshot({ path: bild('sprachen/mobil-tr-reel-schlange.png') });
       }
-      if (BILDER && (l === 'ru' || l === 'hy') && ordner === 'schlange') {
+      if (BILDER && (l === 'ru' || l === 'hy' || l === 'vi') && ordner === 'schlange') {
         await p.waitForTimeout(1200);
         await p.screenshot({ path: bild(`sprachen/mobil-${l}-reel-schlange.png`) });
       }
@@ -574,6 +598,8 @@ PRAEFIX = '';
     ['/en/?utm_source=tiktok&utm_medium=bio', 'bio-tt', 'utm_campaign%3Dbio', 'utm_source%3Dtiktok'],
     ['/hy/schlange/?utm_source=instagram&utm_medium=story', 'schlange-ig', 'utm_campaign%3Dschlange', 'utm_source%3Dinstagram'],
     ['/hy/?utm_source=tiktok&utm_medium=bio', 'bio-tt', 'utm_campaign%3Dbio', 'utm_source%3Dtiktok'],
+    ['/vi/paketberg/?utm_source=instagram&utm_medium=paid', 'paketberg-ig-paid', 'utm_campaign%3Dpaketberg', 'utm_medium%3Dpaid'],
+    ['/vi/?utm_source=instagram&utm_medium=bio', 'bio-ig', 'utm_campaign%3Dbio', 'utm_source%3Dinstagram'],
   ];
   for (const [pfad, ct, k1, k2] of faelle) {
     const p = await seite(ctx, pfad);
@@ -620,6 +646,14 @@ PRAEFIX = '';
   await p.goto(BASIS + '/hy/qr/', { waitUntil: 'commit' }).catch(() => {});
   await p.waitForTimeout(800);
   pruefe('/hy/qr/ auf dem iPhone → App Store ohne Länderkürzel, ct=flyer-qr', storeAnfragen.some((u) => u.startsWith('https://apps.apple.com/app/') && u.includes('ct=flyer-qr')), storeAnfragen.join(' '));
+  storeAnfragen.length = 0;
+  await p.goto(BASIS + '/vi/qr/?os=android&c=web', { waitUntil: 'commit' }).catch(() => {});
+  await p.waitForTimeout(800);
+  pruefe('/vi/qr/?os=android → Google Play mit hl=vi und Kampagne web', storeAnfragen.some((u) => u.includes('play.google.com') && u.includes('&hl=vi&') && u.includes('utm_campaign%3Dweb')), storeAnfragen.join(' '));
+  storeAnfragen.length = 0;
+  await p.goto(BASIS + '/vi/qr/', { waitUntil: 'commit' }).catch(() => {});
+  await p.waitForTimeout(800);
+  pruefe('/vi/qr/ auf dem iPhone → App Store ohne Länderkürzel, ct=flyer-qr', storeAnfragen.some((u) => u.startsWith('https://apps.apple.com/app/') && u.includes('ct=flyer-qr')), storeAnfragen.join(' '));
   await ctx.close();
 }
 
@@ -698,6 +732,24 @@ PRAEFIX = '';
   await fall('unbekannte Adresse mit armenischem Browser → armenische 404', { sprachen: ['hy-AM'] }, '/gibt-es-nicht/', '/hy/404/');
   const htmlHy = await (await fetch(BASIS + '/hy/')).text();
   pruefe('Seiten unter /hy/ haben kein Weiterleitungs-Script', !htmlHy.split('</head>')[0].includes('psm-sprache'));
+  // Vietnamesisch (vi, vi-VN): dieselben Regeln
+  await fall('vietnamesischer Browser auf /schlange/?utm…#preis → /vi/schlange/, Kampagne schlange bleibt', { sprachen: ['vi-VN', 'vi', 'de'] }, '/schlange/?utm_source=instagram&utm_medium=story#preis', '/vi/schlange/', async (p) => {
+    const ios = await p.locator('.hero a[data-store="ios"]').first().getAttribute('href');
+    const play = await p.locator('.hero a[data-store="android"]').first().getAttribute('href');
+    const hash = await p.evaluate(() => location.hash);
+    const lang = await p.evaluate(() => document.documentElement.lang);
+    return ios.includes('ct=schlange-ig&') && ios.startsWith('https://apps.apple.com/app/') && play.includes('&hl=vi&') && hash === '#preis' && lang === 'vi' ? true : `${ios} ${play} ${hash} ${lang}`;
+  });
+  await fall('Browser fr, vi-VN (Vietnamesisch an zweiter Stelle) → /vi/', { sprachen: ['fr-FR', 'vi-VN'] }, '/', '/vi/');
+  await fall('Browser de, vi bleibt auf Deutsch', { sprachen: ['de-DE', 'vi'] }, '/', '/');
+  await fall('direkt auf /vi/ mit deutschem Browser: keine Weiterleitung', { sprachen: ['de-DE'] }, '/vi/', '/vi/');
+  await fall('gespeicherte Wahl „vi“ schlägt deutschen Browser', { sprachen: ['de-DE'], gespeichert: 'vi' }, '/regal/2/', '/vi/regal/2/');
+  await fall('vietnamesischer Browser auf /datenschutz/: keine Weiterleitung (Rechtstexte)', { sprachen: ['vi-VN'] }, '/datenschutz/', '/datenschutz/');
+  await fall('Googlebot mit vietnamesischer Sprache: keine Weiterleitung', { sprachen: ['vi-VN'], ua: GOOGLEBOT }, '/', '/');
+  await fall('unbekannte Adresse unter /vi/ → vietnamesische 404', { sprachen: ['de-DE'] }, '/vi/gibt-es-nicht/', '/vi/404/');
+  await fall('unbekannte Adresse mit vietnamesischem Browser → vietnamesische 404', { sprachen: ['vi-VN'] }, '/gibt-es-nicht/', '/vi/404/');
+  const htmlVi = await (await fetch(BASIS + '/vi/')).text();
+  pruefe('Seiten unter /vi/ haben kein Weiterleitungs-Script', !htmlVi.split('</head>')[0].includes('psm-sprache'));
   // sprachZiel() steht als eingebettetes ES2015 mit eigener Liste in src/i18n/sprachwahl.ts: dieselben Sprachen wie SPRACHEN
   // in src/i18n/sprachen.ts (die Datei braucht import.meta.env, deshalb hier aus dem Quelltext gelesen) und wie diese Prüfung.
   const { sprachZiel } = await import('../src/i18n/sprachwahl.ts');
@@ -706,7 +758,7 @@ PRAEFIX = '';
   const angeboten = imQuelltext.filter((l) => sprachZiel([l + '-XX'], null) === l);
   pruefe(
     `sprachZiel() bietet genau die Sprachen von SPRACHEN an (${imQuelltext.join(', ')}), sonst Deutsch`,
-    imQuelltext.join() === SPRACHEN.join() && angeboten.join() === SPRACHEN.join() && sprachZiel(['fr-FR', 'xx'], null) === 'de' && sprachZiel(['de'], 'hy') === 'hy',
+    imQuelltext.join() === SPRACHEN.join() && angeboten.join() === SPRACHEN.join() && sprachZiel(['fr-FR', 'xx'], null) === 'de' && sprachZiel(['de'], 'hy') === 'hy' && sprachZiel(['vi-VN'], null) === 'vi',
     `${imQuelltext.join()} | ${angeboten.join()}`,
   );
 
@@ -718,7 +770,7 @@ PRAEFIX = '';
   await p.keyboard.press('Enter');
   const offen = await wahl.evaluate((d) => d.open);
   const eintraege = await wahl.locator('.sprachwahl-liste a').evaluateAll((as) => as.map((a) => `${a.lang}:${a.textContent.trim()}${a.getAttribute('aria-current') ? '*' : ''}`));
-  pruefe('Sprachwahl öffnet mit der Tastatur, sechs Sprachen in eigener Schrift', offen && eintraege.join() === 'de:Deutsch*,en:English,tr:Türkçe,ar:العربية,ru:Русский,hy:Հայերեն', eintraege.join());
+  pruefe('Sprachwahl öffnet mit der Tastatur, sieben Sprachen in eigener Schrift', offen && eintraege.join() === 'de:Deutsch*,en:English,tr:Türkçe,ar:العربية,ru:Русский,hy:Հայերեն,vi:Tiếng Việt', eintraege.join());
   if (BILDER) {
     await p.waitForTimeout(500);
     await p.screenshot({ path: bild('sprachen/mobil-sprachwahl-offen.png') });
@@ -801,21 +853,22 @@ PRAEFIX = '';
   // Stand-Datum unverändert
   const dsgvo = await seite(ctx, '/datenschutz/');
   pruefe('Datenschutzerklärung zeigt „Stand: 13. Dezember 2026“', (await dsgvo.locator('.recht-text .meta').innerText()).includes('Stand: 13. Dezember 2026'));
-  // Sprachwahl auf Rechtsseiten: Deutsch ↔ Englisch, Türkisch, Arabisch, Russisch und Armenisch führen zur englischen Fassung
+  // Sprachwahl auf Rechtsseiten: Deutsch ↔ Englisch, Türkisch, Arabisch, Russisch, Armenisch und Vietnamesisch führen zur
+  // englischen Fassung
   const ziele = await dsgvo.locator('.kopf .sprachwahl-liste a').evaluateAll(
     (as, basis) => as.map((a) => `${a.lang}>${new URL(a.href).pathname.replace(basis, '')}${a.hreflang === 'en' && a.lang !== 'en' ? '(en)' : ''}${a.querySelector('small') ? '+Hinweis' : ''}`),
     BASIS_PFAD,
   );
   pruefe(
-    'Sprachwahl auf /datenschutz/: en, tr, ar, ru, hy → /en/privacy/ (tr/ar/ru/hy mit hreflang=en und Hinweis in ihrer Sprache)',
-    ziele.join() === 'de>/datenschutz/,en>/en/privacy/,tr>/en/privacy/(en)+Hinweis,ar>/en/privacy/(en)+Hinweis,ru>/en/privacy/(en)+Hinweis,hy>/en/privacy/(en)+Hinweis',
+    'Sprachwahl auf /datenschutz/: en, tr, ar, ru, hy, vi → /en/privacy/ (tr/ar/ru/hy/vi mit hreflang=en und Hinweis in ihrer Sprache)',
+    ziele.join() === 'de>/datenschutz/,en>/en/privacy/,tr>/en/privacy/(en)+Hinweis,ar>/en/privacy/(en)+Hinweis,ru>/en/privacy/(en)+Hinweis,hy>/en/privacy/(en)+Hinweis,vi>/en/privacy/(en)+Hinweis',
     ziele.join(),
   );
   await dsgvo.close();
   const en = await seite(ctx, '/en/terms/');
   const hinweis = await en.locator('.recht-hinweis').evaluate((e) => [...e.querySelectorAll('p')].map((p) => p.lang).join());
   const zurueck = await en.locator('.kopf .sprachwahl-liste a[lang="de"]').getAttribute('href');
-  pruefe('Englische Rechtsseite: Hinweis auf Türkisch, Arabisch, Russisch und Armenisch, „Deutsch“ führt zu /agb/', hinweis === 'tr,ar,ru,hy' && zurueck.endsWith('/agb/'), `${hinweis} ${zurueck}`);
+  pruefe('Englische Rechtsseite: Hinweis auf Türkisch, Arabisch, Russisch, Armenisch und Vietnamesisch, „Deutsch“ führt zu /agb/', hinweis === 'tr,ar,ru,hy,vi' && zurueck.endsWith('/agb/'), `${hinweis} ${zurueck}`);
   await en.close();
   await ctx.close();
   // Keine automatische Weiterleitung auf Rechtsseiten – schon gar nicht in eine Sprache ohne Rechtstext
@@ -859,11 +912,12 @@ PRAEFIX = '';
   }
 }
 
-// ── 7e. Sprachen der App: Hinweis „kommt bald“ auf /ru/ und /hy/, Sprachlisten, Schriften, Schalter in allen Stellungen ──
-// Zwei unabhängige Schalter in src/config/site.ts: APP.russischInDerApp und APP.armenischInDerApp. Die Prüfung liest ihre
-// Stellung aus der Datei. Diese Stellung hat der Build hinter astro preview; die drei anderen baut die Prüfung je in einer
-// Kopie (der echte Schalter bleibt unberührt). Alle vier Stellungen bekommen dieselben Prüfungen, egal welche eingestellt
-// ist: Seiten (pruefeSeiten), alle Seiten des Builds (pruefeBuild) und der Wortlaut jedes Hinweises (pruefeHinweise).
+// ── 7e. Sprachen der App: Hinweis „kommt bald“ auf /ru/, /hy/, /vi/, Sprachlisten, Schriften, Schalter in allen Stellungen ──
+// Drei unabhängige Schalter in src/config/site.ts: APP.russischInDerApp, APP.armenischInDerApp und
+// APP.vietnamesischInDerApp. Die Prüfung liest ihre Stellung aus der Datei. Diese Stellung hat der Build hinter astro
+// preview; die sieben anderen baut die Prüfung je in einer Kopie (der echte Schalter bleibt unberührt). Alle acht
+// Stellungen bekommen dieselben Prüfungen, egal welche eingestellt ist: Seiten (pruefeSeiten), alle Seiten des Builds
+// (pruefeBuild) und der Wortlaut jedes Hinweises (pruefeHinweise).
 {
   const { appSprachCodes, appSprachListen } = await import('../src/i18n/app-sprachen.ts');
   const klein = (x) => x.toLocaleLowerCase('und');
@@ -873,26 +927,30 @@ PRAEFIX = '';
     [...html.matchAll(/data-app-sprachen[^>]*>([\s\S]*?)<\/(?:li|span|dd)>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim());
   const inLanguage = (html) => html.match(/"inLanguage":\[([^\]]*)\]/)?.[1] || '';
   const hinweisZahl = (html, l) => (html.match(new RegExp(`data-app-hinweis="${l}"`, 'g')) || []).length;
-  const SCHALTER = { ru: 'russischInDerApp', hy: 'armenischInDerApp' };
-  const NAME = { ru: 'Russisch', hy: 'Armenisch' };
+  const SCHALTER = { ru: 'russischInDerApp', hy: 'armenischInDerApp', vi: 'vietnamesischInDerApp' };
+  const NAME = { ru: 'Russisch', hy: 'Armenisch', vi: 'Vietnamesisch' };
+  /** Die Sprachen mit Schalter. */
+  const MIT_SCHALTER = Object.keys(SCHALTER);
   const schalterMuster = (h) => new RegExp(`${SCHALTER[h]}: (true|false) as boolean`);
   const siteDatei = resolve(import.meta.dirname, '../src/config/site.ts');
-  const gelesen = Object.fromEntries(['ru', 'hy'].map((h) => [h, readFileSync(siteDatei, 'utf8').match(schalterMuster(h))?.[1]]));
+  const gelesen = Object.fromEntries(MIT_SCHALTER.map((h) => [h, readFileSync(siteDatei, 'utf8').match(schalterMuster(h))?.[1]]));
   pruefe(
-    `Schalter in src/config/site.ts gelesen: russischInDerApp = ${gelesen.ru}, armenischInDerApp = ${gelesen.hy}`,
-    ['ru', 'hy'].every((h) => gelesen[h] === 'true' || gelesen[h] === 'false'),
+    `Schalter in src/config/site.ts gelesen: ${MIT_SCHALTER.map((h) => `${SCHALTER[h]} = ${gelesen[h]}`).join(', ')}`,
+    MIT_SCHALTER.every((h) => gelesen[h] === 'true' || gelesen[h] === 'false'),
   );
-  const KONFIG = { ru: gelesen.ru === 'true', hy: gelesen.hy === 'true' };
-  const STELLUNGEN = [
-    { ru: false, hy: false, name: 'beide aus' },
-    { ru: true, hy: false, name: 'Russisch an' },
-    { ru: false, hy: true, name: 'Armenisch an' },
-    { ru: true, hy: true, name: 'beide an' },
-  ].map((st) => ({ ...st, konfiguriert: st.ru === KONFIG.ru && st.hy === KONFIG.hy }));
+  const KONFIG = Object.fromEntries(MIT_SCHALTER.map((h) => [h, gelesen[h] === 'true']));
+  // Alle 2³ Stellungen, z. B. „ru an, hy an, vi aus“.
+  const STELLUNGEN = [0, 1, 2, 3, 4, 5, 6, 7]
+    .map((n) => Object.fromEntries(MIT_SCHALTER.map((h, i) => [h, !!(n & (1 << i))])))
+    .map((st) => ({
+      ...st,
+      name: MIT_SCHALTER.map((h) => `${h} ${st[h] ? 'an' : 'aus'}`).join(', '),
+      konfiguriert: MIT_SCHALTER.every((h) => st[h] === KONFIG[h]),
+    }));
   const vorsatz = (st) => `Stellung „${st.name}“ (${st.konfiguriert ? 'eingestellt, Build hinter astro preview' : 'eigener Build'})`;
 
-  // Die Listen selbst, für alle vier Stellungen in allen sechs Seitensprachen (ohne Build). Die beiden Stellungen ohne
-  // Armenisch müssen Wort für Wort die Listen ergeben, die vor Armenisch fest in den Sprachdateien standen.
+  // Die Listen selbst, für alle acht Stellungen in allen sieben Seitensprachen (ohne Build). Die beiden Stellungen ohne
+  // Armenisch und Vietnamesisch müssen Wort für Wort die Listen ergeben, die vor Armenisch fest in den Sprachdateien standen.
   const VORHER = {
     de: [['Deutsch, Englisch, Türkisch, Arabisch', 'Deutsch, Englisch, Türkisch und Arabisch', 'Deutsch, Englisch, Türkisch oder Arabisch', '4 Sprachen'],
       ['Deutsch, Englisch, Türkisch, Arabisch, Russisch', 'Deutsch, Englisch, Türkisch, Arabisch und Russisch', 'Deutsch, Englisch, Türkisch, Arabisch oder Russisch', '5 Sprachen']],
@@ -911,30 +969,30 @@ PRAEFIX = '';
     const falsch = [];
     for (const l of SPRACHEN) {
       const x = appSprachListen(T[l], codes);
-      const soll = !st.hy && VORHER[l][st.ru ? 1 : 0];
+      const soll = !st.hy && !st.vi && VORHER[l]?.[st.ru ? 1 : 0];
       if (soll && [x.sprachen, x.satz, x.oder, x.anzahl].join(' | ') !== soll.join(' | ')) falsch.push(`${l}: ${x.satz}`);
       for (const [art, liste] of [['sprachen', x.sprachen], ['satz', x.satz], ['oder', x.oder]]) {
         const stellen = codes.map((c) => klein(liste).indexOf(klein(T[l].appSprachen[art === 'satz' ? 'namenSatz' : 'namen'][c])));
         if (stellen.some((i, k) => i < 0 || (k > 0 && i <= stellen[k - 1]))) falsch.push(`${l} ${art}: Reihenfolge/fehlt in „${liste}“`);
-        for (const aus of ['ru', 'hy'].filter((c) => !codes.includes(c))) if (nennt(liste, l, aus)) falsch.push(`${l} ${art}: ${aus} in „${liste}“`);
+        for (const aus of MIT_SCHALTER.filter((c) => !codes.includes(c))) if (nennt(liste, l, aus)) falsch.push(`${l} ${art}: ${aus} in „${liste}“`);
       }
       if (x.anzahl !== T[l].appSprachen.anzahl[codes.length] || !x.anzahl.includes(String(codes.length))) falsch.push(`${l}: Anzahl ${x.anzahl}`);
     }
     pruefe(
-      `Sprachlisten der App, Stellung „${st.name}“ (${codes.join(', ')}): in allen ${SPRACHEN.length} Seitensprachen vollständig, in fester Reihenfolge, ohne ausgeschaltete Sprache${st.hy ? '' : ', wortgleich mit den Listen vor Armenisch'}`,
+      `Sprachlisten der App, Stellung „${st.name}“ (${codes.join(', ')}): in allen ${SPRACHEN.length} Seitensprachen vollständig, in fester Reihenfolge, ohne ausgeschaltete Sprache${st.hy || st.vi ? '' : ', wortgleich mit den Listen vor Armenisch'}`,
       falsch.length === 0,
       falsch.slice(0, 3).join(' ; '),
     );
   }
 
-  // Seiten einer Stellung, je Sprache: Startseite, Reel-Pfade, alle Regal-Teile und die QR-Weichen von /ru/ und /hy/.
+  // Seiten einer Stellung, je Sprache: Startseite, Reel-Pfade, alle Regal-Teile und die QR-Weichen von /ru/, /hy/, /vi/.
   // Ausgeschaltete Sprache: Hinweis auf ihren Seiten (2× auf Start- und Reel-Seiten, vor dem ersten Store-Knopf; 1× im
   // Regal und auf der QR-Weiche), nirgends sonst, in keiner Sprachliste. Eingeschaltete Sprache: kein Hinweis, in jeder
   // Sprachliste. JSON-LD inLanguage genau die Sprachen der Stellung. lade(pfad) gibt das HTML oder null (Seite fehlt).
   const SEITEN_7E = ['/', '/schlange/', '/paketberg/', '/preis/', ...Array.from({ length: 19 }, (_, i) => `/regal/${i + 2}/`)];
   const pruefeSeiten = async (st, lade) => {
     const codes = appSprachCodes(st);
-    const fehler = { ru: [], hy: [] };
+    const fehler = Object.fromEntries(MIT_SCHALTER.map((h) => [h, []]));
     for (const l of SPRACHEN) {
       let gesamt = 0;
       for (const pfad of SEITEN_7E) {
@@ -942,9 +1000,9 @@ PRAEFIX = '';
         if (html === null) continue;
         const l_ = listen(html);
         gesamt += l_.length;
-        if (pfad === '/' && l_.length < 4) for (const h of ['ru', 'hy']) fehler[h].push(`${vor(l)}/: nur ${l_.length} Sprachlisten`);
-        if (pfad === '/' && !html.includes('"inLanguage":[')) for (const h of ['ru', 'hy']) fehler[h].push(`${vor(l)}/: JSON-LD ohne inLanguage`);
-        for (const h of ['ru', 'hy']) {
+        if (pfad === '/' && l_.length < 4) for (const h of MIT_SCHALTER) fehler[h].push(`${vor(l)}/: nur ${l_.length} Sprachlisten`);
+        if (pfad === '/' && !html.includes('"inLanguage":[')) for (const h of MIT_SCHALTER) fehler[h].push(`${vor(l)}/: JSON-LD ohne inLanguage`);
+        for (const h of MIT_SCHALTER) {
           const hinweise = hinweisZahl(html, h);
           if (html.includes('"inLanguage":[') && inLanguage(html) !== codes.map((c) => `"${c}"`).join(',')) fehler[h].push(`${vor(l)}${pfad}: JSON-LD ${inLanguage(html)}`);
           if (st[h]) {
@@ -959,15 +1017,15 @@ PRAEFIX = '';
           if (l === h && !pfad.startsWith('/regal/') && html.indexOf(`data-app-hinweis="${h}"`) > html.indexOf('data-store=')) fehler[h].push(`${vor(l)}${pfad}: Hinweis erst nach dem Store-Knopf`);
         }
       }
-      if (gesamt < 5) for (const h of ['ru', 'hy']) fehler[h].push(`${l}: nur ${gesamt} Sprachlisten (FAQ + Regal fehlen?)`);
+      if (gesamt < 5) for (const h of MIT_SCHALTER) fehler[h].push(`${l}: nur ${gesamt} Sprachlisten (FAQ + Regal fehlen?)`);
     }
-    for (const h of ['ru', 'hy']) {
+    for (const h of MIT_SCHALTER) {
       const qr = await lade(`/${h}/qr/`);
       const soll = st[h] ? 0 : 1;
       if (qr === null) fehler[h].push(`/${h}/qr/ fehlt`);
       else if (hinweisZahl(qr, h) !== soll) fehler[h].push(`/${h}/qr/: ${hinweisZahl(qr, h)} Hinweise statt ${soll}`);
     }
-    for (const h of ['ru', 'hy']) {
+    for (const h of MIT_SCHALTER) {
       pruefe(
         st[h]
           ? `${vorsatz(st)}: ${NAME[h]} an – kein Hinweis auf /${h}/ und /${h}/qr/, ${NAME[h]} in jeder Sprachliste der App (${SPRACHEN.length} Sprachen, JSON-LD)`
@@ -982,15 +1040,15 @@ PRAEFIX = '';
   // Sprachlisten mit jeder eingeschalteten und ohne jede ausgeschaltete Sprache, JSON-LD genau die Sprachen der Stellung.
   const pruefeBuild = (st, dateien) => {
     const codes = appSprachCodes(st);
-    const an = ['ru', 'hy'].filter((c) => st[c]);
-    const aus = ['ru', 'hy'].filter((c) => !st[c]);
+    const an = MIT_SCHALTER.filter((c) => st[c]);
+    const aus = MIT_SCHALTER.filter((c) => !st[c]);
     const anFehler = [];
     let gelistet = 0;
     for (const { rel, html } of dateien) {
       const l = spracheVon(rel);
       for (const h of an) if (hinweisZahl(html, h)) anFehler.push(`${rel}: Hinweis (${h}) noch da`);
       for (const h of aus) if (l !== h && hinweisZahl(html, h)) anFehler.push(`${rel}: Hinweis (${h}) auf fremder Seite`);
-      if (rel.match(/^\/(ru|hy)\/index\.html$/) && aus.includes(l) && hinweisZahl(html, l) !== 2) anFehler.push(`${rel}: Hinweis fehlt`);
+      if (rel.match(/^\/(ru|hy|vi)\/index\.html$/) && aus.includes(l) && hinweisZahl(html, l) !== 2) anFehler.push(`${rel}: Hinweis fehlt`);
       const l_ = listen(html);
       gelistet += l_.length;
       for (const h of an) if (l_.some((x) => !nennt(x, l, h))) anFehler.push(`${rel}: Liste ohne ${h}`);
@@ -1008,20 +1066,24 @@ PRAEFIX = '';
     );
   };
 
-  // Wortlaut der Hinweise. Stellung „beide aus“: Russisch unverändert (live und gegengelesen), Armenisch wie in hy.ts mit
-  // den 4 Sprachen. Ist nur eine Sprache aus, nennt ihr Hinweis die Sprachen der Stellung (mit der anderen).
+  // Wortlaut der Hinweise. Stellung „alle aus“: Russisch unverändert (live und gegengelesen), Armenisch und Vietnamesisch
+  // wie in hy.ts und vi.ts mit den 4 Sprachen. Sonst nennt der Hinweis jeder ausgeschalteten Sprache die Sprachen der
+  // Stellung (mit den eingeschalteten anderen).
   const hinweisText = (html, l) =>
     ((html || '').match(new RegExp(`data-app-hinweis="${l}"[\\s\\S]*?<\\/p>`))?.[0] || '').replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/^[^>]*>/, '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
   const pruefeHinweise = async (st, lade) => {
-    if (!st.ru && !st.hy) {
+    if (!st.ru && !st.hy && !st.vi) {
       const ruText = hinweisText(await lade('/ru/'), 'ru');
       pruefe(`${vorsatz(st)}: Hinweis auf /ru/ wortgleich wie vor Armenisch`, ruText === 'Русский язык в приложении скоро появится. А пока оно работает на немецком, английском, турецком и арабском.', ruText);
       const hyText = hinweisText(await lade('/hy/'), 'hy');
       const hySoll = T.hy.appSprachen.hinweis.replace('{satz}', 'գերմաներեն, անգլերեն, թուրքերեն և արաբերեն');
       pruefe(`${vorsatz(st)}: Hinweis auf /hy/: „${hyText}“`, hyText === hySoll && /^Հավելվածի հայերեն տարբերակը շուտով/.test(hyText), hySoll);
+      const viText = hinweisText(await lade('/vi/'), 'vi');
+      const viSoll = T.vi.appSprachen.hinweis.replace('{satz}', 'tiếng Đức, tiếng Anh, tiếng Thổ Nhĩ Kỳ và tiếng Ả Rập');
+      pruefe(`${vorsatz(st)}: Hinweis auf /vi/: „${viText}“`, viText === viSoll && /^Tiếng Việt trong ứng dụng sắp ra mắt/.test(viText), viSoll);
       return;
     }
-    for (const h of ['ru', 'hy'].filter((c) => !st[c])) {
+    for (const h of MIT_SCHALTER.filter((c) => !st[c])) {
       const text = hinweisText(await lade(`/${h}/`), h);
       const soll = T[h].appSprachen.hinweis.replace('{satz}', appSprachListen(T[h], appSprachCodes(st)).satz);
       pruefe(`${vorsatz(st)}: Hinweis auf /${h}/ nennt die Sprachen der Stellung: „${text}“`, text === soll, soll);
@@ -1070,6 +1132,20 @@ PRAEFIX = '';
     const bilder = html.includes('(Նկարներում հավելվածը գերմաներեն է։)') && (html.match(/\(էկրանը գերմաներեն է\)/g) || []).length >= 3;
     pruefe(
       '/hy/: Datenschutz und AGB führen zu /en/privacy/ und /en/terms/ mit „(անգլերենով)“; Bildschirme als deutsch gekennzeichnet',
+      daten.endsWith('/en/privacy/') && faq.endsWith('/en/privacy/') && agb.endsWith('/en/terms/') && bilder,
+      `${daten} | ${faq} | ${agb} | ${bilder}`,
+    );
+  }
+
+  // Vietnamesische Seite: Rechtstexte englisch mit Hinweis „(bằng tiếng Anh)“, App-Bilder deutsch mit Hinweis
+  {
+    const html = await (await fetch(BASIS + '/vi/')).text();
+    const daten = html.match(/<a[^>]*href="([^"]*)"[^>]*>Đọc chính sách quyền riêng tư \(bằng tiếng Anh\)<\/a>/)?.[1] || '';
+    const faq = html.match(/<a href="([^"]*)">chính sách quyền riêng tư<\/a> \(bằng tiếng Anh\)/)?.[1] || '';
+    const agb = html.match(/<a[^>]*href="([^"]*)"[^>]*>điều khoản, bằng tiếng Anh<\/a>/)?.[1] || '';
+    const bilder = html.includes('(Ảnh chụp màn hình là ứng dụng bằng tiếng Đức.)') && (html.match(/\(màn hình bằng tiếng Đức\)/g) || []).length >= 3;
+    pruefe(
+      '/vi/: Datenschutz und AGB führen zu /en/privacy/ und /en/terms/ mit „(bằng tiếng Anh)“; Bildschirme als deutsch gekennzeichnet',
       daten.endsWith('/en/privacy/') && faq.endsWith('/en/privacy/') && agb.endsWith('/en/terms/') && bilder,
       `${daten} | ${faq} | ${agb} | ${bilder}`,
     );
@@ -1152,24 +1228,74 @@ PRAEFIX = '';
     }
     await c.close();
   }
-  // Die anderen Sprachen laden die armenische Schrift nie (auch nicht wegen „Հայերեն“ in der Sprachwahl)
+  // Schriften auf /vi/: Überschriften, Knöpfe und Zahlen ganz in der eigenen Bricolage-Datei (auch ă đ ơ ư und die
+  // gestapelten Akzente, nie ein Buchstabe aus einer Systemschrift), Fließtext in einer Schrift. Mehr Zeilenhöhe für
+  // mehrzeilige Überschriften, damit die Akzente nicht in die Zeile darüber ragen. Seite ganz gesetzt, FAQ offen.
+  for (const pfad of ['/vi/', '/vi/regal/2/', '/vi/404/']) {
+    const c = await kontext({ ua: null, breite: 390, hoehe: 844 });
+    const q = await seite(c, pfad);
+    await ganzeSeiteSichtbar(q);
+    await q.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
+    const s = await c.newCDPSession(q);
+    await s.send('DOM.enable');
+    await s.send('CSS.enable');
+    const { root: w } = await s.send('DOM.getDocument', { depth: -1 });
+    const falsch = [];
+    let gemessen = 0;
+    for (const [sel, eigene] of [
+      ['h1, h2, h3, .knopf span, .uebergang, .preis-gratis', true],
+      ['.hero-unter, .schein p, .schritt p, .faecher p, .faq summary, .steckbrief dd, .fuss p, .karte p', false],
+    ]) {
+      const { nodeIds } = await s.send('DOM.querySelectorAll', { nodeId: w.nodeId, selector: sel });
+      for (const id of nodeIds) {
+        const { fonts } = await s.send('CSS.getPlatformFontsForNode', { nodeId: id });
+        if (!fonts.length) continue;
+        gemessen++;
+        const namen = [...new Set(fonts.map((f) => (eigene ? String(f.isCustomFont) : f.familyName)))];
+        if (eigene ? namen.join() !== 'true' : namen.length > 1) {
+          const { outerHTML } = await s.send('DOM.getOuterHTML', { nodeId: id });
+          // Fließtext: Zeichen, die der Systemschrift fehlen (→ ✓ ⋯), darf eine zweite Systemschrift setzen, Buchstaben nie.
+          const zeichen = (outerHTML.replace(/<[^>]+>/g, '').match(/[→←✓⋯]/g) || []).length;
+          const neben = fonts.map((f) => f.glyphCount).sort((x, y) => y - x).slice(1).reduce((x, y) => x + y, 0);
+          if (!eigene && neben <= zeichen) continue;
+          falsch.push(`${outerHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 30)}: ${fonts.map((f) => `${f.familyName}${f.isCustomFont ? '' : ' (System)'} ${f.glyphCount}`).join(' + ')}`);
+        }
+      }
+    }
+    pruefe(`${pfad}: Überschriften und Knöpfe samt Akzenten ganz in Bricolage, Fließtext ohne Schriftwechsel (${gemessen} Elemente gemessen)`, gemessen > (pfad === '/vi/' ? 60 : 5) && falsch.length === 0, falsch.slice(0, 3).join(' ; '));
+    if (pfad === '/vi/') {
+      const eng = await q.evaluate(() =>
+        [...document.querySelectorAll('h1, h2, .uebergang, .preis-gratis')]
+          .map((e) => [e, getComputedStyle(e)])
+          .filter(([, cs]) => parseFloat(cs.lineHeight) / parseFloat(cs.fontSize) < 1.1)
+          .map(([e, cs]) => `${e.tagName.toLowerCase()} ${(parseFloat(cs.lineHeight) / parseFloat(cs.fontSize)).toFixed(2)}`),
+      );
+      pruefe('/vi/: Überschriften mit mindestens 1,1 Zeilenhöhe (Platz für gestapelte Akzente wie Ở ẫ ỗ)', eng.length === 0, eng.slice(0, 3).join(' ; '));
+      const geladen = await q.evaluate(() => performance.getEntriesByType('resource').filter((e) => e.name.endsWith('.woff2')).map((e) => e.name.split('/').pop().split('.')[0]).sort());
+      pruefe('/vi/ lädt nur die vietnamesische Bricolage-Datei (nicht zusätzlich bricolage-800)', geladen.join() === 'bricolage-800-vi', geladen.join());
+    }
+    await c.close();
+  }
+
+  // Die anderen Sprachen laden die armenische und die vietnamesische Schrift nie (auch nicht wegen „Հայերեն“ oder
+  // „Tiếng Việt“ in der Sprachwahl)
   {
     const c = await kontext({ ua: null, breite: 390, hoehe: 844 });
     const laden = [];
-    for (const l of SPRACHEN.filter((x) => x !== 'hy')) {
+    for (const l of SPRACHEN.filter((x) => x !== 'hy' && x !== 'vi')) {
       const q = await seite(c, vor(l) + '/');
       await q.locator('.kopf .sprachwahl summary').click();
       await q.waitForTimeout(200);
       const geladen = await q.evaluate(() => performance.getEntriesByType('resource').filter((e) => e.name.endsWith('.woff2')).map((e) => e.name.split('/').pop().split('.')[0]));
-      if (geladen.some((x) => x.startsWith('noto-sans-armenian'))) laden.push(`${l}: ${geladen.join()}`);
+      if (geladen.some((x) => (l !== 'hy' && x.startsWith('noto-sans-armenian')) || (l !== 'vi' && x.startsWith('bricolage-800-vi')))) laden.push(`${l}: ${geladen.join()}`);
       await q.close();
     }
-    pruefe('Deutsch, Englisch, Türkisch, Arabisch, Russisch laden die armenische Schrift nicht (Sprachwahl offen)', laden.length === 0, laden.join(' ; '));
+    pruefe('Deutsch, Englisch, Türkisch, Arabisch, Russisch laden weder die armenische noch die vietnamesische Schrift (Sprachwahl offen)', laden.length === 0, laden.join(' ; '));
     await c.close();
   }
 
-  // Die anderen drei Stellungen: eigener Build je Stellung in einer Kopie (der echte Schalter bleibt, wie er ist),
-  // jeweils mit beiden Schaltern auf den Werten der Stellung. Dieselben Prüfungen wie für die eingestellte Stellung.
+  // Die anderen sieben Stellungen: eigener Build je Stellung in einer Kopie (der echte Schalter bleibt, wie er ist),
+  // jeweils mit allen drei Schaltern auf den Werten der Stellung. Dieselben Prüfungen wie für die eingestellte Stellung.
   const kopie = resolve(import.meta.dirname, '../.tmp/schalter-an');
   const wurzel = resolve(import.meta.dirname, '..');
   rmSync(kopie, { recursive: true, force: true });
@@ -1183,10 +1309,10 @@ PRAEFIX = '';
   const alt = readFileSync(site, 'utf8');
   for (const st of STELLUNGEN.filter((x) => !x.konfiguriert)) {
     let neu = alt;
-    for (const h of ['ru', 'hy']) neu = neu.replace(schalterMuster(h), `${SCHALTER[h]}: ${st[h]} as boolean`);
+    for (const h of MIT_SCHALTER) neu = neu.replace(schalterMuster(h), `${SCHALTER[h]}: ${st[h]} as boolean`);
     writeFileSync(site, neu);
-    const gesetzt = ['ru', 'hy'].every((h) => neu.match(schalterMuster(h))?.[1] === String(st[h]));
-    pruefe(`${vorsatz(st)}: Schalter in der Kopie von site.ts gesetzt (${['ru', 'hy'].map((h) => `${SCHALTER[h]} = ${st[h]}`).join(', ')})`, gesetzt);
+    const gesetzt = MIT_SCHALTER.every((h) => neu.match(schalterMuster(h))?.[1] === String(st[h]));
+    pruefe(`${vorsatz(st)}: Schalter in der Kopie von site.ts gesetzt (${MIT_SCHALTER.map((h) => `${SCHALTER[h]} = ${st[h]}`).join(', ')})`, gesetzt);
     if (!gesetzt) continue;
     execSync('npx astro build', { cwd: kopie, stdio: 'ignore', env: { ...process.env, SITE_URL: 'http://localhost', BASE_PATH: '/', SITE_LAUNCHED: '' } });
     const dist = join(kopie, 'dist');
@@ -1275,7 +1401,7 @@ if (BILDER) {
     const r = await seite(s, vor(l) + '/');
     await r.waitForTimeout(1300);
     await r.screenshot({ path: bild(`sprachen/mobil-erster-bildschirm-${l}.png`) });
-    if (l === 'ar' || l === 'tr' || l === 'ru' || l === 'hy') {
+    if (l === 'ar' || l === 'tr' || l === 'ru' || l === 'hy' || l === 'vi') {
       await durchscrollen(r);
       await r.waitForTimeout(800);
       await r.evaluate(() => scrollTo(0, 0));
@@ -1337,6 +1463,7 @@ for (const breite of [360, 390]) {
     [390, 844, IPHONE, 'mobil, arabisch (RTL)', 'ar'],
     [1440, 900, null, 'desktop, arabisch (RTL)', 'ar'],
     [390, 844, IPHONE, 'mobil, armenisch', 'hy'],
+    [390, 844, IPHONE, 'mobil, vietnamesisch', 'vi'],
   ]) {
     const ctx = await kontext({ ua, breite, hoehe });
     const p = await seite(ctx, vor(l) + '/');
@@ -1397,7 +1524,7 @@ for (const breite of [360, 390]) {
   }
   // Jede weitere Seite in jeder Sprache einmal ganz (Handy, nach dem Durchscrollen)
   const alle = await kontext({ ua: null, breite: 390, hoehe: 844 });
-  await gleichzeitig(SEITEN.concat(RECHT_SEITEN).filter((x) => x !== '/' && x !== '/ar/' && x !== '/hy/'), 3, async (pfad) => {
+  await gleichzeitig(SEITEN.concat(RECHT_SEITEN).filter((x) => x !== '/' && x !== '/ar/' && x !== '/hy/' && x !== '/vi/'), 3, async (pfad) => {
     const p = await seite(alle, pfad);
     await durchscrollen(p, 900, 40);
     await p.waitForTimeout(700);

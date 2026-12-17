@@ -143,6 +143,18 @@ mark {
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
+/* In Überschriften ist die Markierung so hoch wie die ganze Schrifthöhe, die Zeilen aber eng (Story-Zeilenhöhe):
+   Sie würde Unterlängen der Zeile darüber und Buchstaben daneben verdecken („Type“, „Մուտքագրիր“, „ы“ in „Посылка“).
+   Darum liegt sie hinter der Schrift der Überschrift statt darüber – in allen Sprachen. */
+h1,
+h2 {
+  isolation: isolate;
+}
+h1 mark,
+h2 mark {
+  position: relative;
+  z-index: -1;
+}
 .zahl {
   font-variant-numeric: tabular-nums lining-nums;
 }
@@ -2146,15 +2158,6 @@ html[lang='hy'] .uebergang,
 html[lang='hy'] .nutzen-kern {
   line-height: 1.08;
 }
-/* Die Markierung („Ծան“) ist so hoch wie die ganze Schrifthöhe (1,36 em) und würde sonst die Unterlängen der Zeile
-   darüber verdecken („Մուտքագրիր“). Hinter die Schrift der Überschrift legen statt darüber. */
-html[lang='hy'] h1 {
-  isolation: isolate;
-}
-html[lang='hy'] h1 mark {
-  position: relative;
-  z-index: -1;
-}
 
 /* ── Hinweis „Die App spricht diese Sprache noch nicht“ (/ru/, /hy/, Schalter in site.ts) ── */
 .app-sprache-hinweis {
@@ -2186,7 +2189,7 @@ html[lang='hy'] h1 mark {
 }
 
 /* ── Hero-Überschrift tippt sich ein (nur mit JS, ohne reduzierte Bewegung; HeroText.astro) ──
-   Wörter ploppen auf, die 3 Buchstaben erscheinen einzeln mit Cursor und Treffer-Markierung, dann der Rest.
+   Wörter ploppen auf, die Markierung erscheint, die 3 Buchstaben werden einzeln mit Cursor hineingetippt, dann der Rest.
    Alles nimmt von Anfang an seinen Platz ein (visibility/opacity): nichts verschiebt sich.
    Die Animationen beschreiben nur den Zustand vor und während des Erscheinens (fill: backwards, sonst keiner); danach
    gilt der normale Stil. Ein Endzustand über „forwards“/„both“ ist unzuverlässig: Chrome rechnet den Fortschritt einer
@@ -2200,28 +2203,37 @@ html[lang='hy'] h1 mark {
     display: inline-block;
     animation: tippen-wort 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) var(--t) backwards;
   }
+  /* Die Markierung bleibt genau die ruhige Markierung (ein Kasten um das ganze Wortstück, wie ohne Animation).
+     Einzelne Kästen pro Buchstabe überdeckten Nachbarbuchstaben und die Zeile darüber. Der Kasten erscheint mit
+     dem ersten Buchstaben, die Buchstaben werden hineingetippt. */
   .js .tippen .tm {
-    background: none;
-    padding: 0;
+    animation: tippen-kasten 0s var(--t) backwards;
   }
   .js .tippen .tz {
-    background: var(--teal-hell);
     animation:
       tippen-zeichen 0s var(--t) backwards,
       tippen-cursor 150ms var(--t);
   }
-  .js .tippen .tz.erstes {
-    border-start-start-radius: 0.18em;
-    border-end-start-radius: 0.18em;
-    padding-inline-start: 0.06em;
-  }
   .js .tippen .tz.letztes {
-    border-start-end-radius: 0.18em;
-    border-end-end-radius: 0.18em;
-    padding-inline-end: 0.06em;
     animation:
       tippen-zeichen 0s var(--t) backwards,
       tippen-cursor 420ms var(--t);
+  }
+  /* Der Rest des Wortes („et“ in „Paket“) bleibt im Textfluss (kein eigener Block, der sich anders ausrichtet)
+     und blendet nur ein. */
+  .js .tippen .tr {
+    animation: tippen-rest 0.3s ease-out var(--t) backwards;
+  }
+}
+@keyframes tippen-kasten {
+  from,
+  to {
+    background-color: transparent;
+  }
+}
+@keyframes tippen-rest {
+  from {
+    opacity: 0;
   }
 }
 @keyframes tippen-wort {

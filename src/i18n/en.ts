@@ -269,10 +269,10 @@ export const en: Texte = {
     beschreibung: '{titel} – Paketshop Manager, an app by REGURK LIMITED, Dublin.',
   },
   appSprachen: {
-    namen: { de: 'German', en: 'English', tr: 'Turkish', ar: 'Arabic', ru: 'Russian', hy: 'Armenian' },
-    namenSatz: { de: 'German', en: 'English', tr: 'Turkish', ar: 'Arabic', ru: 'Russian', hy: 'Armenian' },
+    namen: { de: 'German', en: 'English', tr: 'Turkish', ar: 'Arabic', ru: 'Russian', hy: 'Armenian', vi: 'Vietnamese' },
+    namenSatz: { de: 'German', en: 'English', tr: 'Turkish', ar: 'Arabic', ru: 'Russian', hy: 'Armenian', vi: 'Vietnamese' },
     verbinden: { liste: [', ', ', '], satz: [', ', ' and '], oder: [', ', ' or '] },
-    anzahl: { 4: '4 languages', 5: '5 languages', 6: '6 languages' },
+    anzahl: { 4: '4 languages', 5: '5 languages', 6: '6 languages', 7: '7 languages' },
     hinweis: '',
   },
   clip: { abspielen: 'Play video' },

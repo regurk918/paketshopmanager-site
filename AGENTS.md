@@ -7,53 +7,60 @@ Meldung ab, wenn etwas fehlt oder gegen die Regeln verstößt. Danach `npm run b
 Was der Build ablehnt (Schema in `src/content.config.ts`, Leitplanken in `src/integrations/inhalt-pruefung.mjs`):
 fehlende Pflichtfelder (`alt`, `transcript`, `poster`, `duration_s` bei Video), Titel über 60 Zeichen, Tipps über 280 Zeichen,
 ungültiges Datum, `ct` über 30 Zeichen, Videos über 1,5 MB (Erklärvideo 2 MB), Bilder über 250 KB,
-verbotene Wörter in allen sechs Sprachen (Bewertungen/ratings/değerlendirme/تقييم/рейтинг/գնահատական, Kundenstimmen,
-Nutzerzahlen, „DSGVO-konform“/GDPR-compliant/KVKK uyumlu, Auszeichnungen, „offline“/„ohne Internet“/çevrimdışı/بدون إنترنت/
-без интернета/առանց ինտերնետի), Sterne, „gratis/kostenlos/free/ücretsiz/مجانًا/бесплатно/անվճար“ ohne Preis in derselben
-Datei, Übersetzungen ohne deutsche Quelle, Paketdienst-Farben in SVGs; auf Armenisch zusätzlich lateinisches „?“/„!“,
-höfliche Anrede (դուք/Ձեր/ձեզ/եք) und klassische oder westarmenische Schreibung (Abschnitt 12). Dieselben Wort-Regeln
-gelten für die Oberflächentexte in `src/i18n/`.
+verbotene Wörter in allen sieben Sprachen (Bewertungen/ratings/değerlendirme/تقييم/рейтинг/գնահատական/đánh giá,
+Kundenstimmen, Nutzerzahlen, „DSGVO-konform“/GDPR-compliant/KVKK uyumlu/tuân thủ GDPR, Auszeichnungen/giải thưởng,
+„offline“/„ohne Internet“/çevrimdışı/بدون إنترنت/без интернета/առանց ինտերնետի/ngoại tuyến/không cần mạng), Sterne
+(auch „5 sao“), „gratis/kostenlos/free/ücretsiz/مجانًا/бесплатно/անվճար/miễn phí“ ohne Preis in derselben Datei,
+Übersetzungen ohne deutsche Quelle, Paketdienst-Farben in SVGs; auf Armenisch zusätzlich lateinisches „?“/„!“, höfliche
+Anrede (դուք/Ձեր/ձեզ/եք) und klassische oder westarmenische Schreibung (Abschnitt 12); auf Vietnamesisch jede andere
+Anrede als „bạn“ (quý khách, quý vị, anh/chị, ông/bà, các bạn), die neue Tonzeichen-Stellung (hoà, thuỷ, xoá) und Text,
+der nicht in NFC steht (Abschnitt 13). Dieselben Wort-Regeln gelten für die Oberflächentexte in `src/i18n/`.
 
 ## 0. Sprachen: so ist es aufgebaut
 
-Sechs Sprachen: Deutsch (Quelle, an der Wurzel `/`), Englisch `/en/`, Türkisch `/tr/`, Arabisch `/ar/` (rechts nach links),
-Russisch `/ru/`, Armenisch `/hy/`, jeweils mit denselben Unterpfaden (`/tr/schlange/`, `/hy/regal/2/` …).
+Sieben Sprachen: Deutsch (Quelle, an der Wurzel `/`), Englisch `/en/`, Türkisch `/tr/`, Arabisch `/ar/` (rechts nach
+links), Russisch `/ru/`, Armenisch `/hy/`, Vietnamesisch `/vi/`, jeweils mit denselben Unterpfaden (`/tr/schlange/`,
+`/vi/regal/2/` …).
 
-**Zwei Schalter in `src/config/site.ts`: `APP.russischInDerApp` und `APP.armenischInDerApp`.** Die Website spricht
-Russisch und Armenisch, die App beides heute noch nicht (Russisch kommt mit App-Version 1.1.0, Armenisch mit einer
-späteren; 1.0.2 kann Deutsch, Englisch, Türkisch, Arabisch). Die Schalter sind unabhängig voneinander. Solange einer
+**Drei Schalter in `src/config/site.ts`: `APP.russischInDerApp`, `APP.armenischInDerApp` und
+`APP.vietnamesischInDerApp`.** Die Website spricht Russisch, Armenisch und Vietnamesisch, die App alle drei heute noch
+nicht (sie kommen mit App-Version 1.1.0; 1.0.2 kann Deutsch, Englisch, Türkisch, Arabisch). Die Schalter sind
+unabhängig voneinander. Solange einer
 `false` ist, zeigen die Seiten dieser Sprache vor dem ersten Download-Knopf, beim Schluss-CTA und auf `/<sprache>/qr/` den
 Hinweis „… kommt bald, bis dahin gibt es die App auf …“ (`/ru/`: „Русский язык в приложении скоро появится …“, `/hy/`:
-„Հավելվածի հայերեն տարբերակը շուտով կլինի …“), und die Sprache steht in keiner Sprachliste der App – in keiner der
-sechs Sprachen (Hero, Kachel „4 Sprachen“, Steckbrief, FAQ „Sprachen“, Regal-Tipp „Sprache“, JSON-LD `inLanguage`, und
-im Hinweis der jeweils anderen Sprache). **Nach dem jeweiligen App-Release: den Schalter auf `true` setzen, bauen,
+„Հավելվածի հայերեն տարբերակը շուտով կլինի …“, `/vi/`: „Tiếng Việt trong ứng dụng sắp ra mắt …“), und die Sprache steht
+in keiner Sprachliste der App, in keiner der sieben Seitensprachen (Hero, Kachel „4 Sprachen“, Steckbrief, FAQ „Sprachen“, Regal-Tipp „Sprache“, JSON-LD `inLanguage`, und
+in den Hinweisen der anderen Sprachen). **Nach dem jeweiligen App-Release: den Schalter auf `true` setzen, bauen,
 `npm run pruefen`.** Dann verschwindet der Hinweis dieser Sprache und sie steht überall in den Listen. Die Listen baut
 `src/i18n/app-sprachen.ts` aus Bausteinen unter `appSprachen` in `src/i18n/<sprache>.ts` (`namen`, `namenSatz` für
 gebeugte Formen wie russisch „на немецком“, `verbinden`, `anzahl`, `hinweis` mit `{satz}`); Reihenfolge immer
-de, en, tr, ar, ru, hy. In Markdown stehen dafür die Platzhalter `{{sprachen-satz}}` und `{{sprachen-oder}}`.
-`npm run pruefen` prüft alle vier Stellungen (die drei umgelegten je in einem eigenen Build in `.tmp/`).
+de, en, tr, ar, ru, hy, vi. In Markdown stehen dafür die Platzhalter `{{sprachen-satz}}` und `{{sprachen-oder}}`.
+`npm run pruefen` liest die Stellung aus `site.ts` und prüft alle acht Stellungen der drei Schalter gleich gründlich: die
+eingestellte am Build hinter `astro preview`, die sieben anderen je in einem eigenen Build in `.tmp/schalter-an/`.
 
 - **Oberflächentexte** (Knöpfe, Slides, Meta-Titel, Plan B, Leiste …): `src/i18n/de.ts` ist die Quelle, `en.ts`, `tr.ts`, `ar.ts`,
-  `ru.ts`, `hy.ts` haben genau dieselbe Form – fehlt ein Schlüssel, meldet `npm run check` einen Fehler.
+  `ru.ts`, `hy.ts`, `vi.ts` haben genau dieselbe Form – fehlt ein Schlüssel, meldet `npm run check` einen Fehler.
 - **Inhalte** (Regal, FAQ, Reel-Texte): ein Ordner pro Sprache, Deutsch ist die Quelle (siehe Rezept 1). Fehlt eine
   Übersetzung, fehlt das Element in dieser Sprache – es erscheint nie deutscher Text auf einer fremden Seite.
 - **Gegenlesen**: Jede Übersetzung hat `gegengelesen_von`. Steht dort der Standardwert („not yet proofread …“, „henüz …“,
-  „لم يراجعها …“, „ещё не вычитано …“, „դեռ չի ստուգվել …“), ist sie noch nicht von einem Muttersprachler gelesen. Das blockiert nichts; der Build zählt es nur
+  „لم يراجعها …“, „ещё не вычитано …“, „դեռ չի ստուգվել …“, „chưa được người bản ngữ đọc lại“), ist sie noch nicht von einem Muttersprachler gelesen. Das blockiert nichts; der Build zählt es nur
   („Noch nicht von Muttersprachlern gegengelesen …“). Nach dem Gegenlesen den Namen eintragen.
-- **Ton**: kurz, einfach, per du (Türkisch „sen“, Russisch „ты“, Armenisch „դու“). Begriffe wie in der App
+- **Ton**: kurz, einfach, per du (Türkisch „sen“, Russisch „ты“, Armenisch „դու“, Vietnamesisch „bạn“). Begriffe wie in der App
   (`paketshop-app2/i18n/locales/*.json`): Englisch „package“, Türkisch Raf/Bölme/kargo firması/„Alındı olarak işaretle“,
   Arabisch طرد/شركة الشحن/رف/مقصورة. Armenisch hat die App noch nicht: Das Glossar in Abschnitt 12 ist die Vorlage für sie.
+  Vietnamesisch kommt mit App-Version 1.1.0; das Glossar in Abschnitt 13 hält die Begriffe von Seite und App gleich
+  (Quelle: `i18n/locales/vi.json` und `i18n/locales/vi-glossar.md` der App, `paketshop-app-sdk58`, Branch `upgrade/sdk-58`).
   Preise und Testbedingungen exakt wie auf Deutsch (1,99 € / 19,99 €, 30 Tage, Kündigung 24 Stunden vorher).
 - **Automatische Sprachwahl**: Wer eine deutsche Seite ohne eigene Wahl öffnet und unter seinen Browsersprachen als erste
-  der sechs angebotenen Englisch, Türkisch, Arabisch, Russisch oder Armenisch hat (`navigator.languages` der Reihe nach;
-  `fr, en` → Englisch, `fr, de, en` → Deutsch, `hy-AM` → Armenisch), landet vor dem ersten Bild auf derselben Seite in seiner
+  der sieben angebotenen Englisch, Türkisch, Arabisch, Russisch, Armenisch oder Vietnamesisch hat (`navigator.languages`
+  der Reihe nach; `fr, en` → Englisch, `fr, de, en` → Deutsch, `hy-AM` → Armenisch, `vi-VN` → Vietnamesisch), landet vor dem ersten Bild auf derselben Seite in seiner
   Sprache (Parameter und Anker bleiben). Eine Wahl im Sprachumschalter gewinnt immer und wird gemerkt (`localStorage`
-  „psm-sprache“, sonst nichts). Seiten unter `/en|tr|ar|ru|hy/` leiten nie um; Crawler, Seiten ohne JavaScript, die
+  „psm-sprache“, sonst nichts). Seiten unter `/en|tr|ar|ru|hy|vi/` leiten nie um; Crawler, Seiten ohne JavaScript, die
   QR-Weiche und die Rechtstexte auch nicht. Logik in einer Funktion: `sprachZiel()` in `src/i18n/sprachwahl.ts` (für eine
   spätere Edge-Funktion mit `acceptLanguage()` aus derselben Datei); ihre Sprachliste steht dort noch einmal (eingebettetes
   ES2015), `npm run pruefen` vergleicht sie mit `SPRACHEN` in `src/i18n/sprachen.ts`.
 
-## 1. Neuen Tipp oder neue Frage ins Regal legen (in sechs Sprachen)
+## 1. Neuen Tipp oder neue Frage ins Regal legen (in sieben Sprachen)
 
 Deutsch zuerst – Ordner `src/content/regal/de/<JJJJ-MM-TT>-<kurzname>/` mit `index.md`:
 
@@ -78,6 +85,7 @@ src/content/regal/tr/2026-12-20-dicker-stift.md
 src/content/regal/ar/2026-12-20-dicker-stift.md
 src/content/regal/ru/2026-12-20-dicker-stift.md
 src/content/regal/hy/2026-12-20-dicker-stift.md
+src/content/regal/vi/2026-12-20-dicker-stift.md
 ```
 
 ```markdown
@@ -92,7 +100,7 @@ Numarayı kalın bir kalemle iki yüzüne yaz. Böylece paket yan yatsa bile num
 ```
 
 Fehlt eine Sprache, fehlt das Element nur dort. FAQ genauso: `src/content/fragen/de/<nn>-<name>.md` (mit `frage`,
-`reihenfolge`), Übersetzungen `src/content/fragen/<en|tr|ar|ru|hy>/<nn>-<name>.md` (nur `frage` und Antwort).
+`reihenfolge`), Übersetzungen `src/content/fragen/<en|tr|ar|ru|hy|vi>/<nn>-<name>.md` (nur `frage` und Antwort).
 
 Nach jedem 3. Element setzt der Build eine CTA-Karte. 6 Plätze stehen auf der Startseite, der Rest auf `/regal/2/` usw.
 Nur Fakten über die App, die belegt sind (Konzept, App-Texte). Keine erfundenen Zahlen, Stimmen oder Bewertungen.
@@ -100,7 +108,7 @@ Nur Fakten über die App, die belegt sind (Konzept, App-Texte). Keine erfundenen
 ## 2. Reel einbauen (Landepfad + Regal)
 
 Die drei Landepfade gibt es schon (`src/content/reels/de/schlange|paketberg|preis/index.md`), noch ohne Video.
-Ihre Texte in den anderen Sprachen stehen in `src/content/reels/<en|tr|ar|ru|hy>/<pfad>.md` (`title`, `h1`, optional
+Ihre Texte in den anderen Sprachen stehen in `src/content/reels/<en|tr|ar|ru|hy|vi>/<pfad>.md` (`title`, `h1`, optional
 `h1_markiert`, `subline`, bei Video `alt` und `transcript`). Kampagne (`ct`, `utm_campaign`) und Video kommen immer aus
 der deutschen Datei – `/tr/schlange/` zählt also unter derselben Kampagne wie `/schlange/`.
 Sobald ein Reel fertig ist:
@@ -132,9 +140,9 @@ automatisch im Regal der Startseite (`in_feed: false` verhindert das). **Rohdate
 
 Neuer Landepfad: neuen Ordner `src/content/reels/de/<pfad>/index.md` mit `title`, `date`, `h1`, optional `h1_markiert`
 (die 3 Buchstaben, die wie ein Suchtreffer markiert werden, müssen wörtlich in `h1` stehen; auf Arabisch nur ganze Wörter,
-sonst zerreißt die verbundene Schrift), `subline`, `ct` (≤ 30 Zeichen), `utm_campaign`; dazu die fünf Textdateien
-`src/content/reels/<en|tr|ar|ru|hy>/<pfad>.md`. Danach `npm run og` für die Vorschaubilder aller Sprachen. Reservierte Namen:
-regal, qr, 404, tr, ar, en, ru, hy, de, og, datenschutz, agb, support, impressum, privacy, terms.
+sonst zerreißt die verbundene Schrift; auf Vietnamesisch ganze Silben), `subline`, `ct` (≤ 30 Zeichen), `utm_campaign`;
+dazu die sechs Textdateien `src/content/reels/<en|tr|ar|ru|hy|vi>/<pfad>.md`. Danach `npm run og` für die Vorschaubilder
+aller Sprachen. Reservierte Namen: regal, qr, 404, tr, ar, en, ru, hy, vi, de, og, datenschutz, agb, support, impressum, privacy, terms.
 
 ## 3. Hero-Clip für `/` oder Erklärvideo für Slide 04 („Vom Eingang bis zur Abholung“)
 
@@ -170,7 +178,7 @@ Die Store-Links bekommen die Kennung automatisch. Nur der Link auf die Seite mus
 | Drucksachen | `/qr/` (optional `?c=flyer`) | `flyer-qr` | `flyer` / `print` |
 | Direkt | `/` | `web` | `web` / `website` |
 
-Dieselben Links funktionieren mit `/en/`, `/tr/`, `/ar/`, `/ru/`, `/hy/` davor; die Kennung bleibt gleich. Google Play bekommt zusätzlich
+Dieselben Links funktionieren mit `/en/`, `/tr/`, `/ar/`, `/ru/`, `/hy/`, `/vi/` davor; die Kennung bleibt gleich. Google Play bekommt zusätzlich
 `hl=<sprache>`. App Store: deutsche Seiten verlinken den deutschen Store (`/de/`), alle anderen den Link ohne Länderkürzel
 (die App-Store-App öffnet ohnehin den Store des Apple-Kontos). Die Seite entfernt die `utm_*`-Parameter danach aus der
 Adresszeile (geteilte Links bleiben sauber); beim Sprachwechsel wandern sie mit. Logik: `src/lib/store.ts`.
@@ -188,6 +196,9 @@ Geologica 800 (Untermenge mit Latein, Ziffern und russischem Alphabet, 12 KB) f�
 hat kein Kyrillisch, `/ru/` lädt es deshalb gar nicht. Untermenge neu schneiden: `python3 scripts/schrift-ru.py`.
 Noto Sans Armenian in drei Schnitten (400, 700, 800 schmal; je rund 16 KB) für Überschriften **und** Fließtext auf `/hy/`
 (Abschnitt 12); neu schneiden: `python3 scripts/schrift-hy.py` (reproduzierbar, gleiche Bytes).
+Bricolage mit den vietnamesischen Zeichen (eine Datei mit Latein und Ă Đ Ơ Ư, U+1EA0 bis U+1EF9, ₫; 19 KB) für alle
+Überschriften auf `/vi/`, statt `bricolage-800.woff2` (Abschnitt 13); neu schneiden: `python3 scripts/schrift-vi.py`
+(reproduzierbar, gleiche Bytes).
 Neue arabische Zeichen in Überschriften: Untermenge neu schneiden (`pyftsubset` aus `@fontsource-variable/cairo`).
 
 ## 6. Analytics einbauen
@@ -216,7 +227,7 @@ Bildschirms mit `loading="lazy"`. Kein Fremd-Request (keine Fonts, CDNs, YouTube
 ## 9. Vorschaubilder fürs Teilen
 
 `npm run og` erzeugt `public/og/start.jpg` und je Reel-Ordner `public/og/<name>.jpg`, dasselbe für jede Sprache unter
-`public/og/<en|tr|ar|ru|hy>/` (1200 × 630, Story-Design mit der Überschrift der Seite, Arabisch gespiegelt, und echtem Such-Bildschirm) sowie die Icons `favicon-32.png`, `apple-touch-icon.png`, `icon-192.png`,
+`public/og/<en|tr|ar|ru|hy|vi>/` (1200 × 630, Story-Design mit der Überschrift der Seite, Arabisch gespiegelt, und echtem Such-Bildschirm) sowie die Icons `favicon-32.png`, `apple-touch-icon.png`, `icon-192.png`,
 `icon-512.png` aus `public/favicon.svg`. Braucht Chrome lokal.
 
 ## 10. Gestaltung ändern
@@ -229,8 +240,8 @@ Nie Weiß auf Teal `#14B8A6`; keine Paketdienst-Farben (Gelb/Rot, Rot, Braun/Gol
 ## 11. Rechtstexte (Impressum, Datenschutz, AGB, Support)
 
 Die Rechtstexte sind Seiten dieser Website: `/impressum/` (eine zweisprachige Seite), `/datenschutz/`, `/agb/`,
-`/support/` und `/en/privacy/`, `/en/terms/`, `/en/support/`. Türkische, arabische, russische und armenische Seiten
-verlinken die englischen Fassungen (im Text mit „(in English)“ in ihrer Sprache) und sagen im Footer, dass es die Texte
+`/support/` und `/en/privacy/`, `/en/terms/`, `/en/support/`. Türkische, arabische, russische, armenische und
+vietnamesische Seiten verlinken die englischen Fassungen (im Text mit „(in English)“ in ihrer Sprache) und sagen im Footer, dass es die Texte
 auf Deutsch und Englisch gibt.
 
 - Quelle: `src/recht/*.html` – die Dateien der früheren Seite psm.regurk.ie (siehe `src/recht/LIESMICH.md`, dort
@@ -348,3 +359,102 @@ siehe Abschnitt 0. Text des Hinweises: `appSprachen.hinweis` in `src/i18n/hy.ts`
 „ծանրոցների ընդունման կետ“); „Ռիլս“ für Reel;
 „Բացել դիտարկիչում“ für „Im Browser öffnen“ (Instagram und TikTok haben keine armenische Oberfläche, der Knopf heißt dort
 so, wie das Handy eingestellt ist); „Չեղարկել բաժանորդագրությունը“ als Name des Google-Play-Knopfs (nicht geprüft).
+
+## 13. Vietnamesisch (`/vi/`): Sprache, Schrift, Schalter, Glossar
+
+**Sprache.** Standard-Vietnamesisch, wie es in Vietnam geschrieben wird (Tag `vi`, `lang="vi"`), volle Diakritika in
+NFC, traditionelle Stellung des Tonzeichens wie in der App (hòa, khỏe, thủy, hủy, xóa; nicht hoà, khoẻ, thuỷ, huỷ,
+xoá). Leser: vietnamesischsprachige Inhaber und Aushilfen von Paketshops, Spätis und Kiosken in Deutschland (in Berlin
+viele), am Handy bei der Arbeit. Immer **bạn** („của bạn“, „bạn nhập …“); Aufforderungen ohne Pronomen („Nhấn …“,
+„Hãy …“), wo „bạn“ schwer wirkt. Nie „quý khách“, „quý vị“, „anh/chị“, „ông/bà“, „các bạn“; freundlich, kurz, kein
+Amtston. „Tippen“ auf einen Knopf ist immer „nhấn“, Buchstaben eintippen „nhập“. Der Build lehnt andere Anreden, die
+neue Tonzeichen-Stellung und Text außerhalb von NFC ab (`src/integrations/inhalt-pruefung.mjs`), `npm run pruefen`
+sucht auf jeder `/vi/`-Seite noch einmal nach Anrede und NFC.
+
+- **Satzzeichen und Zahlen**: lateinisch („.“, „?“, „:“), Anführungszeichen “…”. Preise wie auf Deutsch mit Komma: 1,99 €,
+  19,99 €, „1,99 €/tháng“, 24 giờ, 30 ngày.
+- **Lateinisch bzw. deutsch bleiben**: Paketshop Manager, Paketshop (so sagen es vietnamesische Ladenbesitzer in
+  Deutschland; erklärt als „cửa hàng“), Späti, DHL, Hermes, DPD, GLS, UPS, App Store, Google Play, Play Store, Android,
+  iPhone, iPad, iOS, REGURK LIMITED, Impressum, Reel, Adressen. Namen auf den Labels sind lateinisch (Mini-Suche „Mül“).
+- **Rechtstexte und Bildschirme**: Rechtstexte gibt es nur auf Deutsch und Englisch; `/vi/` verlinkt die englischen mit
+  „(bằng tiếng Anh)“. Die App-Bildschirme sind deutsch und als solche gekennzeichnet („(màn hình bằng tiếng Đức)“).
+- **Gegenlesen**: Niemand im Team liest Vietnamesisch. Bis ein Muttersprachler gelesen hat, steht in jeder Datei
+  „chưa được người bản ngữ đọc lại“. Offene Fragen an die Gegenleser stehen unter dem Glossar.
+
+**Schrift.** Bricolage Grotesque (SIL OFL 1.1) wie auf Deutsch, aber aus einer eigenen Datei
+`bricolage-800-vi.woff2` (19 KB): alle Zeichen von `bricolage-800.woff2` plus Ă ă Đ đ Ĩ ĩ Ũ ũ Ơ ơ Ư ư, der Block
+U+1EA0–1EF9 (alle Zeichen mit gestapelten Akzenten wie Ở ẫ ỗ) und ₫, im selben Schnitt (Gewicht 800, optische Größe
+96, Breite 84; an den Vorschubbreiten nachgemessen), geschnitten mit `python3 scripts/schrift-vi.py` aus
+`@fontsource-variable/bricolage-grotesque` (devDependency; gleiche Quelle → gleiche Bytes). Eine Datei statt einer
+Ergänzung: Eine Überschrift steht ganz in Bricolage oder (kommt die Datei zu spät, `font-display: optional`) ganz in der
+Systemschrift, nie mit Akzent-Buchstaben aus einer anderen Schrift mitten im Wort. Nur `/vi/` verweist auf sie
+(`html[lang='vi']` in `src/styles/global.css`) und lädt sie vor; `/vi/` lädt `bricolage-800.woff2` dafür nicht (erster
+Bildschirm rund 2 KB mehr als auf Deutsch). Fließtext bleibt Systemschrift. Gestapelte Akzente reichen bis 1,01 em über
+die Grundlinie: Überschriften haben auf `/vi/` mehr Zeilenhöhe (h1 1,14; h2, Kernsatz und „Miễn phí 30 ngày“ 1,12;
+h3 1,2), der Hero ist so groß wie auf `/ru/`, die Markierung „bưu“ liegt hinter der Schrift. `npm run pruefen` misst,
+dass Überschriften und Knöpfe auf `/vi/` ganz in dieser Schrift stehen, die Zeilenhöhe mindestens 1,1 ist, `/vi/` nur
+diese Datei lädt und keine andere Sprache sie lädt.
+
+**Schalter.** `APP.vietnamesischInDerApp` in `src/config/site.ts` (heute `false`; die App-Übersetzung ist fertig und
+kommt mit App-Version 1.1.0, Builds 60/20; nach dem Store-Release auf `true`), unabhängig von den beiden anderen,
+siehe Abschnitt 0. Text des Hinweises: `appSprachen.hinweis` in `src/i18n/vi.ts`.
+
+**Glossar** (Website und App; ein vietnamesisches Wort je Begriff, wie in `vi.json` / `vi-glossar.md` der App). Namen
+von Knöpfen, Bereichen und Filtern der App stehen auf der Seite wörtlich wie dort, in “…”:
+
+| Deutsch | Vietnamesisch | Hinweis |
+|---|---|---|
+| Paket | bưu kiện | eine Form für 1 und viele („5 bưu kiện“); Markierung im Hero „bưu“ |
+| Paketnummer (Nummer der App) | số bưu kiện / số | nicht „mã vận đơn“ (Sendungsnummer des Paketdienstes) |
+| Paketdienst | hãng vận chuyển | „Sonstige“ → “Khác” |
+| Paketshop | Paketshop | „Die App für deinen Paketshop“ → „Ứng dụng cho Paketshop của bạn“ |
+| Laden | cửa hàng | „Store“ allgemein → „cửa hàng ứng dụng“ |
+| Späti, Kiosk, Schreibwarenladen | Späti, ki-ốt, cửa hàng văn phòng phẩm | |
+| Regal / Fach / Raum hinten / Keller | kệ / ngăn / phòng sau / tầng hầm | „Regal 2 · Fach 1“ → „Kệ 2 · Ngăn 1“ |
+| Lagerort | vị trí | Einstellung “Vị trí để hàng”; „Lagerorte anlegen“ → „tạo vị trí“ |
+| Lagerfrist | thời hạn giữ hàng | Einstellung “Thời hạn giữ hàng (ngày)” |
+| überfällig / Filter „Abgelaufen“ | quá hạn / “Quá hạn” | „rot markiert“ → „được đánh dấu màu đỏ“ |
+| Eingang (Annahme) | nhận hàng | Reiter “Nhận hàng”; „beim Eingang“ → „khi nhận hàng“ |
+| Abholung (durch den Kunden) | (khách) lấy hàng | nicht „nhận“, das ist die Annahme im Laden |
+| als abgeholt markieren | đánh dấu đã lấy | Knopf “Đánh dấu đã lấy” |
+| Label scannen / Scanner | quét nhãn / máy quét | Kamera → máy ảnh |
+| (Buchstaben) tippen / auf Knopf tippen | nhập / nhấn | „nhập“ allein nur fürs Eintippen (Name, Kennwort) |
+| eintippen (statt scannen) / manuell | nhập … bằng tay | nie „nhập tay“ oder „thủ công“; App-Knopf “Nhập bằng tay” |
+| (Paket) erfassen / falsch erfasst | thêm (bưu kiện) / bị ghi sai | nicht „nhập“, nie „nhập hàng“ (Ware einkaufen); „Falsch erfasst?“ → „Ghi sai?“ wie App-FAQ |
+| Funktion (der App) | tính năng | nicht „chức năng“ („Alle Funktionen“ → „Đủ mọi tính năng“) |
+| nicht / noch nicht | không / chưa | „chưa“ nur, wo Deutsch „noch nicht“ meint; „Keine 7 Cent“ → „Chưa đến 7 cent“ (= weniger als) |
+| Vorname / Nachname | tên / họ | „Vor- oder Nachname“ → „tên hoặc họ“ |
+| Kunde | khách | nie „quý khách“ |
+| Aushilfe | người làm thêm | unsicher, siehe unten |
+| Tresen | quầy | |
+| Suche (Reiter) | “Tìm kiếm” | Reiter heißen „mục“ |
+| Liste „Alle Pakete“ | “Tất cả bưu kiện” | Filter → bộ lọc |
+| Einstellungen / Darstellung / Schriftgröße | Cài đặt / “Giao diện” / cỡ chữ | hell / dunkel → sáng / tối |
+| Handy wechseln (Bereich) | “Đổi điện thoại” | nicht „chuyển dữ liệu“ |
+| Pakete exportieren / importieren | “Xuất bưu kiện” / “Nhập từ tệp” | Knöpfe der App; im Text „xuất bưu kiện ra tệp“ / „nhập từ tệp“, nie „nhập“ allein |
+| Kennwort / Datei / verschlüsselt | mật khẩu / tệp / được mã hóa | „mindestens 8 Zeichen“ → „ít nhất 8 ký tự“ |
+| Texterkennung / Erkennung korrigieren | nhận dạng chữ / sửa một lần nhận dạng | |
+| Blitz(licht) | đèn flash | |
+| Tutorial / Benachrichtigung | hướng dẫn / thông báo | |
+| Konto / ohne Konto | tài khoản / không cần tài khoản | „keine Anmeldung“ → „không phải tạo tài khoản“ (nicht „đăng ký“, das ist das Abo) |
+| Abo / ein Abo abschließen | gói đăng ký / chọn gói đăng ký | iPhone-Schritte mit den iOS-Menünamen wie App-FAQ `a13_ios`: “Đăng ký”, “Hủy đăng ký”. Google Play sagt „gói thuê bao“: in den Play-Schritten Googles Menünamen “Thanh toán và gói thuê bao”, “Gói thuê bao”, “Hủy gói thuê bao” |
+| 2 Monate gratis (Jahresabo) | Tiết kiệm 2 tháng | falls die Ersparnis je auf der Seite steht; nicht „Miễn phí 2 tháng“ (klingt nach zweitem Test) |
+| 30 Tage gratis testen / Testphase | Dùng thử miễn phí 30 ngày / thời gian dùng thử | Knopf wörtlich wie in der App |
+| gratis | miễn phí | nur mit Preis im selben Block (Build-Regel) |
+| kündigen | hủy | „spätestens 24 Stunden vorher“ → „chậm nhất 24 giờ trước“ |
+| verlängert sich automatisch | tự động gia hạn | |
+| inkl. MwSt. | đã bao gồm VAT | |
+| App / herunterladen | ứng dụng / tải | |
+| Datenschutzerklärung / AGB / Support | chính sách quyền riêng tư / điều khoản / hỗ trợ | |
+| Clip / Tipp / Kurz gefragt / Neu in der App | Video / Mẹo / Hỏi nhanh / Mới trong ứng dụng | Clips im Text „video ngắn“ |
+| Internet | mạng / kết nối | „brauchen keine Verbindung“ → „không cần kết nối“; nie „không cần mạng/internet“ (Build-Regel wie „ohne Internet“) |
+
+**Offen für die Gegenleser** (nicht geprüft, bewusst so entschieden): „người làm thêm“ für Aushilfe (Alternative
+„người phụ việc“); “Mở trong trình duyệt” als Name des Instagram-/TikTok-Knopfs „Im Browser öffnen“; „Đăng ký“ und
+„Hủy đăng ký“ als iPhone-Menünamen (wie App-FAQ `a13_ios`, nicht am Gerät geprüft); „ki-ốt“; „bút dạ“ für Marker;
+Hero „Nhập 3 chữ cái. Thấy ngay bưu kiện.“; „Số quay vòng“ für „Nummern kommen wieder“; „Tự học“ für die Kachel
+„Lernt mit“ (vorher „Biết học hỏi“, klang nach Charakterzug eines Menschen); „Hàng người chờ“ für „Die Schlange“
+(Alternative „Hàng chờ“ oder „Xếp hàng“; bewusst nicht geändert, weil Reel-Überschrift und Vorschaubild daran hängen);
+„Ghi sai?“ für „Falsch erfasst?“. Zweite Lesung (blinde Rückübersetzung ins Deutsche und Abgleich mit der App,
+kein Muttersprachler) am 17.12.2026: Bedeutung, Preise und Bedingungen stimmen; angeglichen wurden „nhập từ tệp“,
+„bằng tay“, „tính năng“, „ghi sai“, „chọn gói đăng ký“ und die iPhone-Menünamen.

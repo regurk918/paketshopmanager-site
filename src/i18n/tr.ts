@@ -269,10 +269,10 @@ export const tr: Texte = {
     beschreibung: '{titel} – Paketshop Manager, REGURK LIMITED (Dublin) şirketinin bir uygulaması.',
   },
   appSprachen: {
-    namen: { de: 'Almanca', en: 'İngilizce', tr: 'Türkçe', ar: 'Arapça', ru: 'Rusça', hy: 'Ermenice' },
-    namenSatz: { de: 'Almanca', en: 'İngilizce', tr: 'Türkçe', ar: 'Arapça', ru: 'Rusça', hy: 'Ermenice' },
+    namen: { de: 'Almanca', en: 'İngilizce', tr: 'Türkçe', ar: 'Arapça', ru: 'Rusça', hy: 'Ermenice', vi: 'Vietnamca' },
+    namenSatz: { de: 'Almanca', en: 'İngilizce', tr: 'Türkçe', ar: 'Arapça', ru: 'Rusça', hy: 'Ermenice', vi: 'Vietnamca' },
     verbinden: { liste: [', ', ', '], satz: [', ', ' ve '], oder: [', ', ' veya '] },
-    anzahl: { 4: '4 dil', 5: '5 dil', 6: '6 dil' },
+    anzahl: { 4: '4 dil', 5: '5 dil', 6: '6 dil', 7: '7 dil' },
     hinweis: '',
   },
   clip: { abspielen: 'Videoyu oynat' },

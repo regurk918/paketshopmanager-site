@@ -7,8 +7,8 @@ Grundlage ist das freigegebene Konzept `Konzepte/landingpage-konzept.md` (liegt 
 - Reel-Landepfade `/schlange/`, `/paketberg/`, `/preis/` (eigener Hero, eigene Kampagnen-Kennung, eigenes Vorschaubild)
 - Das Regal: begrenzter Feed, Seiten `/regal/2/` … zum Nachladen und für Besucher ohne JavaScript
 - `/qr/`: Weiche für QR-Codes (schickt je nach Handy in den passenden Store)
-- Sechs Sprachen: Deutsch an der Wurzel, Englisch `/en/`, Türkisch `/tr/`, Arabisch `/ar/` (rechts nach links), Russisch `/ru/`,
-  Armenisch `/hy/`, jeweils alle Seiten oben mit denselben Unterpfaden; Sprachumschalter im Kopf und im Footer; automatische
+- Sieben Sprachen: Deutsch an der Wurzel, Englisch `/en/`, Türkisch `/tr/`, Arabisch `/ar/` (rechts nach links), Russisch `/ru/`,
+  Armenisch `/hy/`, Vietnamesisch `/vi/`, jeweils alle Seiten oben mit denselben Unterpfaden; Sprachumschalter im Kopf und im Footer; automatische
   Sprachwahl nach Browsersprache
 - Rechtstexte als eigene Leseseiten: `/impressum/`, `/datenschutz/`, `/agb/`, `/support/`, `/en/privacy/`, `/en/terms/`,
   `/en/support/` (immer `noindex`; Quelle `src/recht/`)
@@ -82,15 +82,16 @@ npm run pruefen                                # Ende-zu-Ende im Browser (Playwr
 BILDER=1 npm run pruefen                       # dazu Screenshots nach docs/screenshots/
 ```
 
-`npm run pruefen` läuft für alle sechs Sprachen: Es crawlt alle Seiten, Links und Bilder (dazu `lang`, `dir`, canonical,
+`npm run pruefen` läuft für alle sieben Sprachen: Es crawlt alle Seiten, Links und Bilder (dazu `lang`, `dir`, canonical,
 hreflang, Store- und Rechtslinks je Sprache), testet Mini-Suche, die getippte Hero-Überschrift, den Stoppuhr-Vergleich
 (Slide 03, Endbild 0:03), Sticky-Leiste, Plan-B-Blatt (auch gespiegelt auf Arabisch),
-Feed (2× automatisch, dann Knopf, dann Schlusskarte), reduzierte Bewegung, Reel-Pfade, Kampagnen-Kennungen, QR-Weiche,
+Feed (2× automatisch, dann je Tipp auf den Knopf ein Teil bis zum letzten, dann Schlusskarte), reduzierte Bewegung, Reel-Pfade, Kampagnen-Kennungen, QR-Weiche,
 die automatische Sprachwahl mit nachgestellten Browsersprachen (mit und ohne gespeicherte Wahl, ohne JavaScript, als
 Googlebot), den Sprachumschalter (Tastatur, Escape, Wahl merken, Kampagne mitnehmen), die Rechtstexte (wortgleich mit
 `src/recht/`, keine Umleitung, Ziele der alten Adressen), Geräteerkennung, die Seite ohne JavaScript, Überlauf bei 360/390 px
-und axe-core (WCAG 2.2 AA) auf jeder Seite, auch rechts-nach-links, dazu die Sprachen der App in allen vier Stellungen der
-Schalter für Russisch und Armenisch (drei davon in eigenen Builds), die Schriften je Sprache und auf Armenisch Satzzeichen
+und axe-core (WCAG 2.2 AA) auf jeder Seite, auch rechts-nach-links, dazu die Sprachen der App in allen acht Stellungen der
+Schalter für Russisch, Armenisch und Vietnamesisch (sieben davon in eigenen Builds), die Schriften je Sprache (auf
+Vietnamesisch auch die Zeilenhöhe für gestapelte Akzente), auf Vietnamesisch Anrede und NFC und auf Armenisch Satzzeichen
 und Anrede. Es schickt keine Anfrage nach außen (Stores werden abgefangen).
 
 ## Gestaltung: „Story“
@@ -111,7 +112,9 @@ Regeln: nie Weiß auf `#14B8A6` (2,5:1). Fokusrahmen Weiß auf dunklen, Pflaume 
 kleiner Sticker-Akzent (Chips, Typ-Etiketten, Farbkante des Frage-Stickers). Schrift: Bricolage Grotesque 800 für
 Überschriften und Zahlen (Untermenge, 18 KB, plus 2 KB für ş/ğ/İ), Cairo 800 für arabische Überschriften (Untermenge,
 11,7 KB, nur auf `/ar/`), Geologica 800 für alle Überschriften auf `/ru/` (Untermenge mit Kyrillisch, 12 KB), Noto Sans
-Armenian (400, 700, 800; je rund 16 KB, nur auf `/hy/`) für Überschriften und Text auf `/hy/`, sonst Systemschrift. Rechts-nach-links: Abstände logisch (`inline-start/end`), Sticker kippen
+Armenian (400, 700, 800; je rund 16 KB, nur auf `/hy/`) für Überschriften und Text auf `/hy/`, Bricolage mit den
+vietnamesischen Zeichen (eine Datei, 19 KB, nur auf `/vi/`, statt der lateinischen Untermenge) für Überschriften auf `/vi/`,
+sonst Systemschrift. Rechts-nach-links: Abstände logisch (`inline-start/end`), Sticker kippen
 gespiegelt (`--spiegel`), Story-Leiste füllt sich von rechts. Bewegung: Sticker ploppen federnd
 auf; bei reduzierter Bewegung steht alles still und gerade.
 
@@ -123,8 +126,8 @@ Bewusst noch keins (Tool nicht gewählt). Alle Ereignisse aus dem Konzept (`stor
 
 ```
 src/
-  content/            Inhalte (Drop-in): regal/, reels/, fragen/ – je ein Ordner pro Sprache (de = Quelle, en, tr, ar, ru, hy)
-  i18n/               Oberflächentexte de.ts (Quelle), en.ts, tr.ts, ar.ts, ru.ts, hy.ts; sprachen.ts (Pfade); sprachwahl.ts
+  content/            Inhalte (Drop-in): regal/, reels/, fragen/ – je ein Ordner pro Sprache (de = Quelle, en, tr, ar, ru, hy, vi)
+  i18n/               Oberflächentexte de.ts (Quelle), en.ts, tr.ts, ar.ts, ru.ts, hy.ts, vi.ts; sprachen.ts (Pfade); sprachwahl.ts
                       (Sprachwahl); app-sprachen.ts (Sprachen der App je nach Schalter)
   recht/              Rechtstexte (unveränderte HTML-Quellen von psm.regurk.ie)
   content.config.ts   Schema mit deutschen Fehlermeldungen
@@ -141,7 +144,7 @@ src/
 public/og/            Vorschaubilder fürs Teilen (je Sprache); public/favicon.svg + PNG-Icons (beides: npm run og)
 public/_redirects     alte Pfade der Rechtstexte (für Cloudflare)
 redirects/            psm-regurk-ie.json: Weiterleitungsliste psm.regurk.ie → paketshopmanager.app
-scripts/              og-bilder.mjs, pruefen.mjs, schrift-ru.py, schrift-hy.py (Schrift-Untermengen)
+scripts/              og-bilder.mjs, pruefen.mjs, schrift-ru.py, schrift-hy.py, schrift-vi.py (Schrift-Untermengen)
 docs/screenshots/     Screenshots der Prüfung
 ```
 

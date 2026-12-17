@@ -10,25 +10,27 @@ const KB = 1024;
 const MB = 1024 * 1024;
 
 // Wörter, die auf der Seite nichts verloren haben (Owner-Regel: nichts Erfundenes, nichts Absolutes) –
-// in allen sechs Sprachen. Gilt für jede Inhaltsdatei und für die Oberflächentexte in src/i18n/.
+// in allen sieben Sprachen. Gilt für jede Inhaltsdatei und für die Oberflächentexte in src/i18n/.
+// Vietnamesisch: Wortgrenzen mit (?<!\p{L}) / (?!\p{L}), weil Silben wie „sao“ (Stern, aber auch „wie/warum“) oder
+// „ông“ (in „không“) sonst überall träfen.
 const TABU = [
-  { muster: /bewertung|\bratings?\b|\breviews?\b|değerlendirme|puanla|تقييم|مراجعات|рейтинг|отзыв|оценки пользовател|գնահատական|վարկանիշ|կարծիքներ/iu, grund: 'Es gibt keine Bewertungen auf der Seite.' },
-  { muster: /[★☆⭐]/u, grund: 'Keine Sterne: es gibt keine Bewertungen.' },
-  { muster: /kunden sagen|customers say|müşterilerimiz|müşteriler diyor|يقول عملاؤنا|آراء العملاء|клиенты говорят|наши клиенты|հաճախորդներն ասում|մեր հաճախորդները|հաճախորդների կարծիք/iu, grund: 'Keine Testimonials.' },
-  { muster: /nutzer vertrauen|trusted by|kullanıcı güveniyor|يثق بنا|доверяют нам|пользователей доверяют|тысячи пользователей|тысяч пользователей|վստահում են մեզ|օգտատերեր(?:ը)? վստահում|հազարավոր օգտատեր/iu, grund: 'Keine Nutzerzahlen.' },
+  { muster: /bewertung|\bratings?\b|\breviews?\b|değerlendirme|puanla|تقييم|مراجعات|рейтинг|отзыв|оценки пользовател|գնահատական|վարկանիշ|կարծիքներ|đánh giá|xếp hạng|nhận xét của (?:khách|người dùng)/iu, grund: 'Es gibt keine Bewertungen auf der Seite.' },
+  { muster: /[★☆⭐]|(?<!\p{L})(?:\d|một|hai|ba|bốn|năm)\s*(?:ngôi\s*)?sao(?!\p{L})/iu, grund: 'Keine Sterne: es gibt keine Bewertungen.' },
+  { muster: /kunden sagen|customers say|müşterilerimiz|müşteriler diyor|يقول عملاؤنا|آراء العملاء|клиенты говорят|наши клиенты|հաճախորդներն ասում|մեր հաճախորդները|հաճախորդների կարծիք|khách hàng (?:nói|của chúng tôi)|cảm nhận của khách|người dùng nói/iu, grund: 'Keine Testimonials.' },
+  { muster: /nutzer vertrauen|trusted by|kullanıcı güveniyor|يثق بنا|доверяют нам|пользователей доверяют|тысячи пользователей|тысяч пользователей|վստահում են մեզ|օգտատերեր(?:ը)? վստահում|հազարավոր օգտատեր|người dùng tin (?:tưởng|dùng)|hàng (?:nghìn|ngàn|trăm|triệu) (?:người|cửa hàng)|tin dùng/iu, grund: 'Keine Nutzerzahlen.' },
   {
-    muster: /dsgvo-konform|gdpr[- ]compliant|kvkk uyumlu|gdpr uyumlu|متوافق مع (?:اللائحة|gdpr)|соответств[а-яё]* (?:требованиям )?(?:gdpr|dsgvo|общему регламенту)|совместим[а-яё]* с gdpr|համապատասխան[\u0561-\u0587]* (?:է )?(?:gdpr|dsgvo|տվյալների պաշտպանության ընդհանուր կանոնակարգ)|(?:gdpr|dsgvo)[-\u0561-\u0587]* համապատասխան/iu,
+    muster: /dsgvo-konform|gdpr[- ]compliant|kvkk uyumlu|gdpr uyumlu|متوافق مع (?:اللائحة|gdpr)|соответств[а-яё]* (?:требованиям )?(?:gdpr|dsgvo|общему регламенту)|совместим[а-яё]* с gdpr|համապատասխան[\u0561-\u0587]* (?:է )?(?:gdpr|dsgvo|տվյալների պաշտպանության ընդհանուր կանոնակարգ)|(?:gdpr|dsgvo)[-\u0561-\u0587]* համապատասխան|tuân thủ (?:gdpr|dsgvo|quy định chung về bảo vệ dữ liệu)|(?:phù hợp|đáp ứng) (?:với )?(?:gdpr|dsgvo)/iu,
     grund: 'Keine absoluten Rechtsaussagen. Besser: „Daten bleiben auf deinem Handy“.',
   },
-  { muster: /testsieger|marktführer|\bawards?\b|market leader|ödül|pazar lideri|جائزة|الرائد في السوق|наград|преми[яию]|лидер рынка|մրցանակ|շուկայի առաջատար/iu, grund: 'Keine erfundenen Auszeichnungen.' },
+  { muster: /testsieger|marktführer|\bawards?\b|market leader|ödül|pazar lideri|جائزة|الرائد في السوق|наград|преми[яию]|лидер рынка|մրցանակ|շուկայի առաջատար|giải thưởng|dẫn đầu thị trường|số một thị trường/iu, grund: 'Keine erfundenen Auszeichnungen.' },
   {
-    muster: /offline|ohne internet|kein internet|without (?:an )?internet|no internet|internet gerekmez|لا يحتاج (?:إلى )?(?:ال)?إنترنت|çevrimdışı|internetsiz|internet olmadan|بدون إنترنت|دون اتصال|بلا إنترنت|офлайн|оффлайн|без интернета|без подключения к интернету|интернет не нужен|не нужен интернет|օֆլայն|անցանց|առանց ինտերնետ|առանց համացանց|ինտերնետ(?:ի կարիք| պետք) չ|համացանց(?:ի կարիք| պետք) չ/iu,
+    muster: /offline|ohne internet|kein internet|without (?:an )?internet|no internet|internet gerekmez|لا يحتاج (?:إلى )?(?:ال)?إنترنت|çevrimdışı|internetsiz|internet olmadan|بدون إنترنت|دون اتصال|بلا إنترنت|офлайн|оффлайн|без интернета|без подключения к интернету|интернет не нужен|не нужен интернет|օֆլայն|անցանց|առանց ինտերնետ|առանց համացանց|ինտերնետ(?:ի կարիք| պետք) չ|համացանց(?:ի կարիք| պետք) չ|ngoại tuyến|không (?:cần|có|dùng)(?: kết nối)?(?: đến)? (?:internet|mạng)|không cần đến mạng|chạy không cần mạng/iu,
     grund: '„Offline“ ist noch nicht geprüft (Flugmodus-Test, Konzept Abschnitt 13). Bis dahin nicht bewerben.',
   },
 ];
 
 // „Gratis“ in jeder Sprache: steht es da, muss im selben Block (Datei) auch der Preis stehen.
-const GRATIS = /gratis|kostenlos|\bfree\b|ücretsiz|bedava|مجان|бесплатн|անվճար|ձրի/iu;
+const GRATIS = /gratis|kostenlos|\bfree\b|ücretsiz|bedava|مجان|бесплатн|անվճար|ձրի|miễn phí/iu;
 
 // Armenisch (src/content/*/hy/ und src/i18n/hy.ts): Regeln, die nur dort gelten. Geprüft wird jede Zeile einer
 // Inhaltsdatei bzw. jeder String in hy.ts, der armenische Buchstaben enthält.
@@ -64,8 +66,42 @@ function armenischFehler(texte, rel) {
   return fehler;
 }
 
+// Vietnamesisch (src/content/*/vi/ und src/i18n/vi.ts): Regeln, die nur dort gelten. Geprüft wird jede Zeile einer
+// Inhaltsdatei bzw. jeder String in vi.ts, der vietnamesische Buchstaben enthält (ă đ ơ ư oder ein Ton-Zeichen).
+const VIETNAMESISCH = /[ăâđêôơưĂÂĐÊÔƠƯ\u0300-\u0323\u1EA0-\u1EF9àáảãạèéẻẽẹìíỉĩịòóỏõọùúủũụỳýỷỹỵ]/u;
+const VI_REGELN = [
+  {
+    // Die Seite duzt mit „bạn“. Höfliche oder andere Anreden sind tabu: quý khách, quý vị, anh/chị, chị, ông/bà,
+    // „các bạn“ (Mehrzahl). „anh“ allein heißt auch „Englisch“ (tiếng Anh), „ông“ steckt in „không“: deshalb nur
+    // als ganzes Wort und „anh“ nur zusammen mit „chị“.
+    muster: /(?<!\p{L})(?:quý khách|quý vị|anh\s*(?:\/|,|hoặc|và)?\s*chị|chị|ông\s*(?:\/|,|hoặc|và)?\s*bà|ông|bà|các bạn|ngài)(?!\p{L})/iu,
+    grund: 'Andere Anrede als „bạn“ (quý khách, quý vị, anh/chị, ông/bà, các bạn). Die Seite sagt immer „bạn“, Imperativ ohne Pronomen („Nhấn …“, „Hãy …“).',
+  },
+  {
+    // Traditionelle Stellung des Tonzeichens wie in der App (hòa, khỏe, thủy, hủy, xóa), nicht die neue (hoà, khoẻ,
+    // thuỷ, huỷ, xoá). Betrifft nur offene Silben auf oa, oe, uy; nach „q“ gehört das Zeichen auf das y (quý).
+    muster: /(?<!\p{L})\p{L}*(?:o[àáảãạèéẻẽẹ]|(?<!q)u[ỳýỷỹỵ])(?!\p{L})/iu,
+    grund: 'Neue Tonzeichen-Stellung (hoà, khoẻ, thuỷ, huỷ, xoá). Die App schreibt traditionell: hòa, khỏe, thủy, hủy, xóa.',
+  },
+];
+
+/** Verstöße gegen die vietnamesischen Regeln in einer Liste von Texten (Zeilen oder Strings). Dazu: alles in NFC
+ *  (fertig zusammengesetzte Zeichen), sonst fehlen in der Überschriften-Schrift die kombinierenden Akzente. */
+function vietnamesischFehler(texte, rel) {
+  const fehler = [];
+  for (const text of texte) {
+    if (text !== text.normalize('NFC')) fehler.push(`${rel}: Text nicht in NFC (kombinierende Akzente) in „${text.trim().slice(0, 80)}“. Als NFC speichern.`);
+    if (!VIETNAMESISCH.test(text)) continue;
+    for (const { muster, grund } of VI_REGELN) {
+      const m = text.match(muster);
+      if (m) fehler.push(`${rel}: ${grund} Gefunden: „${m[0]}“ in „${text.trim().slice(0, 80)}“.`);
+    }
+  }
+  return fehler;
+}
+
 // Status „noch nicht gegengelesen“ (Standardwert der Übersetzungen). Blockiert nichts, wird nur gezählt.
-const NICHT_GEGENGELESEN = /^(not yet proofread|henüz anadili|لم يراجعها|ещё не вычитано|դեռ չի ստուգվել)/;
+const NICHT_GEGENGELESEN = /^(not yet proofread|henüz anadili|لم يراجعها|ещё не вычитано|դեռ չի ստուգվել|chưa được người bản ngữ đọc lại)/;
 
 // Signalfarben der Paketdienste und die Farben aus App-Icon/Feature-Grafik. Tabu in SVGs.
 const PAKETDIENST_FARBEN = [
@@ -114,7 +150,7 @@ function quellTyp(inhalt, datei) {
 /** Wo eine Übersetzung ihre deutsche Quelle hat (für „Übersetzung ohne Quelle“). */
 function quelleFuer(inhalt, datei) {
   const [art, sprache, name] = relative(inhalt, datei).split(/[\\/]/);
-  if (!['en', 'tr', 'ar', 'ru', 'hy'].includes(sprache) || !name) return null;
+  if (!['en', 'tr', 'ar', 'ru', 'hy', 'vi'].includes(sprache) || !name) return null;
   const ohne = name.replace(/\.md$/, '');
   if (art === 'regal' || art === 'reels') return join(inhalt, art, 'de', ohne, 'index.md');
   if (art === 'fragen') return join(inhalt, art, 'de', name);
@@ -123,7 +159,7 @@ function quelleFuer(inhalt, datei) {
 
 /** Wie viele Übersetzungen sind noch nicht von einem Muttersprachler gegengelesen? (nur zur Info) */
 export function offeneGegenlesungen(wurzel) {
-  const zaehler = { en: 0, tr: 0, ar: 0, ru: 0, hy: 0 };
+  const zaehler = { en: 0, tr: 0, ar: 0, ru: 0, hy: 0, vi: 0 };
   const inhalt = join(wurzel, 'src', 'content');
   for (const datei of alleDateien(inhalt)) {
     const sprache = relative(inhalt, datei).split(/[\\/]/)[1];
@@ -147,7 +183,7 @@ export function pruefeInhalte(wurzel) {
 
   // Oberflächentexte: dieselben Wort-Regeln wie für den Inhalt.
   for (const datei of alleDateien(join(wurzel, 'src', 'i18n'))) {
-    if (!/[\\/](de|en|tr|ar|ru|hy)\.ts$/.test(datei)) continue;
+    if (!/[\\/](de|en|tr|ar|ru|hy|vi)\.ts$/.test(datei)) continue;
     const quelle = readFileSync(datei, 'utf8');
     const rel = relative(wurzel, datei);
     for (const { muster, grund } of TABU) {
@@ -158,6 +194,11 @@ export function pruefeInhalte(wurzel) {
     if (/[\\/]hy\.ts$/.test(datei)) {
       const strings = [...quelle.matchAll(/'((?:[^'\\\n]|\\.)*)'/g)].map((m) => m[1]);
       fehler.push(...armenischFehler(strings, rel));
+    }
+    // Vietnamesisch: ebenso nur die Strings (Kommentare sind Deutsch).
+    if (/[\\/]vi\.ts$/.test(datei)) {
+      const strings = [...quelle.matchAll(/'((?:[^'\\\n]|\\.)*)'/g)].map((m) => m[1]);
+      fehler.push(...vietnamesischFehler(strings, rel));
     }
   }
 
@@ -175,11 +216,12 @@ export function pruefeInhalte(wurzel) {
 
       if (GRATIS.test(quelle) && !PREIS.test(quelle)) {
         fehler.push(
-          `${rel}: „gratis“/„free“/„ücretsiz“/„مجانًا“/„бесплатно“/„անվճար“ ohne Preis. Im selben Block muss der Preis stehen, z. B. „danach 1,99 €/Monat“.`,
+          `${rel}: „gratis“/„free“/„ücretsiz“/„مجانًا“/„бесплатно“/„անվճար“/„miễn phí“ ohne Preis. Im selben Block muss der Preis stehen, z. B. „danach 1,99 €/Monat“.`,
         );
       }
 
       if (relative(inhalt, datei).split(/[\\/]/)[1] === 'hy') fehler.push(...armenischFehler(quelle.split('\n'), rel));
+      if (relative(inhalt, datei).split(/[\\/]/)[1] === 'vi') fehler.push(...vietnamesischFehler(quelle.split('\n'), rel));
 
       const quelleDe = quelleFuer(inhalt, datei);
       if (quelleDe && !existsSync(quelleDe)) {

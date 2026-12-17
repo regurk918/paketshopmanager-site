@@ -5,11 +5,12 @@ import { tr } from './tr';
 import { ar } from './ar';
 import { ru } from './ru';
 import { hy } from './hy';
+import { vi } from './vi';
 import { spracheAusPfad, type Sprache } from './sprachen';
 import { appSprachCodes as codesFuer, appSprachListen, type AppSprache } from './app-sprachen';
 import { APP } from '../config/site';
 
-export const TEXTE: Record<Sprache, Texte> = { de, en, tr, ar, ru, hy };
+export const TEXTE: Record<Sprache, Texte> = { de, en, tr, ar, ru, hy, vi };
 export type { Texte };
 
 export function texte(sprache: Sprache): Texte {
@@ -22,9 +23,10 @@ export function seitenTexte(url: URL): { sprache: Sprache; t: Texte } {
   return { sprache, t: TEXTE[sprache] };
 }
 
-/** Sprachen der App heute (Codes, feste Reihenfolge) – je nach APP.russischInDerApp und APP.armenischInDerApp. */
+/** Sprachen der App heute (Codes, feste Reihenfolge) – je nach APP.russischInDerApp, APP.armenischInDerApp und
+ *  APP.vietnamesischInDerApp. */
 export function appSprachCodes(): AppSprache[] {
-  return codesFuer({ ru: APP.russischInDerApp, hy: APP.armenischInDerApp });
+  return codesFuer({ ru: APP.russischInDerApp, hy: APP.armenischInDerApp, vi: APP.vietnamesischInDerApp });
 }
 
 /** Spricht die App die Sprache dieser Seite noch nicht? Dann zeigt die Seite den Hinweis „kommt bald“. */

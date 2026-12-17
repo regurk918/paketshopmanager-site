@@ -2192,7 +2192,49 @@ html[lang='hy'] .nutzen-kern {
   line-height: 1.08;
 }
 
-/* ── Hinweis „Die App spricht diese Sprache noch nicht“ (/ru/, /hy/, Schalter in site.ts) ── */
+/* ── Vietnamesisch: Überschriften in Bricolage wie Deutsch, aber aus einer eigenen Datei mit Latein UND den
+      vietnamesischen Zeichen (Ă Đ Ơ Ư, U+1EA0–1EF9 mit Ở ẫ ỗ …, ₫), 19 KB (scripts/schrift-vi.py). Eine Datei statt
+      einer Ergänzung: Die Überschrift steht ganz in Bricolage oder (kommt die Datei zu spät, optional wie Bricolage)
+      ganz in der Systemschrift, nie mit Akzent-Buchstaben aus einer anderen Schrift mitten im Wort. Nur /vi/ verweist
+      auf sie und lädt sie vor; /vi/ lädt bricolage-800.woff2 nicht. Fließtext bleibt Systemschrift. ── */
+@font-face {
+  font-family: 'StoryVi';
+  src: url('../assets/fonts/bricolage-800-vi.woff2') format('woff2');
+  font-weight: 800;
+  font-display: optional;
+  unicode-range: U+0000-00FF, U+0102-0103, U+0110-0111, U+0128-0129, U+0131, U+0168-0169, U+01A0-01A1, U+01AF-01B0,
+    U+1EA0-1EF9, U+2009, U+2013-2014, U+2018-201E, U+2026, U+202F, U+20AB-20AC, U+2212;
+}
+html[lang='vi'] {
+  --etikett: 'StoryVi', system-ui, sans-serif;
+}
+/* Gestapelte Akzente reichen weit nach oben (ẫ ỗ bis 0,85 em, Ẫ Ở Ẳ bis 1,01 em) und Punkte darunter (ạ ệ ụ) unter die
+   Grundlinie. Mit der engen Story-Zeilenhöhe (0,94) säße der Akzent einer Zeile in den Buchstaben der Zeile darüber:
+   mehr Zeilenhöhe für alles, was mehrzeilig in Bricolage steht. Hero so groß wie auf /ru/ und /hy/, weil vietnamesische
+   Sätze mehr Wörter haben (und der Store-Knopf im ersten Bildschirm bleiben soll). */
+html[lang='vi'] h1 {
+  font-size: clamp(2.35rem, 9.8vw, 4.8rem);
+  line-height: 1.14;
+}
+html[lang='vi'] h2,
+html[lang='vi'] .uebergang,
+html[lang='vi'] .nutzen-kern,
+html[lang='vi'] .preis-gratis {
+  line-height: 1.12;
+}
+html[lang='vi'] h3 {
+  line-height: 1.2;
+}
+/* Die Markierung („bưu“) liegt hinter der Schrift, damit sie die Akzente der Zeile darunter nicht verdeckt. */
+html[lang='vi'] h1 {
+  isolation: isolate;
+}
+html[lang='vi'] h1 mark {
+  position: relative;
+  z-index: -1;
+}
+
+/* ── Hinweis „Die App spricht diese Sprache noch nicht“ (/ru/, /hy/, /vi/, Schalter in site.ts) ── */
 .app-sprache-hinweis {
   display: flex;
   gap: 10px;

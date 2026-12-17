@@ -1,5 +1,5 @@
-// Alle Texte der Oberfläche auf Deutsch – die Ausgangssprache. en.ts, tr.ts, ar.ts, ru.ts und hy.ts müssen genau
-// dieselbe Form haben (TypeScript prüft das). Platzhalter in geschweiften Klammern: {q}, {n}, {titel} …
+// Alle Texte der Oberfläche auf Deutsch – die Ausgangssprache. en.ts, tr.ts, ar.ts, ru.ts, hy.ts und vi.ts müssen
+// genau dieselbe Form haben (TypeScript prüft das). Platzhalter in geschweiften Klammern: {q}, {n}, {titel} …
 // „gegengelesen_von“ ist nur ein Status für die Pflege und wird nie angezeigt.
 
 export const de = {
@@ -269,19 +269,20 @@ export const de = {
     beschreibung: '{titel} – Paketshop Manager, eine App der REGURK LIMITED, Dublin.',
   },
   // Sprachen der App (nicht der Website). Die Listen baut src/i18n/app-sprachen.ts aus diesen Bausteinen, je nach
-  // den Schaltern APP.russischInDerApp und APP.armenischInDerApp (Reihenfolge immer de, en, tr, ar, ru, hy).
+  // den Schaltern APP.russischInDerApp, APP.armenischInDerApp und APP.vietnamesischInDerApp (Reihenfolge immer
+  // de, en, tr, ar, ru, hy, vi).
   appSprachen: {
-    namen: { de: 'Deutsch', en: 'Englisch', tr: 'Türkisch', ar: 'Arabisch', ru: 'Russisch', hy: 'Armenisch' },
+    namen: { de: 'Deutsch', en: 'Englisch', tr: 'Türkisch', ar: 'Arabisch', ru: 'Russisch', hy: 'Armenisch', vi: 'Vietnamesisch' },
     // Form im Satz („auf …“), falls die Sprache beugt (Russisch: Präpositiv); sonst dieselben Namen.
-    namenSatz: { de: 'Deutsch', en: 'Englisch', tr: 'Türkisch', ar: 'Arabisch', ru: 'Russisch', hy: 'Armenisch' },
+    namenSatz: { de: 'Deutsch', en: 'Englisch', tr: 'Türkisch', ar: 'Arabisch', ru: 'Russisch', hy: 'Armenisch', vi: 'Vietnamesisch' },
     // [zwischen zwei Namen, vor dem letzten]: liste „A, B, C“, satz „A, B und C“, oder „A, B oder C“.
     verbinden: {
       liste: [', ', ', '] as [string, string],
       satz: [', ', ' und '] as [string, string],
       oder: [', ', ' oder '] as [string, string],
     },
-    anzahl: { 4: '4 Sprachen', 5: '5 Sprachen', 6: '6 Sprachen' },
-    // Hinweis „kommt bald“ auf Seiten einer Sprache, die die App noch nicht spricht (nur ru und hy haben einen);
+    anzahl: { 4: '4 Sprachen', 5: '5 Sprachen', 6: '6 Sprachen', 7: '7 Sprachen' },
+    // Hinweis „kommt bald“ auf Seiten einer Sprache, die die App noch nicht spricht (nur ru, hy und vi haben einen);
     // {satz} = die Sprachen der App heute.
     hinweis: '',
   },

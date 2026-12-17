@@ -16,7 +16,7 @@ interface Props {
 const { platz, kampagne } = Astro.props;
 
 const { sprache, t } = seitenTexte(Astro.url);
-// Fertiges HTML aus der Inhaltsschicht; {{sprachen-…}} wird je nach den Schaltern APP.russischInDerApp/armenischInDerApp ersetzt.
+// Fertiges HTML aus der Inhaltsschicht; {{sprachen-…}} wird je nach den Schaltern APP.russischInDerApp/armenischInDerApp/vietnamesischInDerApp ersetzt.
 const inhalt = platz.art === 'element' && platz.text?.rendered?.html ? mitAppSprachen(platz.text.rendered.html, t) : null;
 const titelId = `regal-${platz.id}-titel`;
 ---

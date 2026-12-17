@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import schrift from '../assets/fonts/bricolage-800.woff2?url';
 import schriftTr from '../assets/fonts/bricolage-800-tr.woff2?url';
+import schriftVi from '../assets/fonts/bricolage-800-vi.woff2?url';
 import schriftAr from '../assets/fonts/cairo-800-arabisch.woff2?url';
 import schriftRu from '../assets/fonts/geologica-800-ru.woff2?url';
 import schriftHy800 from '../assets/fonts/noto-sans-armenian-800.woff2?url';
@@ -65,8 +66,11 @@ const hatSchriftAr = sprache === 'ar';
 // Armenisch: Überschriften und Text ganz in Noto Sans Armenian (drei Schnitte), Bricolage auch nicht.
 const istRu = sprache === 'ru';
 const istHy = sprache === 'hy';
+// Vietnamesisch: Überschriften in Bricolage aus einer eigenen Datei mit Latein und den vietnamesischen Zeichen
+// (Ă Đ Ơ Ư, U+1EA0–1EF9: Ở ẫ ỗ …), bricolage-800.woff2 wird dort nicht gebraucht.
+const istVi = sprache === 'vi';
 
-// Wurzel-404 (erkennung="404"): Adressen unter /en|tr|ar|ru|hy/ gehen auf die 404 dieser Sprache (für alle).
+// Wurzel-404 (erkennung="404"): Adressen unter /en|tr|ar|ru|hy|vi/ gehen auf die 404 dieser Sprache (für alle).
 // Automatische Sprachwahl (nur deutsche Seiten, nur mit JavaScript, nie für Crawler):
 // Bevorzugt der Browser eine der anderen Sprachen der Seite und hat der Besucher nicht selbst gewählt,
 // geht es vor dem ersten Rendern auf dieselbe Seite in seiner Sprache – Pfad, Parameter und Anker bleiben.
@@ -134,6 +138,8 @@ location.replace(b+'/'+z+s+location.search+location.hash);
 
     {istRu ? (
       <link rel="preload" href={schriftRu} as="font" type="font/woff2" crossorigin />
+    ) : istVi ? (
+      <link rel="preload" href={schriftVi} as="font" type="font/woff2" crossorigin />
     ) : istHy ? (
       [schriftHy800, schriftHy400, schriftHy700].map((s) => <link rel="preload" href={s} as="font" type="font/woff2" crossorigin />)
     ) : (

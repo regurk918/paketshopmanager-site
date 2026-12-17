@@ -18,15 +18,23 @@ export const APP = {
   support: 'support@paketshopmanager.app',
   /** SCHALTER: Spricht die App Russisch? Ja, seit App-Version 1.1.0 (1.0.2 konnte Deutsch, Englisch, Türkisch,
    *  Arabisch). true: Russisch steht in allen Sprachlisten der App (Hero, Funktionen, Steckbrief, FAQ, Regal, JSON-LD,
-   *  Hinweis auf /hy/), /ru/ zeigt keinen Hinweis. false (nur für eine App-Version ohne Russisch): /ru/ zeigt den
-   *  Hinweis „Russische Version kommt bald“, und Russisch steht in keiner Sprachliste der App (alle sechs Sprachen). */
+   *  Hinweise auf /hy/ und /vi/), /ru/ zeigt keinen Hinweis. false (nur für eine App-Version ohne Russisch): /ru/ zeigt den
+   *  Hinweis „Russische Version kommt bald“, und Russisch steht in keiner Sprachliste der App (alle sieben Seitensprachen). */
   russischInDerApp: true as boolean,
   /** SCHALTER: Spricht die App Armenisch? Ja, seit App-Version 1.1.0. Genau wie russischInDerApp, unabhängig davon:
    *  true: Armenisch steht in allen Sprachlisten der App, /hy/ zeigt keinen Hinweis. false: /hy/ zeigt den Hinweis
    *  „Armenisch kommt bald“ (er nennt die Sprachen der App, mit Russisch, wenn russischInDerApp true ist), und
-   *  Armenisch steht in keiner Sprachliste der App. Nach jeder Änderung bauen, npm run pruefen (prüft alle vier
-   *  Stellungen). Die Listen baut src/i18n/app-sprachen.ts. */
+   *  Armenisch steht in keiner Sprachliste der App. Nach jeder Änderung bauen, npm run pruefen (prüft alle acht
+   *  Stellungen der drei Schalter). Die Listen baut src/i18n/app-sprachen.ts. */
   armenischInDerApp: true as boolean,
+  /** SCHALTER: Spricht die App Vietnamesisch? Noch nicht (die App-Übersetzung ist in Arbeit, Branch
+   *  feature/vietnamesisch der App). Genau wie die
+   *  beiden anderen Schalter, unabhängig von ihnen: false: /vi/ zeigt vor dem ersten Download-Knopf, beim Schluss-CTA
+   *  und auf /vi/qr/ den Hinweis „Tiếng Việt trong ứng dụng sắp ra mắt …“ (er nennt die Sprachen der App nach den
+   *  anderen Schaltern), und Vietnamesisch steht in keiner Sprachliste der App, in keiner Seitensprache. true (nach
+   *  dem App-Release): kein Hinweis, Vietnamesisch steht überall in den Listen („7 Sprachen“). Danach bauen,
+   *  npm run pruefen (prüft alle acht Stellungen der drei Schalter). */
+  vietnamesischInDerApp: false as boolean,
   appStoreId: '6777671866',
   playId: 'com.paketshop.manager',
 } as const;
@@ -59,4 +67,4 @@ export const PREIS = {
 // Alle Texte der Oberfläche stehen in src/i18n/<sprache>.ts.
 
 /** Pfade, die kein Reel-Ordner belegen darf. */
-export const RESERVIERTE_PFADE = ['regal', 'qr', '404', 'tr', 'ar', 'en', 'ru', 'hy', 'de', '_astro', 'og', 'datenschutz', 'agb', 'support', 'impressum', 'privacy', 'terms'];
+export const RESERVIERTE_PFADE = ['regal', 'qr', '404', 'tr', 'ar', 'en', 'ru', 'hy', 'vi', 'de', '_astro', 'og', 'datenschutz', 'agb', 'support', 'impressum', 'privacy', 'terms'];

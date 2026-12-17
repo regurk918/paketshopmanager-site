@@ -7,7 +7,7 @@ import { fragenIn } from '../lib/fragen';
 
 const { sprache, t } = seitenTexte(Astro.url);
 const fragen = await fragenIn(sprache);
-// Fertiges HTML aus der Inhaltsschicht; {{sprachen-…}} wird hier je nach den Schaltern APP.russischInDerApp/armenischInDerApp ersetzt.
+// Fertiges HTML aus der Inhaltsschicht; {{sprachen-…}} wird hier je nach den Schaltern APP.russischInDerApp/armenischInDerApp/vietnamesischInDerApp ersetzt.
 const gerendert = fragen.map((f) => {
   const html = f.eintrag.rendered?.html;
   if (html === undefined) throw new Error(`FAQ ${f.id}: kein gerendertes HTML.`);

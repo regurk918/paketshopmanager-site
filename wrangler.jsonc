@@ -14,7 +14,7 @@
     "not_found_handling": "404-page"
   },
   "routes": [
-    { "pattern": "paketshopmanager.app", "custom_domain": true },
-    { "pattern": "www.paketshopmanager.app", "custom_domain": true }
+    { "pattern": "paketshopmanager.app", "custom_domain": true }
+    // www.paketshopmanager.app leitet der Worker in redirects-www/ auf die Hauptdomain um.
   ]
 }

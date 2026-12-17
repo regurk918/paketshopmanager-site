@@ -11,7 +11,8 @@
     "og": "node scripts/og-bilder.mjs",
     "pruefen": "node scripts/pruefen.mjs",
     "build:live": "SITE_URL=https://paketshopmanager.app BASE_PATH=/ SITE_LAUNCHED=true astro build",
-    "deploy": "npm run build:live && wrangler deploy"
+    "deploy": "npm run build:live && wrangler deploy",
+    "markierung": "node scripts/markierung-pruefen.mjs"
   },
   "dependencies": {
     "astro": "7.5.1",

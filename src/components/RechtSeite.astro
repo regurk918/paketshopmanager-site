@@ -2,9 +2,12 @@
 // Ein Rechtstext als ruhige Leseseite im Seitendesign. Der Text kommt unverändert aus src/recht/
 // (siehe src/lib/recht.ts); hier steht nur der Rahmen. Auf den englischen Seiten zusätzlich ein Hinweis
 // auf Türkisch, Arabisch, Russisch und Armenisch, dass es die Rechtstexte nur auf Deutsch und Englisch gibt.
+// Auf den Support-Seiten unter dem (unveränderten) Text ein Verweis aufs Kontaktformular, wenn KONTAKT.aktiv.
 import { rechtsInhalt, type Dokument } from '../lib/recht';
 import { url } from '../lib/pfad';
 import { TEXTE } from '../i18n';
+import { KONTAKT } from '../config/site';
+import { pfadIn } from '../i18n/sprachen';
 
 interface Props {
   dok: Dokument;
@@ -29,5 +32,15 @@ const { html } = rechtsInhalt(dok, sprache, url);
       )
     }
     <div class="recht-text" set:html={html} />
+    {
+      dok === 'support' && KONTAKT.aktiv && (
+        <aside class="recht-kontakt">
+          <p>{TEXTE[sprache].kontakt.supportFrage}</p>
+          <a class="knopf" href={url(pfadIn(sprache, '/kontakt/'))} data-kontakt-link>
+            {TEXTE[sprache].kontakt.supportLink}
+          </a>
+        </aside>
+      )
+    }
   </article>
 </div>

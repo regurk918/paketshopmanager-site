@@ -30,6 +30,25 @@ export const APP = {
   playId: 'com.paketshop.manager',
 } as const;
 
+/** Kontaktformular auf /kontakt/ (alle sechs Sprachen), verschickt über den Worker in worker/index.ts per Resend,
+ *  geschützt durch Cloudflare Turnstile. AGENTS.md, Rezept 13. */
+export const KONTAKT = {
+  /** SCHALTER: false = keine Seite /kontakt/, keine Links darauf (Footer, Support-Seiten), das Turnstile-Script wird nie
+   *  geladen. Bleibt false, bis der Anwalt den Datenschutztext freigegeben hat (Entwurf:
+   *  Konzepte/datenschutz-kontaktformular-entwurf.md); erst dann auf true setzen, bauen, npm run pruefen.
+   *  Für die Vorschau-Worker schaltet ein Build mit KONTAKT_VORSCHAU=1 das Formular ein, ohne diese Zeile zu ändern. */
+  aktiv: (false as boolean) || __KONTAKT_VORSCHAU__,
+  /** Öffentlicher Site-Key des Turnstile-Widgets (nicht geheim; Hostnamen: paketshopmanager.app und die beiden
+   *  Vorschau-Worker). Lokal kann TURNSTILE_SITE_KEY ihn ersetzen (Test-Key 1x00000000000000000000AA). */
+  turnstileSiteKey: __TURNSTILE_SITE_KEY__ || '0x4AAAAAAG0qSXpXGly3SigC',
+  /** Endpunkt des Workers (wrangler.jsonc: run_worker_first ["/api/*"]). */
+  endpunkt: '/api/kontakt',
+  /** Grenzen wie im Worker (worker/kontakt.ts, GRENZEN). */
+  nameMax: 100,
+  nachrichtMin: 10,
+  nachrichtMax: 3000,
+} as const;
+
 /** Rechtstexte sind Seiten dieser Website (Quelle: src/recht/). Es gibt sie auf Deutsch und Englisch;
  *  das Impressum ist eine einzige zweisprachige Seite. Deutsche Seiten verlinken die deutschen Fassungen,
  *  alle anderen die englischen. Adressen mit Basis-Pfad, fertig für href. */
@@ -58,4 +77,4 @@ export const PREIS = {
 // Alle Texte der Oberfläche stehen in src/i18n/<sprache>.ts.
 
 /** Pfade, die kein Reel-Ordner belegen darf. */
-export const RESERVIERTE_PFADE = ['regal', 'qr', '404', 'tr', 'ar', 'en', 'ru', 'hy', 'de', '_astro', 'og', 'datenschutz', 'agb', 'support', 'impressum', 'privacy', 'terms'];
+export const RESERVIERTE_PFADE = ['regal', 'qr', '404', 'tr', 'ar', 'en', 'ru', 'hy', 'de', '_astro', 'og', 'datenschutz', 'agb', 'support', 'impressum', 'privacy', 'terms', 'kontakt', 'api'];

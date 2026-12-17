@@ -13,6 +13,9 @@ Grundlage ist das freigegebene Konzept `Konzepte/landingpage-konzept.md` (liegt 
 - Rechtstexte als eigene Leseseiten: `/impressum/`, `/datenschutz/`, `/agb/`, `/support/`, `/en/privacy/`, `/en/terms/`,
   `/en/support/` (immer `noindex`; Quelle `src/recht/`)
 - `404.html` (plus `/<sprache>/404/`), `robots.txt`, `sitemap.xml` (alle Sprachen mit hreflang)
+- Kontaktformular `/kontakt/` (alle Sprachen, Cloudflare Turnstile, Versand per Resend über den Worker `worker/index.ts`):
+  **ausgeschaltet** bis zur Freigabe des Datenschutztexts (`KONTAKT.aktiv`, nur in der Vorschau mit `KONTAKT_VORSCHAU=1`;
+  AGENTS.md, Rezept 13)
 
 Pflegen per „Datei rein, Block da“: siehe **[AGENTS.md](AGENTS.md)**.
 
@@ -141,7 +144,11 @@ src/
 public/og/            Vorschaubilder fürs Teilen (je Sprache); public/favicon.svg + PNG-Icons (beides: npm run og)
 public/_redirects     alte Pfade der Rechtstexte (für Cloudflare)
 redirects/            psm-regurk-ie.json: Weiterleitungsliste psm.regurk.ie → paketshopmanager.app
-scripts/              og-bilder.mjs, pruefen.mjs, schrift-ru.py, schrift-hy.py (Schrift-Untermengen)
+scripts/              og-bilder.mjs, pruefen.mjs, schrift-ru.py, schrift-hy.py (Schrift-Untermengen),
+                      resend-attrappe.mjs (lokale Resend-Attrappe für wrangler dev)
+worker/               Cloudflare Worker nur für /api/kontakt: index.ts (Einstieg), kontakt.ts (Turnstile prüfen, Mail per
+                      Resend), index.test.mjs (npm run test:worker)
+wrangler.jsonc        Live-Worker (statische Dateien + /api/*); wrangler.vorschau.jsonc für die Vorschau mit Kontaktformular
 docs/screenshots/     Screenshots der Prüfung
 ```
 

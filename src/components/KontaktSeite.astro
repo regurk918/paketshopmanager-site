@@ -1,0 +1,286 @@
+---
+// Kontaktformular /kontakt/ (nur wenn KONTAKT.aktiv, siehe src/config/site.ts und AGENTS.md, Rezept 13).
+// Ohne JavaScript (oder wenn Turnstile nicht lädt) stehen hier nur die beiden E-Mail-Adressen: Ein Formular, das die
+// Spam-Prüfung nicht bestehen kann, zeigen wir nicht. Das Turnstile-Script von Cloudflare lädt erst, wenn jemand das
+// Formular benutzt (erster Fokus, erste Eingabe), und nur auf dieser Seite. Verschickt wird über den Worker
+// (worker/index.ts), der Turnstile noch einmal prüft und die Nachricht per Resend an APP.support schickt.
+import { APP, KONTAKT, recht } from '../config/site';
+import { url } from '../lib/pfad';
+import { seitenTexte, fuellen } from '../i18n';
+import { SPRACH_INFO, pfadIn } from '../i18n/sprachen';
+
+const { sprache, t } = seitenTexte(Astro.url);
+const k = t.kontakt;
+const r = recht(sprache);
+const [dsVor, dsNach] = k.datenschutz.split('{link}');
+// Turnstile kennt Deutsch, Englisch, Türkisch und Russisch sicher; sonst entscheidet die Browsersprache.
+const turnstileSprache = ['de', 'en', 'tr', 'ru'].includes(sprache) ? sprache : 'auto';
+// Adressen in rechts-nach-links-Text als links-nach-rechts-Einschub (sonst wandert der Punkt nach dem Namen nach vorn).
+const ltr = (x: string) => (SPRACH_INFO[sprache].dir === 'rtl' ? `\u2066${x}\u2069` : x);
+const meldungen = { ...k.fehler, versand: fuellen(k.fehler.versand, { email: ltr(APP.support) }) };
+---
+
+<section class="slide slide-violett" aria-labelledby="kontakt-titel">
+  <div class="huelle seite-kopf">
+    <p>
+      <a class="zurueck" href={url(pfadIn(sprache, '/'))}>{t.regal.zurStartseite}</a>
+    </p>
+    <h1 id="kontakt-titel">{k.h1}</h1>
+    <p>{k.intro}</p>
+  </div>
+</section>
+
+<section class="fach slide slide-weiss kontakt" aria-label={k.h1}>
+  <div class="huelle">
+    <div class="kontakt-ersatz" data-kontakt-ersatz>
+      <p class="kontakt-ersatz-ohne-js">{k.ohneJs}</p>
+      <p class="kontakt-ersatz-ohne-pruefung">{k.ohnePruefung}</p>
+      <ul class="kontakt-adressen">
+        <li>
+          <span>{k.adresseSupport}</span>
+          <a href={`mailto:${APP.support}`} dir="ltr">{APP.support}</a>
+        </li>
+        <li>
+          <span>{k.adresseAllgemein}</span>
+          <a href={`mailto:${APP.kontakt}`} dir="ltr">{APP.kontakt}</a>
+        </li>
+      </ul>
+    </div>
+
+    <form
+      class="kontakt-form"
+      data-kontakt-form
+      method="post"
+      action={url(KONTAKT.endpunkt)}
+      novalidate
+      data-sitekey={KONTAKT.turnstileSiteKey}
+      data-turnstile-sprache={turnstileSprache}
+      data-meldungen={JSON.stringify(meldungen)}
+      data-danke-vorlage={k.dankeText}
+      data-senden={k.senden}
+      data-sendet={k.sendet}
+      data-name-max={KONTAKT.nameMax}
+      data-nachricht-min={KONTAKT.nachrichtMin}
+      data-nachricht-max={KONTAKT.nachrichtMax}
+    >
+      <div class="k-feld">
+        <label for="k-name">{k.name} <span class="feld-zusatz">({k.freiwillig})</span></label>
+        <input id="k-name" name="name" type="text" autocomplete="name" maxlength={KONTAKT.nameMax} aria-describedby="k-name-fehler" />
+        <p class="feld-fehler" id="k-name-fehler" hidden></p>
+      </div>
+      <div class="k-feld">
+        <label for="k-email">{k.email}</label>
+        <input
+          id="k-email"
+          name="email"
+          type="email"
+          autocomplete="email"
+          inputmode="email"
+          spellcheck="false"
+          dir="ltr"
+          required
+          aria-describedby="k-email-hinweis k-email-fehler"
+        />
+        <p class="feld-hinweis" id="k-email-hinweis">{k.emailHinweis}</p>
+        <p class="feld-fehler" id="k-email-fehler" hidden></p>
+      </div>
+      <div class="k-feld">
+        <label for="k-nachricht">{k.nachricht}</label>
+        <textarea
+          id="k-nachricht"
+          name="nachricht"
+          rows="7"
+          required
+          maxlength={KONTAKT.nachrichtMax}
+          aria-describedby="k-nachricht-hinweis k-nachricht-fehler"></textarea>
+        <p class="feld-hinweis" id="k-nachricht-hinweis">{k.nachrichtHinweis}</p>
+        <p class="feld-fehler" id="k-nachricht-fehler" hidden></p>
+      </div>
+      {/* Honigtopf: für Menschen unsichtbar und nicht erreichbar; füllt ein Bot es aus, geht nichts raus. */}
+      <div class="falle" aria-hidden="true">
+        <label for="k-website">{k.falle}</label>
+        <input id="k-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+      </div>
+      <div class="kontakt-turnstile" data-turnstile></div>
+      <p class="kontakt-meldung" data-meldung role="alert" tabindex="-1"></p>
+      <button class="knopf" type="submit" data-knopf>{k.senden}</button>
+      <p class="kontakt-datenschutz">
+        {dsVor}<a href={r.datenschutz} hreflang={r.sprache}>{k.datenschutzLink}</a>{dsNach}
+      </p>
+    </form>
+
+    <div class="kontakt-danke" data-danke hidden>
+      <h2 tabindex="-1">{k.danke}</h2>
+      <p data-danke-text></p>
+    </div>
+  </div>
+</section>
+
+<script>
+  // Formular: prüfen wie der Worker, Turnstile bei Bedarf laden, als JSON verschicken, Ergebnis in der Seitensprache.
+  type Turnstile = {
+    render(el: HTMLElement, o: Record<string, unknown>): string;
+    reset(id: string): void;
+    remove(id: string): void;
+  };
+  const w = window as unknown as Window & { turnstile?: Turnstile; psmTurnstileBereit?: () => void };
+  function starte(form: HTMLFormElement, ersatz: HTMLElement, danke: HTMLElement) {
+    const d = form.dataset;
+    const meldungen = JSON.parse(d.meldungen || '{}') as Record<string, string>;
+    const knopf = form.querySelector<HTMLButtonElement>('[data-knopf]')!;
+    const meldung = form.querySelector<HTMLElement>('[data-meldung]')!;
+    const box = form.querySelector<HTMLElement>('[data-turnstile]')!;
+    const feld = (n: string) => form.elements.namedItem(n) as HTMLInputElement | HTMLTextAreaElement;
+    const EMAIL = /^[^\s@<>()[\]\\,;:"]+@[^\s@<>()[\]\\,;:".]+(\.[^\s@<>()[\]\\,;:".]+)+$/;
+    const zeichen = (s: string) => [...s].length;
+    let token = '';
+    let widget = '';
+    let geladen = false;
+    let sendet = false;
+
+    // Spam-Prüfung nicht verfügbar: Adressen zeigen (das Formular bleibt, falls sie doch noch lädt).
+    const ohnePruefung = () => ersatz.classList.add('zeigen');
+
+    function ladeTurnstile() {
+      if (geladen) return;
+      geladen = true;
+      w.psmTurnstileBereit = () => {
+        if (!w.turnstile) return ohnePruefung();
+        widget = w.turnstile.render(box, {
+          sitekey: d.sitekey,
+          action: 'kontakt',
+          language: d.turnstileSprache,
+          theme: 'light',
+          size: 'flexible',
+          callback: (t: string) => {
+            token = t;
+            if (meldung.dataset.art === 'pruefung') zeigeMeldung('');
+          },
+          'expired-callback': () => (token = ''),
+          'error-callback': () => {
+            token = '';
+          },
+        });
+      };
+      const s = document.createElement('script');
+      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=psmTurnstileBereit';
+      s.async = true;
+      s.onerror = ohnePruefung;
+      document.head.append(s);
+    }
+    form.addEventListener('focusin', ladeTurnstile, { once: true });
+    form.addEventListener('pointerdown', ladeTurnstile, { once: true });
+
+    function zeigeMeldung(code: string) {
+      meldung.textContent = code ? meldungen[code] || meldungen.versand : '';
+      meldung.dataset.art = code;
+      if (code) meldung.focus();
+    }
+
+    function setzeFehler(name: string, code: string) {
+      const f = feld(name);
+      const p = document.getElementById(`k-${name}-fehler`)!;
+      p.textContent = code;
+      p.hidden = !code;
+      if (code) f.setAttribute('aria-invalid', 'true');
+      else f.removeAttribute('aria-invalid');
+    }
+
+    /** Wie der Worker (worker/kontakt.ts, pruefeFelder). Ergebnis: Feldname → Meldung. */
+    function pruefe(): Record<string, string> {
+      const max = { name: Number(d.nameMax), min: Number(d.nachrichtMin), nachricht: Number(d.nachrichtMax) };
+      const name = feld('name').value.trim();
+      const email = feld('email').value.trim();
+      const nachricht = feld('nachricht').value.trim();
+      const f: Record<string, string> = {};
+      if (zeichen(name) > max.name) f.name = meldungen.nameLang;
+      if (!email) f.email = meldungen.emailLeer;
+      else if (email.length > 254 || !EMAIL.test(email)) f.email = meldungen.emailFalsch;
+      if (zeichen(nachricht) < max.min) f.nachricht = meldungen.nachrichtKurz;
+      else if (zeichen(nachricht) > max.nachricht) f.nachricht = meldungen.nachrichtLang;
+      return f;
+    }
+
+    function zeigeFeldfehler(f: Record<string, string>) {
+      for (const n of ['name', 'email', 'nachricht']) setzeFehler(n, f[n] || '');
+      const erstes = ['name', 'email', 'nachricht'].find((n) => f[n]);
+      if (erstes) feld(erstes).focus();
+      return !!erstes;
+    }
+
+    // Nach dem Absenden eines Fehlers die Meldung am Feld gleich wieder entfernen, sobald es passt.
+    form.addEventListener('input', (e) => {
+      const n = (e.target as HTMLInputElement).name;
+      if (n && document.getElementById(`k-${n}-fehler`)?.hidden === false && !pruefe()[n]) setzeFehler(n, '');
+    });
+
+    function warte(an: boolean) {
+      sendet = an;
+      knopf.disabled = an;
+      knopf.textContent = an ? d.sendet! : d.senden!;
+      form.setAttribute('aria-busy', String(an));
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (sendet) return;
+      ladeTurnstile();
+      zeigeMeldung('');
+      if (zeigeFeldfehler(pruefe())) return;
+      if (!token) return zeigeMeldung('pruefung');
+      warte(true);
+      const email = feld('email').value.trim();
+      let status = 0;
+      let antwort: { ok?: boolean; fehler?: string; felder?: Record<string, string> } = {};
+      try {
+        const r = await fetch(form.action, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: feld('name').value.trim(),
+            email,
+            nachricht: feld('nachricht').value.trim(),
+            sprache: document.documentElement.lang,
+            seite: location.pathname,
+            website: feld('website').value,
+            'cf-turnstile-response': token,
+          }),
+        });
+        status = r.status;
+        antwort = await r.json().catch(() => ({}));
+      } catch {
+        warte(false);
+        return zeigeMeldung('verbindung');
+      }
+      warte(false);
+      if (status === 200 && antwort.ok) {
+        if (widget) w.turnstile?.remove(widget);
+        form.hidden = true;
+        danke.hidden = false;
+        const adresse = document.documentElement.dir === 'rtl' ? `\u2066${email}\u2069` : email;
+        danke.querySelector('[data-danke-text]')!.textContent = (d.dankeVorlage || '').replace('{email}', adresse);
+        danke.querySelector<HTMLElement>('h2')!.focus();
+        return;
+      }
+      if (status === 400 && antwort.fehler === 'ungueltig' && antwort.felder) {
+        const codes: Record<string, Record<string, string>> = {
+          name: { zu_lang: 'nameLang' },
+          email: { leer: 'emailLeer', falsch: 'emailFalsch' },
+          nachricht: { zu_kurz: 'nachrichtKurz', zu_lang: 'nachrichtLang' },
+        };
+        const f: Record<string, string> = {};
+        for (const [n, c] of Object.entries(antwort.felder)) f[n] = meldungen[codes[n]?.[c] ?? 'versand'] || meldungen.versand;
+        if (zeigeFeldfehler(f)) return;
+      }
+      // Der Token ist verbraucht (oder abgelaufen): neue Prüfung für den nächsten Versuch.
+      token = '';
+      if (widget) w.turnstile?.reset(widget);
+      zeigeMeldung(status === 403 ? 'captcha' : status === 429 ? 'zuViele' : 'versand');
+    });
+  }
+
+  const form = document.querySelector<HTMLFormElement>('[data-kontakt-form]');
+  const ersatz = document.querySelector<HTMLElement>('[data-kontakt-ersatz]');
+  const danke = document.querySelector<HTMLElement>('[data-danke]');
+  if (form && ersatz && danke) starte(form, ersatz, danke);
+</script>

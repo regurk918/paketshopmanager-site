@@ -1,11 +1,11 @@
 ---
 // Footer auf jeder Seite mit den Rechtstexten (Seiten dieser Website, Quelle src/recht/), dem allgemeinen
-// Kontakt (APP.kontakt) und den Sprachen.
+// Kontakt (APP.kontakt), dem Kontaktformular (nur wenn KONTAKT.aktiv) und den Sprachen.
 // Deutsche Seiten verlinken die deutschen Fassungen, alle anderen die englischen; das Impressum gibt es einmal.
-import { APP, recht } from '../config/site';
+import { APP, KONTAKT, recht } from '../config/site';
 import { url } from '../lib/pfad';
 import { seitenTexte, TEXTE } from '../i18n';
-import { SPRACH_INFO } from '../i18n/sprachen';
+import { SPRACH_INFO, pfadIn } from '../i18n/sprachen';
 import { wechselZiele } from '../lib/seiten';
 
 const { sprache, t } = seitenTexte(Astro.url);
@@ -20,6 +20,7 @@ const ziele = await wechselZiele(Astro.url);
       <li><a href={r.datenschutz} hreflang={r.sprache}>{t.fuss.datenschutz}</a></li>
       <li><a href={r.agb} hreflang={r.sprache}>{t.fuss.agb}</a></li>
       <li><a href={r.support} hreflang={r.sprache}>{t.fuss.support}</a></li>
+      {KONTAKT.aktiv && <li><a href={url(pfadIn(sprache, '/kontakt/'))} data-kontakt-link>{t.kontakt.fussLink}</a></li>}
       <li><a href={`mailto:${APP.kontakt}`} dir="ltr">{APP.kontakt}</a></li>
     </ul>
     {t.fuss.rechtHinweis && <p>{t.fuss.rechtHinweis}</p>}

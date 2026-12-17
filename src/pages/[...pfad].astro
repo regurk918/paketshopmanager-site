@@ -5,6 +5,7 @@
 //   /<reel>/     Reel-Landepfade, ein Ordner in src/content/reels/de/ = ein Pfad (Message-Match, gleiche Kampagne)
 //   /regal/<n>/  weitere Teile des Regals (für Suchmaschinen und ohne JavaScript)
 //   /qr/         QR-Weiche in den passenden Store
+//   /kontakt/    Kontaktformular, nur wenn KONTAKT.aktiv (src/config/site.ts)
 //   /<sprache>/404/  Ziel der Wurzel-404 für Adressen unter /en|tr|ar|ru|hy/ (die deutsche 404 ist src/pages/404.astro)
 //   /datenschutz/, /agb/, /support/, /impressum/ und /en/privacy/, /en/terms/, /en/support/  Rechtstexte (immer noindex)
 import type { GetStaticPaths } from 'astro';
@@ -16,6 +17,7 @@ import Schluss from '../components/Schluss.astro';
 import QrWeiche from '../components/QrWeiche.astro';
 import Leer404 from '../components/Leer404.astro';
 import RechtSeite from '../components/RechtSeite.astro';
+import KontaktSeite from '../components/KontaktSeite.astro';
 import { rechtsInhalt } from '../lib/recht';
 import { alleSeiten, type Seite } from '../lib/seiten';
 import { regalPlaetze, slotClip, teil } from '../lib/regal';
@@ -149,6 +151,20 @@ const qrKampagne = { ...grundKampagne('flyer', 'flyer-qr'), source: 'print', med
       lesen
     >
       <RechtSeite dok={seite.dok} sprache={seite.sprache} />
+    </Basis>
+  )
+}
+
+{
+  seite.art === 'kontakt' && (
+    <Basis
+      title={fuellen(t.meta.titelMuster, { h1: t.kontakt.h1 })}
+      description={t.kontakt.beschreibung}
+      kanonisch={seite.pfad}
+      nieIndexieren
+      lesen
+    >
+      <KontaktSeite />
     </Basis>
   )
 }

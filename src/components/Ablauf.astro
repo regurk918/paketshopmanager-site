@@ -28,7 +28,7 @@ const schirme = t.ablauf.schirme.map((s, i) => ({ ...s, ...bilder[i] }));
 
 <section class="fach slide slide-dunkel" aria-labelledby="ablauf-titel">
   <div class="huelle">
-    <FachKopf nr={t.nutzen ? "04" : "03"} id="ablauf-titel">{t.ablauf.titel}</FachKopf>
+    <FachKopf nr="04" id="ablauf-titel">{t.ablauf.titel}</FachKopf>
     {
       clip ? (
         <>

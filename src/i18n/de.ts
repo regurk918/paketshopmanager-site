@@ -95,7 +95,7 @@ export const de = {
       mit: 'Mit Paketshop Manager',
       namen: ['Schmidt?', 'Yılmaz?', 'Becker?', 'Kaya?', 'Nowak?'],
       nein: 'Nein.',
-      sucht: 'Du suchst noch …',
+      sucht: 'Du suchst noch\u00a0…',
       getippt: 'Mül',
       name: 'Peter Müller',
       fach: 'Regal 1 · Fach 2',

@@ -1,5 +1,5 @@
 ---
-// Slide 04 „Alles, was du am Tresen brauchst.“ (Weiß): 8 Funktionen als Sticker-Raster.
+// Slide 05 „Alles, was du am Tresen brauchst.“ (Weiß): 8 Funktionen als Sticker-Raster.
 import FachKopf from './FachKopf.astro';
 import Symbol from './Symbol.astro';
 import { seitenTexte, appSprachen, fuellen } from '../i18n';
@@ -17,7 +17,7 @@ const kacheln = t.funktionen.kacheln.map((k, i) => ({
 
 <section class="fach slide slide-weiss" aria-labelledby="funktionen-titel">
   <div class="huelle">
-    <FachKopf nr={t.nutzen ? "05" : "04"} id="funktionen-titel">{t.funktionen.titel}</FachKopf>
+    <FachKopf nr="05" id="funktionen-titel">{t.funktionen.titel}</FachKopf>
     <ul class="faecher">
       {
         kacheln.map((k, i) => (

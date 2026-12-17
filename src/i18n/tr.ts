@@ -38,7 +38,7 @@ export const tr: Texte = {
     h1: '3 harf yaz. Paket bulundu.',
     markiert: 'Pak',
     unterzeile:
-      'Gelen her paket bir numara alır. Numarayı pakete yazar, paketi rafa koyarsın. Müşteri gelince adından 3 harf yazarsın – uygulama sana numarayı gösterir.',
+      'Gelen her paket bir numara alır. Müşteri gelince adından 3 harf yazarsın ve paketinin nerede olduğunu hemen bilirsin. Kuyruk uzarken yığını karıştırmak yok.',
     handyAlt:
       'Uygulamada paket arama (Almanca ekran): “Mül” yazılmış, altında 3 numaralı Peter Müller ve yeri Regal 1 + Fach 2.',
     fakten: ['iPhone ve Android için', '{sprachen}', 'Hesap gerekmez'],
@@ -84,6 +84,29 @@ export const tr: Texte = {
         titel: 'Müşteri gelir',
         text: 'Ad veya soyaddan 3 harf yaz. Uygulama numarayı gösterir. Paketi al, alındı olarak işaretle, bitti. Numara sonra yeniden kullanılabilir.',
       },
+    ],
+  },
+  nutzen: {
+    titel: 'Aramaya son.',
+    einleitung: 'Numara olmadan her paketi yığında ararsın: her gün, her müşteride. Paketshop Manager ile paketin nerede olduğunu saniyeler içinde bilirsin.',
+    duell: {
+      label: 'Karşılaştırma: solda yığında arama, saat işlemeye devam ediyor. Sağda uygulamada arama: “Mül” yazılmış, Peter Müller, 3 numara, 3 saniyede bulundu.',
+      ohne: 'Numara olmadan',
+      mit: 'Paketshop Manager ile',
+      namen: ['Schmidt?', 'Yılmaz?', 'Becker?', 'Kaya?', 'Nowak?'],
+      nein: 'Hayır.',
+      sucht: 'Hâlâ arıyorsun\u00a0…',
+      getippt: 'Mül',
+      name: 'Peter Müller',
+      fach: 'Raf 1 · Bölme 2',
+      gefunden: 'Bulundu.',
+    },
+    kern: 'Her paket saniyeler içinde. Yığında dakikalarca değil.',
+    karten: [
+      { titel: 'Daha kısa kuyruk', text: 'Müşteri adını söyler, sen doğru bölmeye uzanırsın. Diğerleri daha az bekler.' },
+      { titel: 'Yanlış paket yok', text: 'İki Müller mi? Tezgâhtan bir şey çıkmadan önce adı, numarayı ve bölmeyi görürsün.' },
+      { titel: 'Herkes bulur', text: 'Yardımcın ya da ailen: 3 harf yeter, paketin nerede olduğunu bilirler. Seni aramalarına gerek kalmaz.' },
+      { titel: 'Hiçbir paket unutulmaz', text: 'Uygulama hangi paketlerin çok uzun süredir beklediğini gösterir. Sorun çıkmadan kargo firmasına geri gönder.' },
     ],
   },
   ablauf: {
@@ -146,6 +169,8 @@ export const tr: Texte = {
     jahr: { vor: 'veya yılda', preis: '19,99 €', nach: '' },
     umgerechnet: '(ayda yaklaşık 1,67 €)',
     tag: 'Günde 7 sentten az.',
+    warum: 'Bunun karşılığında her paketi yığında aramak yerine saniyeler içinde bulursun.',
+    warumLink: 'Nasıl göründüğüne bak',
     haken: ['Tüm özellikler', 'iPhone ve Android', 'Reklamsız'],
     klein:
       'Fiyatlara KDV dahildir. Abonelik ve ödeme App Store veya Google Play üzerinden yapılır. Abonelik olmadan uygulama kullanılamaz. En geç 24 saat önce iptal etmezsen abonelik otomatik olarak yenilenir – bu, deneme süresi için de geçerlidir. Paketshop Manager ticari kullanım içindir (bkz. {agb}).',

@@ -1065,7 +1065,7 @@ html[data-os='android'] .cta-alt-ios {
   }
 }
 
-/* ── Slide 03 (dunkel): echte Bildschirme ─────────────────────────────── */
+/* ── Slide 04 (dunkel): echte Bildschirme ─────────────────────────────── */
 .ablauf {
   list-style: none;
   margin: 0;
@@ -1195,7 +1195,7 @@ html[data-os='android'] .cta-alt-ios {
   margin-top: 10px;
 }
 
-/* ── Slide 04 (Weiß): Funktionen als Sticker-Raster ──────────────────────── */
+/* ── Slide 05 (Weiß): Funktionen als Sticker-Raster ──────────────────────── */
 .faecher {
   list-style: none;
   margin: 0;
@@ -1230,7 +1230,7 @@ html[data-os='android'] .cta-alt-ios {
   font-size: 1.0625rem;
 }
 
-/* ── Slide 05 (Flieder): Daten ────────────────────────────────────────── */
+/* ── Slide 06 (Flieder): Daten ────────────────────────────────────────── */
 .ehrlich {
   border-radius: 28px;
   padding: 20px 22px 18px;
@@ -1250,7 +1250,7 @@ html[data-os='android'] .cta-alt-ios {
   color: var(--violett);
 }
 
-/* ── Slide 06 (Teal): Preis als großer weißer Sticker ────────────────────── */
+/* ── Slide 07 (Teal): Preis als großer weißer Sticker ────────────────────── */
 .preiskarte {
   position: relative;
   max-width: 30rem;
@@ -1314,7 +1314,7 @@ html[data-os='android'] .cta-alt-ios {
   max-width: 36rem;
 }
 
-/* ── Slide 07 (Weiß): FAQ ─────────────────────────────────────────────── */
+/* ── Slide 08 (Weiß): FAQ ─────────────────────────────────────────────── */
 .faq {
   max-width: 46rem;
   border-top: 1px solid #e4dcfb;
@@ -1360,7 +1360,7 @@ html[data-os='android'] .cta-alt-ios {
   margin-bottom: 0;
 }
 
-/* ── Slide 08 (Flieder): Das Regal ────────────────────────────────────── */
+/* ── Slide 09 (Flieder): Das Regal ────────────────────────────────────── */
 .regal-liste {
   list-style: none;
   margin: 0;
@@ -1886,6 +1886,7 @@ h1,
 h2,
 h3,
 .uebergang,
+.nutzen-kern,
 .preis-gratis,
 .knopf span,
 .karte,
@@ -1921,6 +1922,9 @@ html[lang='ar'] .uebergang {
 }
 html[lang='ar'] .uebergang {
   font-size: clamp(1.75rem, 6.8vw, 3rem);
+}
+html[lang='ar'] .nutzen-kern {
+  line-height: 1.34;
 }
 html[lang='ar'] h3 {
   line-height: 1.4;
@@ -2092,7 +2096,8 @@ html[lang='ru'] h1 {
   line-height: 1;
 }
 html[lang='ru'] h2,
-html[lang='ru'] .uebergang {
+html[lang='ru'] .uebergang,
+html[lang='ru'] .nutzen-kern {
   line-height: 1.04;
 }
 
@@ -2137,7 +2142,8 @@ html[lang='hy'] h1 {
   line-height: 1.1;
 }
 html[lang='hy'] h2,
-html[lang='hy'] .uebergang {
+html[lang='hy'] .uebergang,
+html[lang='hy'] .nutzen-kern {
   line-height: 1.08;
 }
 /* Die Markierung („Ծան“) ist so hoch wie die ganze Schrifthöhe (1,36 em) und würde sonst die Unterlängen der Zeile
@@ -2238,7 +2244,7 @@ html[lang='hy'] h1 mark {
   }
 }
 
-/* ── Slide 03 (Violett): Zeit zurück – Rechner und vier Nutzen ─────────────── */
+/* ── Slide 03 (Violett): Schluss mit Suchen – Stoppuhr-Vergleich und vier Nutzen ─────────────── */
 .nutzen .fach-einleitung {
   color: #f2edff;
   font-size: 1.1875rem;
@@ -2300,8 +2306,9 @@ html[lang='hy'] h1 mark {
   justify-self: start;
   background: #d9a066;
   color: var(--pflaume);
-  font: 800 1.125rem/1 var(--etikett);
-  padding: 14px 12px;
+  /* Schmal genug für „Schmidt?“ auch in Geologica (/ru/) auf 360 px; die Ellipse ist nur Notbremse. */
+  font: 800 clamp(0.9375rem, 4.4vw, 1.125rem) / 1 var(--etikett);
+  padding: 14px 10px;
   border-radius: 10px;
   box-shadow: inset 0 -6px 0 rgb(90 50 15 / 0.25);
   max-width: 100%;

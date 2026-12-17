@@ -136,7 +136,7 @@ sonst zerreißt die verbundene Schrift), `subline`, `ct` (≤ 30 Zeichen), `utm_
 `src/content/reels/<en|tr|ar|ru|hy>/<pfad>.md`. Danach `npm run og` für die Vorschaubilder aller Sprachen. Reservierte Namen:
 regal, qr, 404, tr, ar, en, ru, hy, de, og, datenschutz, agb, support, impressum, privacy, terms.
 
-## 3. Hero-Clip für `/` oder Erklärvideo für Slide 03 („Vom Eingang bis zur Abholung“)
+## 3. Hero-Clip für `/` oder Erklärvideo für Slide 04 („Vom Eingang bis zur Abholung“)
 
 Ordner im Regal (`src/content/regal/de/…`) mit `slot`; für die anderen Sprachen `alt`/`transcript` in den Übersetzungsdateien:
 

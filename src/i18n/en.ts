@@ -38,7 +38,7 @@ export const en: Texte = {
     h1: 'Type 3 letters. Package found.',
     markiert: 'Pac',
     unterzeile:
-      'Every package gets a number when it arrives. You write it on the package and put it on the shelf. When the customer comes, you type 3 letters of their name – and the app shows you the number.',
+      'Every package gets a number when it arrives. When the customer comes, you type 3 letters of their name and know right away where their package is. No more digging through the pile while the queue grows.',
     handyAlt:
       'Package search in the app (German screen): “Mül” typed, Peter Müller with number 3 and the location Regal 1 + Fach 2.',
     fakten: ['For iPhone and Android', '{sprachen}', 'No account needed'],
@@ -84,6 +84,29 @@ export const en: Texte = {
         titel: 'The customer comes',
         text: 'Type 3 letters of the first or last name. The app shows the number. Grab the package, mark it as picked up, done. After that the number can be used again.',
       },
+    ],
+  },
+  nutzen: {
+    titel: 'No more searching.',
+    einleitung: 'Without numbers, you search the pile for every package, every day, for every customer. With Paketshop Manager you know in seconds where it is.',
+    duell: {
+      label: 'Comparison: on the left, searching the pile, the clock keeps running. On the right, searching in the app: “Mül” typed, Peter Müller, number 3, found after 3 seconds.',
+      ohne: 'Without numbers',
+      mit: 'With Paketshop Manager',
+      namen: ['Schmidt?', 'Yılmaz?', 'Becker?', 'Kaya?', 'Nowak?'],
+      nein: 'No.',
+      sucht: 'Still searching\u00a0…',
+      getippt: 'Mül',
+      name: 'Peter Müller',
+      fach: 'Shelf 1 · Slot 2',
+      gefunden: 'Found.',
+    },
+    kern: 'Every package in seconds. Not minutes in the pile.',
+    karten: [
+      { titel: 'A shorter queue', text: 'The customer says their name, you reach into the right slot. Everyone else waits less.' },
+      { titel: 'No wrong package', text: 'Two Müllers? You see the first name, number and slot before anything goes over the counter.' },
+      { titel: 'Anyone can find it', text: 'Helper or family: 3 letters, and they know where the package is. No need to call you.' },
+      { titel: 'Nothing gets forgotten', text: 'The app shows you which packages have been waiting too long. Back to the carrier before there’s trouble.' },
     ],
   },
   ablauf: {
@@ -146,6 +169,8 @@ export const en: Texte = {
     jahr: { vor: 'or', preis: '€19.99', nach: 'a year' },
     umgerechnet: '(about €1.67 a month)',
     tag: 'Less than 7 cents a day.',
+    warum: 'In return, you find every package in seconds instead of searching the pile.',
+    warumLink: 'See how it looks',
     haken: ['All features', 'iPhone and Android', 'No ads'],
     klein:
       'Prices incl. VAT. Subscription and payment run through the App Store or Google Play. The app can’t be used without a subscription. The subscription renews automatically unless you cancel at least 24 hours before it ends – this also applies to the trial. Paketshop Manager is meant for business use (see {agb}).',

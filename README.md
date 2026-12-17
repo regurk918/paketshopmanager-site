@@ -3,7 +3,7 @@
 Statische Marketingseite für die App **Paketshop Manager** (iOS und Android), gebaut mit Astro, ausgeliefert über GitHub Pages.
 Grundlage ist das freigegebene Konzept `Konzepte/landingpage-konzept.md` (liegt außerhalb dieses Repos).
 
-- Startseite `/` als Story aus farbigen Slides (Hero + Slides 01–08 + Schluss), Story-Leiste oben, Sticky-Download-Leiste, Plan-B-Blatt für Instagram/TikTok
+- Startseite `/` als Story aus farbigen Slides (Hero + Slides 01–09 + Schluss), Story-Leiste oben, Sticky-Download-Leiste, Plan-B-Blatt für Instagram/TikTok
 - Reel-Landepfade `/schlange/`, `/paketberg/`, `/preis/` (eigener Hero, eigene Kampagnen-Kennung, eigenes Vorschaubild)
 - Das Regal: begrenzter Feed, Seiten `/regal/2/` … zum Nachladen und für Besucher ohne JavaScript
 - `/qr/`: Weiche für QR-Codes (schickt je nach Handy in den passenden Store)
@@ -83,7 +83,8 @@ BILDER=1 npm run pruefen                       # dazu Screenshots nach docs/scre
 ```
 
 `npm run pruefen` läuft für alle sechs Sprachen: Es crawlt alle Seiten, Links und Bilder (dazu `lang`, `dir`, canonical,
-hreflang, Store- und Rechtslinks je Sprache), testet Mini-Suche, Sticky-Leiste, Plan-B-Blatt (auch gespiegelt auf Arabisch),
+hreflang, Store- und Rechtslinks je Sprache), testet Mini-Suche, die getippte Hero-Überschrift, den Stoppuhr-Vergleich
+(Slide 03, Endbild 0:03), Sticky-Leiste, Plan-B-Blatt (auch gespiegelt auf Arabisch),
 Feed (2× automatisch, dann Knopf, dann Schlusskarte), reduzierte Bewegung, Reel-Pfade, Kampagnen-Kennungen, QR-Weiche,
 die automatische Sprachwahl mit nachgestellten Browsersprachen (mit und ohne gespeicherte Wahl, ohne JavaScript, als
 Googlebot), den Sprachumschalter (Tastatur, Escape, Wahl merken, Kampagne mitnehmen), die Rechtstexte (wortgleich mit
@@ -100,11 +101,11 @@ Slide auf Pflaume (`#1B1036`), oben füllt sich die Story-Leiste beim Scrollen, 
 
 | Slide | Farbe | Klasse |
 |---|---|---|
-| Hero, Schluss | Violett `#5B2BE0`, weiße Schrift (7,3:1) | `slide-violett` |
-| 01 Kennst du das?, 06 Preis | Teal `#14B8A6` mit Schein `#2DD4BF`, Schrift Pflaume (6,8:1); Sticker mit Weiß auf `#0F766E` (5,5:1) | `slide-teal` |
-| 02 Lösung, 05 Daten, 08 Regal | Flieder `#EDE7FF` | `slide-flieder` |
-| 03 Ablauf | Pflaume hell `#2A1A52`, weiße Schrift | `slide-dunkel` |
-| 04 Funktionen, 07 FAQ, Steckbrief | Weiß | `slide-weiss` |
+| Hero, 03 Schluss mit Suchen, Schluss | Violett `#5B2BE0`, weiße Schrift (7,3:1); in 03 der Stoppuhr-Vergleich als weißer Sticker | `slide-violett` |
+| 01 Kennst du das?, 07 Preis | Teal `#14B8A6` mit Schein `#2DD4BF`, Schrift Pflaume (6,8:1); Sticker mit Weiß auf `#0F766E` (5,5:1) | `slide-teal` |
+| 02 Lösung, 06 Daten, 09 Regal | Flieder `#EDE7FF` | `slide-flieder` |
+| 04 Ablauf | Pflaume hell `#2A1A52`, weiße Schrift | `slide-dunkel` |
+| 05 Funktionen, 08 FAQ, Steckbrief | Weiß | `slide-weiss` |
 
 Regeln: nie Weiß auf `#14B8A6` (2,5:1). Fokusrahmen Weiß auf dunklen, Pflaume auf hellen Slides. Pink (`#FF7EB6`) nur als
 kleiner Sticker-Akzent (Chips, Typ-Etiketten, Farbkante des Frage-Stickers). Schrift: Bricolage Grotesque 800 für

@@ -3,7 +3,7 @@
 Statische Marketingseite für die App **Paketshop Manager** (iOS und Android), gebaut mit Astro, ausgeliefert über GitHub Pages.
 Grundlage ist das freigegebene Konzept `Konzepte/landingpage-konzept.md` (liegt außerhalb dieses Repos).
 
-- Startseite `/` als Story aus farbigen Slides (Hero + Slides 01–09 + Schluss), Story-Leiste oben, Sticky-Download-Leiste, Plan-B-Blatt für Instagram/TikTok
+- Startseite `/` als Story aus farbigen Slides (Hero + Slides 01–09 + Schluss + Slide 10 Kontaktformular), Story-Leiste oben, Sticky-Download-Leiste, Plan-B-Blatt für Instagram/TikTok
 - Reel-Landepfade `/schlange/`, `/paketberg/`, `/preis/` (eigener Hero, eigene Kampagnen-Kennung, eigenes Vorschaubild)
 - Das Regal: begrenzter Feed, Seiten `/regal/2/` … zum Nachladen und für Besucher ohne JavaScript
 - `/qr/`: Weiche für QR-Codes (schickt je nach Handy in den passenden Store)
@@ -13,6 +13,9 @@ Grundlage ist das freigegebene Konzept `Konzepte/landingpage-konzept.md` (liegt 
 - Rechtstexte als eigene Leseseiten: `/impressum/`, `/datenschutz/`, `/agb/`, `/support/`, `/en/privacy/`, `/en/terms/`,
   `/en/support/` (immer `noindex`; Quelle `src/recht/`)
 - `404.html` (plus `/<sprache>/404/`), `robots.txt`, `sitemap.xml` (alle Sprachen mit hreflang)
+- Kontaktformular `/kontakt/` und als Slide 10 der Startseite und der Reel-Landepfade (alle Sprachen, Cloudflare
+  Turnstile erst bei Benutzung, Versand per Resend über den Worker `worker/index.ts`); an seit 17.12.2026
+  (`KONTAKT.aktiv`; AGENTS.md, Rezept 14)
 
 Pflegen per „Datei rein, Block da“: siehe **[AGENTS.md](AGENTS.md)**.
 
@@ -104,7 +107,7 @@ Slide auf Pflaume (`#1B1036`), oben füllt sich die Story-Leiste beim Scrollen, 
 |---|---|---|
 | Hero, 03 Schluss mit Suchen, Schluss | Violett `#5B2BE0`, weiße Schrift (7,3:1); in 03 der Stoppuhr-Vergleich als weißer Sticker | `slide-violett` |
 | 01 Kennst du das?, 07 Preis | Teal `#14B8A6` mit Schein `#2DD4BF`, Schrift Pflaume (6,8:1); Sticker mit Weiß auf `#0F766E` (5,5:1) | `slide-teal` |
-| 02 Lösung, 06 Daten, 09 Regal | Flieder `#EDE7FF` | `slide-flieder` |
+| 02 Lösung, 06 Daten, 09 Regal, 10 Schreib uns (Kontaktformular, Felder weiß) | Flieder `#EDE7FF` | `slide-flieder` |
 | 04 Ablauf | Pflaume hell `#2A1A52`, weiße Schrift | `slide-dunkel` |
 | 05 Funktionen, 08 FAQ, Steckbrief | Weiß | `slide-weiss` |
 
@@ -144,7 +147,11 @@ src/
 public/og/            Vorschaubilder fürs Teilen (je Sprache); public/favicon.svg + PNG-Icons (beides: npm run og)
 public/_redirects     alte Pfade der Rechtstexte (für Cloudflare)
 redirects/            psm-regurk-ie.json: Weiterleitungsliste psm.regurk.ie → paketshopmanager.app
-scripts/              og-bilder.mjs, pruefen.mjs, schrift-ru.py, schrift-hy.py, schrift-vi.py (Schrift-Untermengen)
+scripts/              og-bilder.mjs, pruefen.mjs, schrift-ru.py, schrift-hy.py, schrift-vi.py (Schrift-Untermengen),
+                      resend-attrappe.mjs (lokale Resend-Attrappe für wrangler dev)
+worker/               Cloudflare Worker nur für /api/kontakt: index.ts (Einstieg), kontakt.ts (Turnstile prüfen, Mail per
+                      Resend), index.test.mjs (npm run test:worker)
+wrangler.jsonc        Live-Worker (statische Dateien + /api/*); wrangler.vorschau.jsonc für die Vorschau mit Kontaktformular
 docs/screenshots/     Screenshots der Prüfung
 ```
 

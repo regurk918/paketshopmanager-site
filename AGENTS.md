@@ -156,7 +156,7 @@ Neuer Landepfad: neuen Ordner `src/content/reels/de/<pfad>/index.md` mit `title`
 (die 3 Buchstaben, die wie ein Suchtreffer markiert werden, müssen wörtlich in `h1` stehen; auf Arabisch nur ganze Wörter,
 sonst zerreißt die verbundene Schrift; auf Vietnamesisch ganze Silben), `subline`, `ct` (≤ 30 Zeichen), `utm_campaign`;
 dazu die sechs Textdateien `src/content/reels/<en|tr|ar|ru|hy|vi>/<pfad>.md`. Danach `npm run og` für die Vorschaubilder
-aller Sprachen. Reservierte Namen: regal, qr, 404, tr, ar, en, ru, hy, vi, de, og, datenschutz, agb, support, impressum, privacy, terms.
+aller Sprachen. Reservierte Namen: regal, qr, 404, tr, ar, en, ru, hy, vi, de, og, datenschutz, agb, support, impressum, privacy, terms, kontakt, api.
 
 ## 3. Hero-Clip für `/` oder Erklärvideo für Slide 04 („Vom Eingang bis zur Abholung“)
 
@@ -485,3 +485,83 @@ Hero „Nhập 3 chữ cái. Thấy ngay bưu kiện.“; „Số quay vòng“ 
 „Ghi sai?“ für „Falsch erfasst?“. Zweite Lesung (blinde Rückübersetzung ins Deutsche und Abgleich mit der App,
 kein Muttersprachler) am 17.12.2026: Bedeutung, Preise und Bedingungen stimmen; angeglichen wurden „nhập từ tệp“,
 „bằng tay“, „tính năng“, „ghi sai“, „chọn gói đăng ký“ und die iPhone-Menünamen.
+
+## 14. Kontaktformular (`/kontakt/` und Slide 10): Schalter, Vorschau, Worker, Secrets
+
+**Stand: an** (seit 17.12.2026). Der Anwalt hat den Datenschutztext freigegeben (Entwurf:
+`Konzepte/datenschutz-kontaktformular-entwurf.md`); er steht als Abschnitt 14 in `src/recht/de|en/privacy.html`
+(Folgeänderungen in 2, 5, 6, 7 und 10, siehe `src/recht/LIESMICH.md`). Für den Live-Betrieb brauchen beide Secrets
+am Live-Worker (unten); ohne sie antwortet `/api/kontakt` mit 503 und das Formular meldet einen Fehler mit der Adresse.
+
+**Schalter.** `KONTAKT.aktiv` in `src/config/site.ts`, im Code `true`. Aus (`false`) heißt: keine Seite `/kontakt/`,
+keine Slide 10, kein Link darauf (Footer, Support-Seiten), das Turnstile-Script steht auf keiner Seite. Ein Build mit
+`KONTAKT_VORSCHAU=1` schaltet es auch bei `false` ein (für die Vorschau-Worker). `npm run pruefen` liest die Stellung
+aus `site.ts`.
+
+**Was an ist:** `/kontakt/` in allen sieben Sprachen (Story-Design, `noindex`, nicht in der Sitemap) zum direkten
+Verlinken, dasselbe Formular als **Slide 10 „Schreib uns“** am Ende der Startseite und der Reel-Landepfade (Flieder,
+nach dem Schluss-CTA, vor dem Steckbrief, Anker `#kontakt`, Story-Leiste: 12 Segmente für 12 Slides), Link „Kontakt“
+im Footer jeder Seite, Kasten „Lieber gleich hier schreiben?“ unter dem Text der Support-Seiten (außerhalb des
+Rechtstexts). Texte: Block `kontakt` in `src/i18n/<sprache>.ts` (per du, auf Deutsch keine Gedankenstriche). Formular:
+`src/components/KontaktFormular.astro` (Präfix der ids als `kennung`: `k` auf `/kontakt/`, `ks` in der Slide; jedes
+Formular einer Seite hat eigenen Zustand), Seite: `KontaktSeite.astro`, Slide: `KontaktAbschnitt.astro`. Ohne
+JavaScript stehen statt des Formulars nur `support@` und `hallo@`; lädt Turnstile nicht, kommen die Adressen dazu.
+Turnstile (Script von `challenges.cloudflare.com`) lädt erst beim ersten Klick oder Fokus im Formular, nie beim Öffnen
+oder Scrollen der Seite (Abschnitt 8: sonst kein Fremd-Request); der Code dafür steht nur auf Seiten mit Formular.
+
+**Worker.** `worker/index.ts` (Einstieg; nur der Standard-Export, jeder weitere Export gälte der Workers-Laufzeit als
+eigener Einstiegspunkt) mit der Logik in `worker/kontakt.ts` läuft neben den statischen Dateien;
+`assets.run_worker_first: ["/api/*"]` schickt nur `/api/*` dorthin, jede andere Anfrage bleibt eine kostenlose
+Asset-Anfrage. `POST /api/kontakt` (JSON oder
+form-encoded): Herkunft (Origin = eigene Seite), Größe (16 KB), Honigtopf `website` (gefüllt → „ok“, aber kein
+Versand), Felder (Name ≤ 100, E-Mail Pflicht, Nachricht 10 bis 3000 Zeichen), Turnstile bei Cloudflare (`success`,
+`hostname` in `ERLAUBTE_HOSTS`, `action` = `kontakt`), dann Resend an `support@paketshopmanager.app` mit Reply-To des
+Absenders, Betreff „Kontaktformular: <erste 60 Zeichen>“, nur Text. Antworten als JSON mit `fehler`-Code (400, 403,
+405, 413, 415, 429, 502, 503). Nichts wird gespeichert, geloggt werden nur Fehlercodes, keine Antwort an den Absender.
+Ohne die beiden Secrets antwortet der Endpunkt mit 503 (so bleibt er auf dem Live-Worker aus). Ein Ratenlimit je IP
+nutzt der Worker, wenn die Bindung `KONTAKT_LIMIT` existiert; sie ist nicht eingeschaltet, weil die Cloudflare-Doku
+nicht sagt, ob es sie im Workers-Free-Plan gibt (Beispiel auskommentiert in `wrangler.vorschau.jsonc`).
+Neuer Hostname fürs Widget (z. B. `www.`): im Turnstile-Dashboard eintragen und in `ERLAUBTE_HOSTS` ergänzen.
+
+**Secrets** (nie ins Repo, nie in `.env` dieses Ordners): `RESEND_API_KEY` (Resend, Sending access für
+paketshopmanager.app) und `TURNSTILE_SECRET_KEY` (Turnstile-Widget, Secret key). Der Site-Key ist öffentlich und steht
+in `KONTAKT.turnstileSiteKey`.
+
+**Vorschau veröffentlichen** (Worker `paketshopmanager-vorschau`; für `paketshopmanager-vorschau-110` an alle drei
+`wrangler`-Befehle `--name paketshopmanager-vorschau-110` hängen und dessen `SITE_URL` nehmen):
+
+```bash
+KONTAKT_VORSCHAU=1 SITE_URL=https://paketshopmanager-vorschau.regurk.workers.dev BASE_PATH=/ npm run build
+npx wrangler secret put RESEND_API_KEY -c wrangler.vorschau.jsonc          # einmal je Worker, fragt nach dem Wert
+npx wrangler secret put TURNSTILE_SECRET_KEY -c wrangler.vorschau.jsonc    # einmal je Worker
+npx wrangler deploy -c wrangler.vorschau.jsonc
+```
+
+`wrangler.vorschau.jsonc` verlangt beide Secrets (`secrets.required`): Fehlen sie, bricht `wrangler deploy` ab.
+`wrangler.jsonc` (Live) verlangt sie absichtlich nicht, damit `npm run deploy` auch mit ausgeschaltetem Formular geht.
+
+**Prüfen.** `npm run pruefen` prüft die Stellung aus `site.ts`: an (heute) Formular, Slide 10 in jeder Sprache
+(Stelle, Story-Leiste, eindeutige ids, Turnstile erst bei Benutzung, axe, 360 px, `/ar/`), aus kein `/kontakt/`, keine
+Slide, keine Links, kein Turnstile. Steht der Schalter auf `false`, die Vorschau mit derselben Variable bauen und prüfen:
+
+```bash
+KONTAKT_VORSCHAU=1 SITE_URL=https://regurk918.github.io BASE_PATH=/paketshopmanager-site npm run build
+SITE_URL=https://regurk918.github.io BASE_PATH=/paketshopmanager-site npx astro preview --port 4321 --host 127.0.0.1
+KONTAKT_VORSCHAU=1 npm run pruefen      # Turnstile und /api/kontakt als Attrappen: Labels, Fehler, Erfolg, Fokus, axe, 360 px
+npm run test:worker                     # Worker: Felder, Honigtopf, Herkunft, Turnstile, Resend-Anfrage (ohne Netz)
+npm run check:worker                    # Typprüfung des Workers
+```
+
+**Lokal testen mit `wrangler dev`** (echtes Formular, nichts geht raus): Turnstile mit den offiziellen Test-Keys
+(Site-Key `1x00000000000000000000AA` besteht immer, `2x00000000000000000000AB` scheitert; Secret
+`1x0000000000000000000000000000000AA` besteht, `2x0000000000000000000000000000000AA` scheitert; mit Test-Secret meldet
+Cloudflare den Host `example.com`, den der Worker nur dann akzeptiert) und die Resend-Attrappe statt Resend.
+`RESEND_API_URL` gilt nur für `localhost`/`127.0.0.1`. Braucht Internet (Turnstile-Script und siteverify).
+
+```bash
+KONTAKT_VORSCHAU=1 TURNSTILE_SITE_KEY=1x00000000000000000000AA BASE_PATH=/ npm run build
+npm run resend-attrappe &               # http://127.0.0.1:8789/emails, legt Mails in .tmp/resend-attrappe/ ab
+TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA RESEND_API_KEY=re_attrappe \
+  npx wrangler dev -c wrangler.vorschau.jsonc --port 8787 --var RESEND_API_URL:http://127.0.0.1:8789/emails
+# dann http://localhost:8787/kontakt/ öffnen und absenden
+```

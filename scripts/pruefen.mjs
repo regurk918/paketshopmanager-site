@@ -8,6 +8,9 @@
 // BILDER=1 legt Screenshots in docs/screenshots/ ab (Sprachen in docs/screenshots/sprachen/).
 // Alle Abschnitte laufen für Deutsch, Englisch, Türkisch, Arabisch (rechts-nach-links), Russisch, Armenisch und
 // Vietnamesisch.
+// Kontaktformular (AGENTS.md, Rezept 14): Die Prüfung liest KONTAKT.aktiv aus src/config/site.ts. Steht er auf false,
+// wird ein Build mit KONTAKT_VORSCHAU=1 auch mit KONTAKT_VORSCHAU=1 geprüft (KONTAKT_VORSCHAU=1 npm run pruefen); sonst
+// erwartet die Prüfung den Schalter aus (kein /kontakt/, keine Slide, keine Links, kein Turnstile).
 import { chromium } from 'playwright';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
@@ -36,8 +39,14 @@ const HY_ERLAUBT = [];
  *  Anrede als „bạn“ (wie die Build-Regel in src/integrations/inhalt-pruefung.mjs). Dazu muss jeder Text NFC sein. */
 const VIETNAMESISCH = /[ăâđêôơưĂÂĐÊÔƠƯ\u1EA0-\u1EF9àáảãạèéẻẽẹìíỉĩịòóỏõọùúủũụỳýỷỹỵ]/u;
 const VI_ANREDE = /(?<!\p{L})(?:quý khách|quý vị|anh\s*(?:\/|,|hoặc|và)?\s*chị|chị|ông\s*(?:\/|,|hoặc|và)?\s*bà|ông|bà|các bạn|ngài)(?!\p{L})/iu;
-/** Alle Seitentypen: Startseite, Reel-Landepfade, Regal-Seite, QR-Weiche, 404. */
-const SEITEN_DE = ['/', '/schlange/', '/paketberg/', '/preis/', '/regal/2/', '/qr/', '/gibt-es-nicht/'];
+/** Kontaktformular an? Wie der Build: Schalter KONTAKT.aktiv in src/config/site.ts oder KONTAKT_VORSCHAU=1 (dann beim
+ *  Bauen und hier). */
+const KONTAKT_IM_CODE = /aktiv:\s*\(true as boolean\)/.test(readFileSync(resolve(import.meta.dirname, '../src/config/site.ts'), 'utf8'));
+const KONTAKT = KONTAKT_IM_CODE || /^(1|true|yes|ja)$/i.test((process.env.KONTAKT_VORSCHAU || '').trim());
+/** Alle Seitentypen: Startseite, Reel-Landepfade, Regal-Seite, QR-Weiche, 404 (und das Kontaktformular, wenn an). */
+const SEITEN_DE = ['/', '/schlange/', '/paketberg/', '/preis/', '/regal/2/', '/qr/', '/gibt-es-nicht/', ...(KONTAKT ? ['/kontakt/'] : [])];
+/** Turnstile (Cloudflare): darf nur auf /kontakt/ vorkommen. */
+const TURNSTILE = 'challenges.cloudflare.com/turnstile';
 const SEITEN = SPRACHEN.flatMap((l) => SEITEN_DE.map((x) => vor(l) + x));
 /** Rechtstexte: Deutsch, Englisch und das eine zweisprachige Impressum. */
 const RECHT_SEITEN = ['/datenschutz/', '/agb/', '/support/', '/impressum/', '/en/privacy/', '/en/terms/', '/en/support/'];
@@ -134,7 +143,9 @@ async function seite(ctx, pfad) {
   p.on('console', (m) => {
     // Die absichtlich aufgerufene unbekannte Seite meldet ihren eigenen 404 – das ist gewollt.
     const erwartet404 = pfad.includes('/gibt-es-nicht/') && /status of 404/.test(m.text());
-    if (m.type() === 'error' && !erwartet404 && !/ERR_FAILED|ERR_BLOCKED|ERR_ABORTED|net::/.test(m.text())) fehlerKonsole.push(`${pfad}: ${m.text()}`);
+    // Auf /kontakt/ antwortet die Attrappe des Workers absichtlich mit Fehlern (Abschnitt 7f).
+    const erwartetKontakt = pfad.endsWith('/kontakt/') && /status of (400|403|429|502)/.test(m.text());
+    if (m.type() === 'error' && !erwartet404 && !erwartetKontakt && !/ERR_FAILED|ERR_BLOCKED|ERR_ABORTED|net::/.test(m.text())) fehlerKonsole.push(`${pfad}: ${m.text()}`);
   });
   await gehe(p, pfad);
   return p;
@@ -178,6 +189,9 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
   const jeSprache = Object.fromEntries(SPRACHEN.map((l) => [l, 0]));
   const sprachFehler = [];
   const kontaktFehler = [];
+  const formularFehler = [];
+  /** Je Seite: steht das Formular darauf, steht der Turnstile-Code im HTML, welche Scripts lädt sie. */
+  const seitenFormular = [];
   const hyFehler = [];
   let hyTexte = 0;
   let hySeiten = 0;
@@ -219,6 +233,12 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
         mailtos: [...document.querySelectorAll('a[href^="mailto:"]')].map((a) => a.getAttribute('href')),
         fussMail: document.querySelector('.fuss-links a[href^="mailto:"]')?.getAttribute('href') || '',
         alteAdresse: document.documentElement.outerHTML.includes('psm@regurk.ie'),
+        // Kontaktformular: Links auf /kontakt/, Link im Footer, Turnstile im HTML (das Script selbst lädt erst bei Benutzung)
+        kontaktLinks: [...document.querySelectorAll('a[href]')].map((a) => new URL(a.href).pathname).filter((x) => /\/kontakt\/$/.test(x)),
+        fussKontakt: document.querySelector('.fuss-links a[data-kontakt-link]')?.getAttribute('href') || '',
+        turnstile: document.documentElement.outerHTML.includes('challenges.cloudflare.com/turnstile'),
+        formular: !!document.querySelector('[data-kontakt-form]'),
+        scripts: [...document.querySelectorAll('script[src]')].map((x) => abs(x.getAttribute('src'))),
         // Alle Texte der Seite, die ein Mensch liest oder hört: Textknoten, Titel, Meta-Beschreibungen, Alt- und
         // ARIA-Texte, Platzhalter und die Texte, die das Script aus data-*-Attributen einsetzt.
         texte: [
@@ -276,6 +296,13 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
     // Kontakt: Footer überall hallo@ (allgemein); support@ nur für technische Hilfe; die alte Adresse nirgends mehr.
     if (daten.fussMail !== 'mailto:hallo@paketshopmanager.app') kontaktFehler.push(`${pfad}: Footer ${daten.fussMail}`);
     if (daten.alteAdresse) kontaktFehler.push(`${pfad}: alte Adresse psm@regurk.ie`);
+    // Kontaktformular: aus = kein Link auf /kontakt/; an = im Footer jeder Seite, in der Sprache der Seite
+    // (auf englischen Rechtsseiten Englisch, auf deutschen Deutsch).
+    seitenFormular.push({ pfad, formular: daten.formular, html: daten.turnstile, scripts: daten.scripts.map((x) => x.replace(/^https:\/\/regurk918\.github\.io/, LOKAL)) });
+    if (!KONTAKT && daten.kontaktLinks.length) formularFehler.push(`${pfad}: Link auf ${daten.kontaktLinks[0]}`);
+    if (KONTAKT && new URL(daten.fussKontakt || '/', LOKAL).pathname.replace(BASIS_PFAD, '') !== vor(pfad === '/impressum/' ? 'de' : sprache) + '/kontakt/') {
+      formularFehler.push(`${pfad}: Footer-Kontaktlink „${daten.fussKontakt}“`);
+    }
     if (!daten.ogLocale.startsWith(sprache)) sprachFehler.push(`${pfad}: og:locale ${daten.ogLocale}`);
     for (const l of daten.links) {
       const ohneAnker = l.split('#')[0];
@@ -306,6 +333,37 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
     }
   }
   pruefe(`Alle ${ressourcen.size} Bilder/Scripts/Schriften/Icons erreichbar`, kaputt === 0);
+  // Formular auf /kontakt/ und als Slide 10 der Startseite und der Reel-Landepfade, in jeder Sprache. Der Code, der
+  // Turnstile nachlädt, steht nur auf Seiten mit Formular (im HTML oder in einem ihrer Scripts); geladen wird das
+  // Turnstile-Script erst bei Benutzung (Abschnitt 7f misst das an jeder Formular-Seite).
+  const jsMitTurnstile = new Set();
+  for (const r of [...ressourcen].filter((x) => x.startsWith(LOKAL) && x.endsWith('.js'))) {
+    if ((await (await fetch(r)).text()).includes(TURNSTILE)) jsMitTurnstile.add(r);
+  }
+  const sollFormular = KONTAKT ? SPRACHEN.flatMap((l) => ['/', '/schlange/', '/paketberg/', '/preis/', '/kontakt/'].map((x) => vor(l) + x)) : [];
+  const mitFormular = seitenFormular.filter((x) => x.formular).map((x) => x.pfad);
+  pruefe(
+    KONTAKT
+      ? `Kontaktformular auf genau ${sollFormular.length} Seiten: /kontakt/, Startseite und Reel-Landepfade in jeder Sprache`
+      : 'Schalter aus: Kontaktformular auf keiner Seite',
+    mitFormular.sort().join() === sollFormular.sort().join(),
+    mitFormular.join(' '),
+  );
+  const turnstileFalsch = seitenFormular.filter((x) => (x.html || x.scripts.some((s) => jsMitTurnstile.has(s))) !== x.formular).map((x) => x.pfad);
+  pruefe(
+    KONTAKT
+      ? 'Turnstile-Code nur auf Seiten mit Kontaktformular (im HTML oder in ihren Scripts), auf allen anderen nicht'
+      : 'Schalter aus: Turnstile auf keiner Seite und in keinem Script',
+    turnstileFalsch.length === 0 && (KONTAKT || jsMitTurnstile.size === 0),
+    turnstileFalsch.slice(0, 6).join(' '),
+  );
+  pruefe(
+    KONTAKT
+      ? `Kontaktformular: Footer jeder Seite verlinkt /kontakt/ in ihrer Sprache (${gesehen.size} Seiten)`
+      : `Schalter aus: kein Link auf /kontakt/ (${gesehen.size} Seiten)`,
+    formularFehler.length === 0,
+    formularFehler.slice(0, 4).join(' ; '),
+  );
   pruefe(`lang, dir, canonical, hreflang (${SPRACHEN.length} + x-default), og:locale, Store- und Rechtslinks passen zur Sprache (${gesehen.size} Seiten)`, sprachFehler.length === 0, sprachFehler.slice(0, 4).join(' ; '));
   pruefe(
     `Armenisch: kein lateinisches „?“ oder „!“ in armenischem Text, keine höfliche Anrede դուք/Ձեր/ձեզ/եք (${hySeiten} Seiten, ${hyTexte} Texte samt Alt-, ARIA- und Meta-Texten)`,
@@ -328,8 +386,8 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
   const erlaubtExtern = [
     /^https:\/\/apps\.apple\.com\/(de\/)?app\/paketshop-manager\/id6777671866\?/,
     /^https:\/\/play\.google\.com\/store\/apps\/details\?id=com\.paketshop\.manager&hl=(de|en|tr|ar|ru|hy|vi)&referrer=/,
-    // Nur aus den Rechtstexten (Datenschutzerklärung 5.1 und 13):
-    /^https:\/\/(www\.apple\.com\/legal\/privacy\/|policies\.google\.com\/privacy|www\.dataprotection\.ie\/?)$/,
+    // Nur aus den Rechtstexten (Datenschutzerklärung 5.1, 13 und 14.2):
+    /^https:\/\/(www\.apple\.com\/legal\/privacy\/|policies\.google\.com\/privacy|www\.dataprotection\.ie\/?|www\.cloudflare\.com\/turnstile-privacy-policy\/)$/,
     /^mailto:(hallo|support)@paketshopmanager\.app$/,
   ];
   const unbekannt = [...extern].filter((x) => !erlaubtExtern.some((m) => m.test(x)));
@@ -453,8 +511,8 @@ for (const l of SPRACHEN) {
     };
   });
   pruefe(
-    `Slide 03 „${n.titel}“ da, Nummern 01–09 der Reihe nach, 4 Karten, Kernsatz`,
-    s.nr === '03' && s.titel === n.titel && s.reihenfolge === '01 02 03 04 05 06 07 08 09' && s.karten === 4 && s.kern === n.kern,
+    `Slide 03 „${n.titel}“ da, Nummern ${KONTAKT ? '01–10' : '01–09'} der Reihe nach, 4 Karten, Kernsatz`,
+    s.nr === '03' && s.titel === n.titel && s.reihenfolge === '01 02 03 04 05 06 07 08 09' + (KONTAKT ? ' 10' : '') && s.karten === 4 && s.kern === n.kern,
     `${s.nr} ${s.reihenfolge} ${s.karten}`,
   );
   const nachname = d.name.split(' ').pop();
@@ -993,7 +1051,7 @@ PRAEFIX = '';
   await startFaq.close();
   // Stand-Datum unverändert
   const dsgvo = await seite(ctx, '/datenschutz/');
-  pruefe('Datenschutzerklärung zeigt „Stand: 13. Dezember 2026“', (await dsgvo.locator('.recht-text .meta').innerText()).includes('Stand: 13. Dezember 2026'));
+  pruefe('Datenschutzerklärung zeigt „Stand: 17. Dezember 2026“', (await dsgvo.locator('.recht-text .meta').innerText()).includes('Stand: 17. Dezember 2026'));
   // Sprachwahl auf Rechtsseiten: Deutsch ↔ Englisch, Türkisch, Arabisch, Russisch, Armenisch und Vietnamesisch führen zur
   // englischen Fassung
   const ziele = await dsgvo.locator('.kopf .sprachwahl-liste a').evaluateAll(
@@ -1050,6 +1108,479 @@ PRAEFIX = '';
     await p.screenshot({ path: bild('recht/mobil-support-voll.jpg'), fullPage: true, type: 'jpeg', quality: 70 });
     await p.close();
     await c.close();
+  }
+}
+
+// ── 7f. Kontaktformular: Schalter, Seite, Links, Formular (Turnstile und Worker als Attrappen) ──────────────
+// Der Worker (worker/index.ts) hat eigene Tests (npm run test:worker). Hier zählt die Seite: Labels, Fehler und
+// Erfolg in der Sprache der Seite, Fokus, gesperrter Knopf beim Senden, Turnstile erst bei Benutzung, ohne
+// JavaScript nur die Adressen, axe, rechts-nach-links, 360 px.
+{
+  const KONTAKT_SEITEN = SPRACHEN.map((l) => vor(l) + '/kontakt/');
+  if (!KONTAKT) {
+    const status = await Promise.all(KONTAKT_SEITEN.map(async (x) => (await fetch(BASIS + x)).status));
+    pruefe('Schalter aus: /kontakt/ gibt es in keiner Sprache (404)', status.every((x) => x === 404), status.join());
+    const c = await kontext({ ua: WINDOWS, breite: 1280, hoehe: 900 });
+    for (const pfad of ['/support/', '/en/support/']) {
+      const p = await seite(c, pfad);
+      pruefe(`Schalter aus: ${pfad} ohne Verweis aufs Kontaktformular`, (await p.locator('[data-kontakt-link], .recht-kontakt').count()) === 0);
+      await p.close();
+    }
+    await c.close();
+  } else {
+    const TOKEN = 'XXXX.DUMMY.TOKEN.XXXX';
+    /** Stellt sich wie api.js von Turnstile (render=explicit&onload=…): Widget mit 300 px Mindestbreite und 65 px Höhe
+     *  wie size „flexible“, Token nach 50 ms, reset liefert einen neuen. */
+    const attrappe = () => {
+      const w = window;
+      w.__ts = { render: 0, reset: 0, remove: 0, optionen: null };
+      w.turnstile = {
+        render(el, o) {
+          w.__ts.render++;
+          w.__ts.optionen = { sitekey: o.sitekey, action: o.action, language: o.language, size: o.size };
+          const box = document.createElement('div');
+          box.style.cssText = 'min-width:300px;width:100%;height:65px;border:1px solid #767676;background:#fafafa';
+          const f = document.createElement('iframe');
+          f.title = 'Cloudflare Turnstile (Attrappe)';
+          f.style.cssText = 'border:0;width:100%;height:100%';
+          box.append(f);
+          el.append(box);
+          w.__ts.cb = o.callback;
+          setTimeout(() => o.callback('XXXX.DUMMY.TOKEN.XXXX'), 50);
+          return 'w1';
+        },
+        reset() {
+          w.__ts.reset++;
+          setTimeout(() => w.__ts.cb('XXXX.DUMMY.TOKEN.XXXX'), 50);
+        },
+        remove() {
+          w.__ts.remove++;
+        },
+      };
+      const m = document.currentScript && document.currentScript.src.match(/onload=([\w$]+)/);
+      if (m && typeof w[m[1]] === 'function') w[m[1]]();
+    };
+    /** Kontext mit Attrappen: Turnstile-Script und /api/kontakt (Antworten der Reihe nach aus `antworten`). */
+    async function formularKontext(opts = {}) {
+      const c = await kontext({ ua: IPHONE, breite: 360, hoehe: 780, ...opts });
+      const log = { turnstile: 0, anfragen: [] };
+      const antworten = [];
+      await c.route(/challenges\.cloudflare\.com\/turnstile\/v0\/api\.js/, (r) => {
+        log.turnstile++;
+        r.fulfill({ status: 200, contentType: 'text/javascript', body: `(${attrappe.toString()})();` });
+      });
+      await c.route(/\/api\/kontakt$/, async (r) => {
+        const q = r.request();
+        log.anfragen.push({ methode: q.method(), url: q.url(), art: q.headers()['content-type'], body: q.postDataJSON() });
+        const [status, body, pause = 0] = antworten.shift() || [200, { ok: true }];
+        if (pause) await new Promise((x) => setTimeout(x, pause));
+        r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+      });
+      return { c, log, antworten };
+    }
+    const axeKontakt = async (p) => {
+      if (!(await p.evaluate(() => !!window.axe))) await p.addScriptTag({ content: AXE });
+      return p.evaluate(async () => {
+        const e = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } });
+        return e.violations.map((v) => `${v.id} (${v.nodes.length}): ${v.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(' | ')}`);
+      });
+    };
+    const ueberlauf = (p) =>
+      p.evaluate(() => [
+        document.documentElement.scrollWidth - innerWidth,
+        ...[...document.querySelectorAll('main *')]
+          .filter((e) => {
+            const r = e.getBoundingClientRect();
+            return r.width > 0 && (r.right > innerWidth + 1 || r.left < -1) && !e.closest('.falle');
+          })
+          .slice(0, 2)
+          .map((e) => `${e.tagName.toLowerCase()}.${e.className}`),
+      ]);
+    const aktiv = (p) => p.evaluate(() => document.activeElement?.id || document.activeElement?.tagName.toLowerCase() || '');
+
+    for (const l of SPRACHEN) {
+      PRAEFIX = `[${l}] `;
+      const k = T[l].kontakt;
+      const pfad = vor(l) + '/kontakt/';
+      const { c, log, antworten } = await formularKontext();
+      const p = await seite(c, pfad);
+      const fehler = [];
+      // Aufbau: Labels in der Sprache der Seite, Honigtopf unsichtbar und nicht erreichbar, Adressen ausgeblendet
+      const aufbau = await p.evaluate(() => {
+        const label = (id) => document.querySelector(`label[for="${id}"]`)?.textContent.replace(/\s+/g, ' ').trim();
+        const falle = document.querySelector('#k-website');
+        return {
+          name: label('k-name'),
+          email: label('k-email'),
+          nachricht: label('k-nachricht'),
+          falleVersteckt: !!falle.closest('[aria-hidden="true"]') && falle.tabIndex === -1 && falle.closest('.falle').getBoundingClientRect().width <= 1,
+          formSichtbar: document.querySelector('[data-kontakt-form]').offsetHeight > 0,
+          adressenSichtbar: document.querySelector('[data-kontakt-ersatz]').offsetHeight > 0,
+          pflicht: ['k-email', 'k-nachricht'].every((id) => document.getElementById(id).required),
+          datenschutz: document.querySelector('.kontakt-datenschutz').textContent,
+          datenschutzLink: new URL(document.querySelector('.kontakt-datenschutz a').href).pathname,
+          titel: document.title,
+        };
+      });
+      if (aufbau.name !== `${k.name} (${k.freiwillig})` || aufbau.email !== k.email || aufbau.nachricht !== k.nachricht) {
+        fehler.push(`Labels: ${aufbau.name} | ${aufbau.email} | ${aufbau.nachricht}`);
+      }
+      if (!aufbau.falleVersteckt) fehler.push('Honigtopf sichtbar oder erreichbar');
+      if (!aufbau.formSichtbar || aufbau.adressenSichtbar) fehler.push('mit JavaScript: Formular sichtbar, Adressen ausgeblendet');
+      if (!aufbau.pflicht) fehler.push('Pflichtfelder ohne required');
+      if (!/Resend/.test(aufbau.datenschutz) || !/Cloudflare Turnstile/.test(aufbau.datenschutz)) fehler.push('Datenschutz-Hinweis ohne Resend/Turnstile');
+      if (aufbau.datenschutzLink.replace(BASIS_PFAD, '') !== (l === 'de' ? '/datenschutz/' : '/en/privacy/')) fehler.push(`Datenschutz-Link ${aufbau.datenschutzLink}`);
+      pruefe(`Kontaktformular ${pfad}: Labels, Pflichtfelder, Honigtopf versteckt, Datenschutz-Hinweis mit Link`, fehler.length === 0, fehler.join(' ; '));
+      pruefe(`${pfad}: Turnstile lädt nicht beim Öffnen der Seite (erst bei Benutzung)`, log.turnstile === 0, String(log.turnstile));
+
+      // Leer absenden: Fehler am Feld, Fokus aufs erste falsche Feld, keine Anfrage
+      await p.locator('[data-knopf]').click();
+      await p.waitForTimeout(200);
+      const leer = await p.evaluate(() => ({
+        email: document.getElementById('k-email-fehler').textContent,
+        nachricht: document.getElementById('k-nachricht-fehler').textContent,
+        invalid: [...document.querySelectorAll('[aria-invalid="true"]')].map((e) => e.id).join(),
+      }));
+      pruefe(
+        `${pfad}: leer absenden → Fehler in der Sprache der Seite, Fokus auf E-Mail, nichts verschickt`,
+        leer.email === k.fehler.emailLeer && leer.nachricht === k.fehler.nachrichtKurz && leer.invalid === 'k-email,k-nachricht' && (await aktiv(p)) === 'k-email' && log.anfragen.length === 0,
+        `${leer.email} | ${leer.nachricht} | ${leer.invalid} | ${await aktiv(p)}`,
+      );
+      const axeFehler = await axeKontakt(p);
+      pruefe(`axe WCAG 2.2 AA ohne Verstoß: ${pfad}, Feldfehler`, axeFehler.length === 0, axeFehler.join(' ; '));
+      await p.fill('#k-email', 'name@beispiel');
+      await p.locator('[data-knopf]').click();
+      pruefe(`${pfad}: unvollständige E-Mail-Adresse wird erkannt`, (await p.textContent('#k-email-fehler')) === k.fehler.emailFalsch);
+
+      // Turnstile wurde durch die Benutzung geladen, mit den richtigen Optionen
+      await p.waitForTimeout(150);
+      const ts = await p.evaluate(() => window.__ts && { render: window.__ts.render, ...window.__ts.optionen });
+      pruefe(
+        `${pfad}: Turnstile nach der ersten Eingabe geladen (action „kontakt“, size „flexible“, Site-Key gesetzt)`,
+        log.turnstile === 1 && ts?.render === 1 && ts.action === 'kontakt' && ts.size === 'flexible' && /^\S{10,}$/.test(ts.sitekey || ''),
+        JSON.stringify(ts),
+      );
+
+      // Gültig ausfüllen, Server lehnt Turnstile ab (verzögert): Knopf gesperrt, dann Meldung, Fokus, neues Widget-Token
+      await p.fill('#k-name', 'Ayşe Yılmaz');
+      await p.fill('#k-email', 'ayse@example.org');
+      await p.fill('#k-nachricht', 'Hallo, wie lege ich ein zweites Regal an?');
+      antworten.push([403, { ok: false, fehler: 'captcha' }, 500]);
+      await p.locator('[data-knopf]').click();
+      await p.waitForTimeout(150);
+      const waehrend = await p.evaluate(() => {
+        const b = document.querySelector('[data-knopf]');
+        return { gesperrt: b.disabled, text: b.textContent, busy: document.querySelector('[data-kontakt-form]').getAttribute('aria-busy') };
+      });
+      await p.waitForTimeout(700);
+      const danach = await p.evaluate(() => ({
+        meldung: document.querySelector('[data-meldung]').textContent,
+        frei: !document.querySelector('[data-knopf]').disabled,
+        reset: window.__ts.reset,
+      }));
+      pruefe(
+        `${pfad}: beim Senden Knopf gesperrt („${k.sendet}“), Ablehnung durch Turnstile → Meldung mit Fokus, Knopf wieder frei, neue Prüfung`,
+        waehrend.gesperrt && waehrend.text === k.sendet && waehrend.busy === 'true' && danach.meldung === k.fehler.captcha && danach.frei && danach.reset === 1 && (await aktiv(p)) === 'p',
+        `${JSON.stringify(waehrend)} ${JSON.stringify(danach)} ${await aktiv(p)}`,
+      );
+      const axeMeldung = await axeKontakt(p);
+      pruefe(`axe WCAG 2.2 AA ohne Verstoß: ${pfad}, Meldung`, axeMeldung.length === 0, axeMeldung.join(' ; '));
+      const breit = await ueberlauf(p);
+      pruefe(`${pfad}: mit Widget und Meldung nicht breiter als das Handy (360 px)`, breit[0] <= 0 && breit.length === 1, breit.join(' '));
+
+      if (l === 'de') {
+        // Versand scheitert: Meldung nennt die Support-Adresse. Feldfehler vom Server landen am Feld.
+        await p.waitForTimeout(150);
+        antworten.push([502, { ok: false, fehler: 'versand' }]);
+        await p.locator('[data-knopf]').click();
+        await p.waitForTimeout(400);
+        const versand = await p.textContent('[data-meldung]');
+        pruefe('/kontakt/: Versand scheitert → Meldung mit support@paketshopmanager.app', versand === k.fehler.versand.replace('{email}', 'support@paketshopmanager.app'), versand);
+        await p.waitForTimeout(150);
+        antworten.push([400, { ok: false, fehler: 'ungueltig', felder: { email: 'falsch' } }]);
+        await p.locator('[data-knopf]').click();
+        await p.waitForTimeout(400);
+        pruefe(
+          '/kontakt/: Feldfehler vom Server → Meldung am Feld, Fokus dort',
+          (await p.textContent('#k-email-fehler')) === k.fehler.emailFalsch && (await aktiv(p)) === 'k-email',
+          await aktiv(p),
+        );
+        await p.waitForTimeout(150);
+        antworten.push([429, { ok: false, fehler: 'zu_viele' }]);
+        await p.locator('[data-knopf]').click();
+        await p.waitForTimeout(400);
+        pruefe('/kontakt/: zu viele Nachrichten (429) → eigene Meldung', (await p.textContent('[data-meldung]')) === k.fehler.zuViele);
+        await p.waitForTimeout(150);
+      }
+
+      // Erfolg: Dank in der Sprache der Seite mit der Adresse, Fokus auf der Überschrift, Formular weg
+      const vorher = log.anfragen.length;
+      antworten.push([200, { ok: true }]);
+      await p.locator('[data-knopf]').click();
+      await p.waitForTimeout(400);
+      const erfolg = await p.evaluate(() => ({
+        form: !document.querySelector('[data-kontakt-form]').hidden,
+        titel: document.querySelector('[data-danke] h2[data-danke-titel]').textContent,
+        text: document.querySelector('[data-danke-text]').textContent,
+        fokus: document.activeElement === document.querySelector('[data-danke] h2[data-danke-titel]'),
+        remove: window.__ts.remove,
+      }));
+      pruefe(
+        `${pfad}: Erfolg → „${k.danke}“ mit der Adresse, Fokus auf der Überschrift, Formular weg`,
+        !erfolg.form && erfolg.titel === k.danke && erfolg.text === k.dankeText.replace('{email}', l === 'ar' ? '\u2066ayse@example.org\u2069' : 'ayse@example.org') && erfolg.fokus && erfolg.remove === 1,
+        JSON.stringify(erfolg),
+      );
+      const a = log.anfragen.at(-1);
+      const sollBody = {
+        name: 'Ayşe Yılmaz',
+        email: 'ayse@example.org',
+        nachricht: 'Hallo, wie lege ich ein zweites Regal an?',
+        sprache: l,
+        seite: BASIS_PFAD + pfad,
+        website: '',
+        'cf-turnstile-response': TOKEN,
+      };
+      pruefe(
+        `${pfad}: Anfrage an den Worker: POST JSON auf ${BASIS_PFAD}/api/kontakt mit Sprache, Seite, Token und leerem Honigtopf`,
+        log.anfragen.length === vorher + 1 && a.methode === 'POST' && a.art === 'application/json' && new URL(a.url).pathname === BASIS_PFAD + '/api/kontakt' && JSON.stringify(a.body) === JSON.stringify(sollBody),
+        JSON.stringify(a),
+      );
+      const axeErfolg = await axeKontakt(p);
+      pruefe(`axe WCAG 2.2 AA ohne Verstoß: ${pfad}, Erfolg`, axeErfolg.length === 0, axeErfolg.join(' ; '));
+      if (BILDER) {
+        mkdirSync(join(bildOrdner, 'kontakt'), { recursive: true });
+        await p.screenshot({ path: bild(`kontakt/mobil-${l}-erfolg.png`) });
+      }
+      await p.close();
+      if (BILDER) {
+        const q = await seite(c, pfad);
+        await q.fill('#k-email', 'x');
+        await q.locator('[data-knopf]').click();
+        await q.waitForTimeout(300);
+        await q.screenshot({ path: bild(`kontakt/mobil-${l}-fehler.jpg`), fullPage: true, type: 'jpeg', quality: 70 });
+        await q.close();
+      }
+      await c.close();
+    }
+    PRAEFIX = '';
+
+    // Rechts nach links: Richtung der Seite, Labels rechts, E-Mail-Feld links-nach-rechts, aber rechtsbündig
+    {
+      const { c } = await formularKontext();
+      const p = await seite(c, '/ar/kontakt/');
+      const r = await p.evaluate(() => ({
+        dir: document.documentElement.dir,
+        label: getComputedStyle(document.querySelector('label[for="k-email"]')).direction,
+        feld: document.getElementById('k-email').dir,
+        ausrichtung: getComputedStyle(document.getElementById('k-email')).textAlign,
+      }));
+      pruefe('/ar/kontakt/: rechts nach links, E-Mail-Feld ltr und rechtsbündig', r.dir === 'rtl' && r.label === 'rtl' && r.feld === 'ltr' && r.ausrichtung === 'right', JSON.stringify(r));
+      await c.close();
+    }
+
+    // Ohne JavaScript: nur die beiden Adressen, kein Formular
+    for (const l of ['de', 'ar']) {
+      const c = await kontext({ js: false });
+      const p = await c.newPage();
+      await p.goto(BASIS + vor(l) + '/kontakt/');
+      const r = await p.evaluate(() => ({
+        form: document.querySelector('[data-kontakt-form]').offsetHeight,
+        text: document.querySelector('.kontakt-ersatz-ohne-js').offsetHeight > 0,
+        mails: [...document.querySelectorAll('[data-kontakt-ersatz] a[href^="mailto:"]')].filter((a) => a.offsetHeight > 0).map((a) => a.getAttribute('href').slice(7)).join(),
+      }));
+      pruefe(
+        `${vor(l)}/kontakt/ ohne JavaScript: kein Formular, dafür support@ und hallo@`,
+        r.form === 0 && r.text && r.mails === 'support@paketshopmanager.app,hallo@paketshopmanager.app',
+        JSON.stringify(r),
+      );
+      await c.close();
+    }
+
+    // Turnstile lädt nicht (blockiert): Adressen erscheinen zusätzlich
+    {
+      const c = await kontext({ ua: IPHONE, breite: 360 });
+      const p = await seite(c, '/kontakt/');
+      await p.focus('#k-name');
+      await p.waitForTimeout(500);
+      const r = await p.evaluate(() => ({
+        ersatz: document.querySelector('[data-kontakt-ersatz]').offsetHeight > 0,
+        text: document.querySelector('.kontakt-ersatz-ohne-pruefung').offsetHeight > 0,
+        ohneJs: document.querySelector('.kontakt-ersatz-ohne-js').offsetHeight > 0,
+      }));
+      pruefe('/kontakt/: lädt Turnstile nicht, stehen die Adressen da (mit eigenem Hinweis)', r.ersatz && r.text && !r.ohneJs, JSON.stringify(r));
+      await c.close();
+    }
+
+    // Support-Seiten verweisen aufs Formular (unter dem unveränderten Rechtstext)
+    {
+      const c = await kontext({ ua: WINDOWS, breite: 1280, hoehe: 900 });
+      for (const [pfad, ziel] of [['/support/', '/kontakt/'], ['/en/support/', '/en/kontakt/']]) {
+        const p = await seite(c, pfad);
+        const href = await p.locator('.recht-kontakt a[data-kontakt-link]').getAttribute('href');
+        const imText = await p.locator('.recht-text [data-kontakt-link]').count();
+        pruefe(`${pfad} verweist auf ${ziel} (außerhalb des Rechtstexts)`, href === BASIS_PFAD + ziel && imText === 0, href);
+        await p.close();
+      }
+      await c.close();
+    }
+
+    // Slide 10 „Schreib uns“ auf der Startseite und den Reel-Landepfaden: dasselbe Formular, letzte Slide in <main>
+    // (nach dem Schluss-CTA, vor dem Steckbrief), Story-Leiste mit einem Segment je Slide, Turnstile erst bei
+    // Benutzung (auch nicht beim Durchscrollen), eindeutige ids, axe, 360 px, rechts nach links.
+    const axeAbschnitt = async (p) => {
+      if (!(await p.evaluate(() => !!window.axe))) await p.addScriptTag({ content: AXE });
+      return p.evaluate(async () => {
+        const e = await window.axe.run({ include: [['#kontakt']] }, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } });
+        return e.violations.map((v) => `${v.id} (${v.nodes.length}): ${v.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(' | ')}`);
+      });
+    };
+    for (const l of SPRACHEN) {
+      PRAEFIX = `[${l}] `;
+      const k = T[l].kontakt;
+      for (const seitenpfad of l === 'de' || l === 'ar' ? ['/', '/schlange/'] : ['/']) {
+        const pfad = vor(l) + seitenpfad;
+        const { c, log, antworten } = await formularKontext();
+        const p = await seite(c, pfad);
+        const fehler = [];
+        await p.addStyleTag({ content: 'main > section, .steckbrief { content-visibility: visible !important; }' });
+        await durchscrollen(p, 700, 60);
+        await p.waitForTimeout(300);
+        const aufbau = await p.evaluate(() => {
+          const abschnitte = [...document.querySelectorAll('main > section')];
+          const k = document.getElementById('kontakt');
+          const ids = [...document.querySelectorAll('[id]')].map((e) => e.id);
+          const segmente = [...document.querySelectorAll('.story-leiste > span')];
+          return {
+            letzte: abschnitte.at(-1) === k,
+            davor: abschnitte.at(-2)?.id,
+            danach: k?.parentElement?.nextElementSibling?.classList.contains('steckbrief') || document.querySelector('main + .steckbrief') !== null,
+            farbe: k?.classList.contains('slide-flieder'),
+            nr: k?.querySelector('.fach-nr')?.textContent,
+            titel: k?.querySelector('h2')?.textContent.trim(),
+            formulare: document.querySelectorAll('[data-kontakt-form]').length,
+            label: document.querySelector('label[for="ks-email"]')?.textContent.trim(),
+            doppelt: ids.filter((x, i) => ids.indexOf(x) !== i),
+            abschnitte: abschnitte.length,
+            segmente: segmente.length,
+            sichtbar: segmente.filter((x) => !x.hidden).length,
+            formSichtbar: k?.querySelector('[data-kontakt-form]').offsetHeight > 0,
+            adressen: k?.querySelector('[data-kontakt-ersatz]').offsetHeight > 0,
+            datenschutzLink: new URL(k?.querySelector('.kontakt-datenschutz a').href).pathname,
+          };
+        });
+        if (!aufbau.letzte || aufbau.davor !== 'download' || !aufbau.danach) fehler.push(`Stelle: letzte ${aufbau.letzte}, davor ${aufbau.davor}, Steckbrief danach ${aufbau.danach}`);
+        if (!aufbau.farbe || aufbau.nr !== '10' || aufbau.titel !== k.h1) fehler.push(`Kopf: ${aufbau.farbe} ${aufbau.nr} ${aufbau.titel}`);
+        if (aufbau.formulare !== 1 || aufbau.label !== k.email) fehler.push(`Formular: ${aufbau.formulare} ${aufbau.label}`);
+        if (aufbau.doppelt.length) fehler.push(`doppelte ids: ${aufbau.doppelt.join(' ')}`);
+        if (aufbau.sichtbar !== aufbau.abschnitte || aufbau.segmente < aufbau.abschnitte) fehler.push(`Story-Leiste ${aufbau.sichtbar}/${aufbau.segmente} für ${aufbau.abschnitte} Slides`);
+        if (!aufbau.formSichtbar || aufbau.adressen) fehler.push('mit JavaScript: Formular sichtbar, Adressen ausgeblendet');
+        if (aufbau.datenschutzLink.replace(BASIS_PFAD, '') !== (l === 'de' ? '/datenschutz/' : '/en/privacy/')) fehler.push(`Datenschutz-Link ${aufbau.datenschutzLink}`);
+        pruefe(
+          `${pfad}: Slide 10 „${k.h1}“ als letzte Slide (nach dem Schluss-CTA, vor dem Steckbrief), Flieder, ids eindeutig, Story-Leiste ${aufbau.sichtbar} Segmente`,
+          fehler.length === 0,
+          fehler.join(' ; '),
+        );
+        pruefe(`${pfad}: Turnstile lädt nicht beim Öffnen und nicht beim Durchscrollen`, log.turnstile === 0, String(log.turnstile));
+        const axeStart = await axeAbschnitt(p);
+        pruefe(`axe WCAG 2.2 AA ohne Verstoß: ${pfad}#kontakt`, axeStart.length === 0, axeStart.join(' ; '));
+
+        // Benutzung: leer absenden → Feldfehler; Turnstile erst jetzt; axe mit Fehlern; nicht breiter als 360 px
+        await p.locator('#kontakt [data-knopf]').click();
+        await p.waitForTimeout(250);
+        const leer = await p.evaluate(() => ({
+          email: document.getElementById('ks-email-fehler').textContent,
+          fokus: document.activeElement?.id,
+          ts: window.__ts && window.__ts.render,
+        }));
+        pruefe(
+          `${pfad}: leer absenden → Fehler in der Sprache der Seite, Fokus auf E-Mail; Turnstile jetzt geladen`,
+          leer.email === k.fehler.emailLeer && leer.fokus === 'ks-email' && log.turnstile === 1 && leer.ts === 1 && log.anfragen.length === 0,
+          JSON.stringify(leer),
+        );
+        const axeFehler = await axeAbschnitt(p);
+        pruefe(`axe WCAG 2.2 AA ohne Verstoß: ${pfad}#kontakt, Feldfehler`, axeFehler.length === 0, axeFehler.join(' ; '));
+        // Die gedrehten Sticker anderer Slides dürfen über ihren Rand ragen (abgeschnitten); hier zählt Slide 10.
+        const breit = await p.evaluate(() => [
+          document.documentElement.scrollWidth - innerWidth,
+          ...[...document.querySelectorAll('#kontakt *')]
+            .filter((e) => {
+              const r = e.getBoundingClientRect();
+              return r.width > 0 && (r.right > innerWidth + 1 || r.left < -1) && !e.closest('.falle');
+            })
+            .slice(0, 2)
+            .map((e) => `${e.tagName.toLowerCase()}.${e.className}`),
+        ]);
+        pruefe(`${pfad}: Seite und Slide 10 mit Formular, Widget und Fehlern nicht breiter als das Handy (360 px)`, breit[0] <= 0 && breit.length === 1, breit.join(' '));
+        if (l === 'ar') {
+          const r = await p.evaluate(() => ({
+            dir: document.documentElement.dir,
+            label: getComputedStyle(document.querySelector('label[for="ks-email"]')).direction,
+            feld: document.getElementById('ks-email').dir,
+            ausrichtung: getComputedStyle(document.getElementById('ks-email')).textAlign,
+          }));
+          pruefe(`${pfad}#kontakt: rechts nach links, E-Mail-Feld ltr und rechtsbündig`, r.dir === 'rtl' && r.label === 'rtl' && r.feld === 'ltr' && r.ausrichtung === 'right', JSON.stringify(r));
+        }
+
+        // Absenden: Anfrage mit Seite und Sprache, Danke-Meldung als h3 mit Fokus
+        await p.fill('#ks-email', 'ayse@example.org');
+        await p.fill('#ks-nachricht', 'Hallo, wie lege ich ein zweites Regal an?');
+        antworten.push([200, { ok: true }]);
+        await p.locator('#kontakt [data-knopf]').click();
+        await p.waitForTimeout(400);
+        const erfolg = await p.evaluate(() => ({
+          form: !document.querySelector('#kontakt [data-kontakt-form]').hidden,
+          titel: document.querySelector('#kontakt [data-danke] h3[data-danke-titel]')?.textContent,
+          fokus: document.activeElement === document.querySelector('#kontakt [data-danke-titel]'),
+        }));
+        const a = log.anfragen.at(-1);
+        pruefe(
+          `${pfad}: Absenden → Anfrage mit Sprache „${l}“ und Seite ${BASIS_PFAD + pfad}, Danke-Meldung (h3) mit Fokus`,
+          !erfolg.form && erfolg.titel === k.danke && erfolg.fokus && a?.body.sprache === l && a?.body.seite === BASIS_PFAD + pfad && a?.body.name === '',
+          JSON.stringify({ erfolg, a: a?.body }),
+        );
+        const axeErfolg = await axeAbschnitt(p);
+        pruefe(`axe WCAG 2.2 AA ohne Verstoß: ${pfad}#kontakt, Erfolg`, axeErfolg.length === 0, axeErfolg.join(' ; '));
+        if (BILDER && seitenpfad === '/') {
+          mkdirSync(join(bildOrdner, 'kontakt'), { recursive: true });
+          await p.locator('#kontakt').screenshot({ path: bild(`kontakt/start-${l}-erfolg.png`) });
+        }
+        await c.close();
+      }
+    }
+    PRAEFIX = '';
+
+    // Startseite ohne JavaScript: in Slide 10 nur die beiden Adressen
+    {
+      const c = await kontext({ js: false });
+      const p = await c.newPage();
+      await p.goto(BASIS + '/');
+      const r = await p.evaluate(() => ({
+        form: document.querySelector('#kontakt [data-kontakt-form]').offsetHeight,
+        mails: [...document.querySelectorAll('#kontakt [data-kontakt-ersatz] a[href^="mailto:"]')].filter((a) => a.offsetHeight > 0).map((a) => a.getAttribute('href').slice(7)).join(),
+      }));
+      pruefe('/ ohne JavaScript: Slide 10 ohne Formular, dafür support@ und hallo@', r.form === 0 && r.mails === 'support@paketshopmanager.app,hallo@paketshopmanager.app', JSON.stringify(r));
+      await c.close();
+    }
+
+    // Budget (AGENTS.md, Abschnitt 8): Startseite samt Slide 10 ohne Videos ≤ 300 KB, nichts von außen beim Laden
+    {
+      const c = await kontext({ ua: IPHONE, breite: 390, hoehe: 844 });
+      const fremd = [];
+      c.on('request', (q) => {
+        if (!q.url().startsWith(LOKAL)) fremd.push(q.url());
+      });
+      const p = await seite(c, '/');
+      await p.addStyleTag({ content: 'main > section, .steckbrief { content-visibility: visible !important; }' });
+      await durchscrollen(p, 600, 80);
+      await p.waitForTimeout(400);
+      const bytes = await p.evaluate(() =>
+        [...performance.getEntriesByType('navigation'), ...performance.getEntriesByType('resource')]
+          .filter((e) => !/\.(mp4|webm)(\?|$)/.test(e.name))
+          .reduce((s, e) => s + (e.encodedBodySize || 0), 0),
+      );
+      pruefe(`Startseite mit Slide 10, ganz durchgescrollt, ohne Videos: ${Math.round(bytes / 1024)} KB (≤ 300 KB), kein Fremd-Request`, bytes <= 300 * 1024 && fremd.length === 0, fremd.slice(0, 3).join(' '));
+      await c.close();
+    }
   }
 }
 

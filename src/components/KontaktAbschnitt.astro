@@ -1,0 +1,28 @@
+---
+// Slide 10 „Schreib uns“: das Kontaktformular als letzte Slide der Startseite und der Reel-Landepfade, nach dem
+// Schluss-CTA und vor dem Steckbrief (nur wenn KONTAKT.aktiv; AGENTS.md, Rezept 14). Dasselbe Formular wie auf
+// /kontakt/ (KontaktFormular.astro); Turnstile lädt auch hier erst, wenn jemand das Formular benutzt.
+import FachKopf from './FachKopf.astro';
+import KontaktFormular from './KontaktFormular.astro';
+import { KONTAKT } from '../config/site';
+import { seitenTexte } from '../i18n';
+
+const { t } = seitenTexte(Astro.url);
+const k = t.kontakt;
+---
+
+{
+  KONTAKT.aktiv && (
+    <section class="fach slide slide-flieder kontakt-abschnitt" id="kontakt" aria-labelledby="kontakt-abschnitt-titel">
+      <div class="huelle">
+        <FachKopf nr="10" id="kontakt-abschnitt-titel">
+          {k.h1}
+        </FachKopf>
+        <p class="fach-einleitung">{k.intro}</p>
+        <div class="kontakt-rahmen">
+          <KontaktFormular kennung="ks" dankeEbene="h3" />
+        </div>
+      </div>
+    </section>
+  )
+}

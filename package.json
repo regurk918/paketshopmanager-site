@@ -12,7 +12,10 @@
     "pruefen": "node scripts/pruefen.mjs",
     "build:live": "SITE_URL=https://paketshopmanager.app BASE_PATH=/ SITE_LAUNCHED=true astro build",
     "deploy": "npm run build:live && wrangler deploy",
-    "markierung": "node scripts/markierung-pruefen.mjs"
+    "markierung": "node scripts/markierung-pruefen.mjs",
+    "test:worker": "node --test worker/index.test.mjs",
+    "check:worker": "tsc --ignoreConfig --noEmit --strict --target es2022 --lib es2022,dom,dom.iterable --module esnext --moduleResolution bundler --skipLibCheck --allowImportingTsExtensions worker/index.ts worker/kontakt.ts",
+    "resend-attrappe": "node scripts/resend-attrappe.mjs"
   },
   "dependencies": {
     "astro": "7.5.1",

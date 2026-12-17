@@ -1,0 +1,10 @@
+{
+  // Weiterleitung www → Hauptdomain. Deploy: npx wrangler deploy -c redirects-www/wrangler.jsonc
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "paketshopmanager-www",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-13",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "www.paketshopmanager.app", "custom_domain": true }]
+}

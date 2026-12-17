@@ -17,21 +17,54 @@ interface Props {
 const { h1, markiert, unterzeile, kampagne } = Astro.props;
 const { t } = seitenTexte(Astro.url);
 const teile = markiert && h1.includes(markiert) ? h1.split(markiert) : [h1];
+// Animierte Überschrift („Tippen“): Die Wörter vor den 3 Buchstaben ploppen auf, die 3 Buchstaben werden
+// eingetippt (mit Cursor, markiert wie ein Suchtreffer), danach ploppt der Rest auf: „… gefunden.“
+// Nur CSS, nur mit JS-Klasse und ohne reduzierte Bewegung; sonst steht die Überschrift ruhig da wie bisher.
+// Der Text steht vollständig im HTML (Suchmaschinen, Kopieren); Screenreader lesen die Überschrift über aria-label.
+// Arabisch: die markierten Wörter erscheinen als Ganzes, einzelne Buchstaben würden die verbundene Schrift zerreißen.
+const { sprache } = seitenTexte(Astro.url);
+const TAKT = { start: 120, wort: 90, pause: 180, zeichen: 150, danach: 220, rest: 45, aus: 450 };
+type Stueck = { text: string; t?: number };
+let tippen: { vor: Stueck[]; anfang?: Stueck; zeichen: Stueck[]; rest?: Stueck; nach: Stueck[]; ende: number } | null = null;
+if (teile.length === 2 && markiert) {
+  const [vorText, nachText] = teile;
+  let t = TAKT.start;
+  const worte = (x: string) => x.split(/(\s+)/).filter((w) => w !== '');
+  const vorWorte = worte(vorText);
+  // Hängt die Markierung mitten im Wort („Pak“ in „Paketberg“), bleibt der Wortanfang beim Wort.
+  const anfangText = vorText && !/\s$/.test(vorText) ? vorWorte.pop() : undefined;
+  const vor = vorWorte.map((w) => (/^\s+$/.test(w) ? { text: w } : { text: w, t: (t += TAKT.wort) - TAKT.wort }));
+  t += TAKT.pause;
+  const anfang = anfangText ? { text: anfangText, t: (t += TAKT.wort) - TAKT.wort } : undefined;
+  const zeichen = (sprache === 'ar' ? [markiert] : [...markiert]).map((z) => ({ text: z, t: (t += TAKT.zeichen) - TAKT.zeichen }));
+  t += TAKT.danach;
+  const restText = nachText.match(/^\S*/)![0];
+  const rest = restText ? { text: restText, t } : undefined;
+  const nach = worte(nachText.slice(restText.length)).map((w) => (/^\s+$/.test(w) ? { text: w } : { text: w, t: (t += TAKT.rest) }));
+  tippen = { vor, anfang, zeichen, rest, nach, ende: t + TAKT.aus };
+}
+const wort = (s: Stueck) => s.t === undefined;
+// Im Markup steht die animierte Überschrift in einer Zeile ohne Leerraum zwischen den Teilen:
+// sonst stünden doppelte Leerzeichen im Text („Paket  gefunden“) und ein Leerzeichen mitten im Wort.
 const symbole = ['handy', 'sprachen', 'konto'] as const;
 const sprachen = appSprachen(t);
 ---
 
 <div class="hero-text">
   <p class="anhaenger">{t.hero.anhaenger}</p>
-  <h1 id="hero-titel">
-    {
-      teile.length > 1 ? (
-        <Fragment>{teile[0]}<mark>{markiert}</mark>{teile.slice(1).join(markiert)}</Fragment>
-      ) : (
-        h1
-      )
-    }
-  </h1>
+  {
+    tippen ? (
+      <h1 id="hero-titel" class="tippen" aria-label={h1} style={`--ende:${tippen.ende}ms`}>{tippen.vor.map((w) => (wort(w) ? w.text : <span class="tw" aria-hidden="true" style={`--t:${w.t}ms`}>{w.text}</span>))}<span class="tk" aria-hidden="true">{tippen.anfang && <span class="tw" style={`--t:${tippen.anfang.t}ms`}>{tippen.anfang.text}</span>}<mark class="tm">{tippen.zeichen.map((z, i) => <span class:list={['tz', { erstes: i === 0, letztes: i === tippen!.zeichen.length - 1 }]} style={`--t:${z.t}ms`}>{z.text}</span>)}</mark>{tippen.rest && <span class="tw tr" style={`--t:${tippen.rest.t}ms`}>{tippen.rest.text}</span>}</span>{tippen.nach.map((w) => (wort(w) ? w.text : <span class="tw tr" aria-hidden="true" style={`--t:${w.t}ms`}>{w.text}</span>))}</h1>
+    ) : (
+      <h1 id="hero-titel">
+        {teile.length > 1 ? (
+          <Fragment>{teile[0]}<mark>{markiert}</mark>{teile.slice(1).join(markiert)}</Fragment>
+        ) : (
+          h1
+        )}
+      </h1>
+    )
+  }
   <p class="hero-unter">{unterzeile}</p>
   <AppSprachHinweis />
   <StoreCta platz="hero" kampagne={kampagne} beobachten />

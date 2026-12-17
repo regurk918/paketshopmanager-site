@@ -21,7 +21,8 @@ export type Ereignis =
   | 'video_play'
   | 'lang_open' // tr / ar
   | 'feed_more' // Regal nachgeladen (auto oder Knopf)
-  | 'faq_open'; // welche Frage
+  | 'faq_open' // welche Frage
+  | 'rechner'; // Rechner „Rechne selbst“ benutzt
 
 export type Daten = Record<string, string | number | boolean | undefined>;
 

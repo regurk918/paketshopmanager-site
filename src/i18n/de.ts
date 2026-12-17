@@ -39,7 +39,7 @@ export const de = {
     h1: '3 Buchstaben tippen. Paket gefunden.',
     markiert: 'Pak',
     unterzeile:
-      'Jedes Paket bekommt beim Eingang eine Nummer. Die schreibst du drauf und legst es ins Regal. Kommt der Kunde, tippst du 3 Buchstaben vom Namen – und die App zeigt dir die Nummer.',
+      'Jedes Paket bekommt beim Eingang eine Nummer. Kommt der Kunde, tippst du 3 Buchstaben vom Namen und weißt sofort, wo sein Paket liegt. Kein Wühlen im Stapel, während die Schlange wächst.',
     handyAlt: 'Paket-Suche in der App: „Mül“ getippt, Peter Müller mit Nummer 3 und Lagerort Regal 1 + Fach 2.',
     fakten: ['Für iPhone und Android', '{sprachen}', 'Ohne Konto'],
   },
@@ -84,6 +84,28 @@ export const de = {
         titel: 'Kunde kommt',
         text: 'Tippe 3 Buchstaben vom Vor- oder Nachnamen. Die App zeigt die Nummer. Paket greifen, als abgeholt markieren, fertig. Die Nummer ist danach wieder frei.',
       },
+    ],
+  },
+  nutzen: {
+    titel: 'Zeit zurück. Ruhe am Tresen.',
+    einleitung: 'Jedes Suchen im Stapel kostet dich Sekunden. Jeden Tag, bei jedem Paket. Mit Nummern greifst du sofort ins richtige Fach.',
+    rechner: {
+      titel: 'Rechne selbst',
+      pakete: 'Abholungen pro Tag',
+      sekunden: 'So lange suchst du heute pro Paket',
+      sekundenEinheit: '{n} Sek.',
+      annahme: 'Mit der App rechnen wir mit 5 Sekunden: 3 Buchstaben tippen, Nummer lesen, ins Fach greifen.',
+      ergebnisVor: 'Du sparst rund',
+      minuten: { one: '{n} Minute am Tag', other: '{n} Minuten am Tag' },
+      monat: 'Bei 26 Öffnungstagen sind das {stunden} Stunden im Monat.',
+      preis: 'Paketshop Manager kostet 1,99\u00a0€ im Monat. Das sind rund {preis} pro gesparter Stunde.',
+      klein: 'Beispielrechnung mit deinen Werten. Wie viel es bei dir wirklich ist, hängt von deinem Laden ab.',
+    },
+    karten: [
+      { titel: 'Kürzere Schlange', text: 'Der Kunde sagt seinen Namen, du greifst ins richtige Fach. Die anderen warten kürzer.' },
+      { titel: 'Kein falsches Paket', text: 'Zwei Müller? Du siehst Vorname, Nummer und Fach, bevor etwas über den Tresen geht.' },
+      { titel: 'Jeder findet alles', text: 'Aushilfe oder Familie: 3 Buchstaben, und sie wissen, wo das Paket liegt. Ohne Anruf bei dir.' },
+      { titel: 'Nichts bleibt liegen', text: 'Die App zeigt dir, welche Pakete schon zu lange liegen. Zurück an den Paketdienst, bevor es Ärger gibt.' },
     ],
   },
   ablauf: {
@@ -146,6 +168,8 @@ export const de = {
     jahr: { vor: 'oder', preis: '19,99 €', nach: 'im Jahr' },
     umgerechnet: '(ca. 1,67 € im Monat)',
     tag: 'Keine 7 Cent am Tag.',
+    warum: 'Dafür findest du jedes Paket in Sekunden, statt im Stapel zu suchen.',
+    warumLink: 'Rechne nach, was dir das spart',
     haken: ['Alle Funktionen', 'iPhone und Android', 'Ohne Werbung'],
     klein:
       'Preise inkl. MwSt. Abo und Zahlung laufen über den App Store oder Google Play. Ohne Abo lässt sich die App nicht nutzen. Das Abo verlängert sich automatisch, wenn du nicht spätestens 24 Stunden vor Ablauf kündigst – das gilt auch für die Testphase. Paketshop Manager ist für die gewerbliche Nutzung gedacht (siehe {agb}).',

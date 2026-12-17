@@ -1,0 +1,77 @@
+---
+// Slide 03 „Zeit zurück. Ruhe am Tresen.“ (Violett): Was der Laden davon hat. Rechner mit den eigenen Werten
+// (ohne JavaScript: die Beispielwerte, fertig ausgerechnet) und vier Nutzen-Sticker.
+// Keine erfundenen Messwerte: Die 5 Sekunden mit App sind als Annahme genannt, alles andere rechnet der Besucher selbst.
+import FachKopf from './FachKopf.astro';
+import Symbol from './Symbol.astro';
+import { seitenTexte } from '../i18n';
+import { PREIS } from '../config/site';
+
+const { sprache, t } = seitenTexte(Astro.url);
+const n = t.nutzen!;
+const r = n.rechner;
+const start = { pakete: 20, sekunden: 30 };
+const MIT_APP = 5;
+const TAGE = 26;
+// Dieselbe Rechnung wie im Script (main.ts), damit die Seite auch ohne JavaScript stimmt.
+const rechnen = (pakete: number, sekunden: number) => {
+  const minuten = Math.max(1, Math.round((pakete * Math.max(0, sekunden - MIT_APP)) / 60));
+  const stunden = (pakete * Math.max(0, sekunden - MIT_APP) * TAGE) / 3600;
+  return { minuten, stunden, proStunde: Number(PREIS.monatZahl) / Math.max(stunden, 0.1) };
+};
+const e = rechnen(start.pakete, start.sekunden);
+const zahl = (x: number, stellen = 1) => new Intl.NumberFormat(sprache, { maximumFractionDigits: stellen, minimumFractionDigits: stellen }).format(x);
+const euro = (x: number) => new Intl.NumberFormat(sprache, { style: 'currency', currency: 'EUR' }).format(x);
+const mehrzahl = new Intl.PluralRules(sprache).select(e.minuten) === 'one' ? r.minuten.one : r.minuten.other;
+const icons = ['uhr', 'haken', 'konto', 'liste'] as const;
+---
+
+<section class="fach slide slide-violett nutzen" id="nutzen" aria-labelledby="nutzen-titel">
+  <div class="huelle">
+    <FachKopf nr="03" id="nutzen-titel">{n.titel}</FachKopf>
+    <p class="fach-einleitung">{n.einleitung}</p>
+    <div class="zweispaltig">
+      <form
+        class="rechner"
+        data-rechner
+        data-mit-app={MIT_APP}
+        data-tage={TAGE}
+        data-preis={PREIS.monatZahl}
+        data-minuten-one={r.minuten.one}
+        data-minuten-other={r.minuten.other}
+        data-monat={r.monat}
+        data-preis-text={r.preis}
+        data-sek={r.sekundenEinheit}
+        onsubmit="return false"
+      >
+        <h3>{r.titel}</h3>
+        <label class="regler">
+          <span class="regler-kopf"><span>{r.pakete}</span><output data-wert="pakete">{start.pakete}</output></span>
+          <input type="range" name="pakete" min="5" max="150" step="5" value={start.pakete} />
+        </label>
+        <label class="regler">
+          <span class="regler-kopf"><span>{r.sekunden}</span><output data-wert="sekunden">{r.sekundenEinheit.replace('{n}', String(start.sekunden))}</output></span>
+          <input type="range" name="sekunden" min="10" max="120" step="5" value={start.sekunden} />
+        </label>
+        <p class="rechner-annahme">{r.annahme}</p>
+        <div class="rechner-ergebnis" aria-live="polite">
+          <p class="rechner-gross"><span>{r.ergebnisVor}</span> <b data-aus="minuten">{mehrzahl.replace('{n}', String(e.minuten))}</b></p>
+          <p data-aus="monat">{r.monat.replace('{stunden}', zahl(e.stunden))}</p>
+          <p data-aus="preis">{r.preis.replace('{preis}', euro(e.proStunde))}</p>
+        </div>
+        <p class="rechner-klein">{r.klein}</p>
+      </form>
+      <ul class="nutzen-karten">
+        {
+          n.karten.map((k, i) => (
+            <li class="drop" style={`--i:${i}`}>
+              <Symbol name={icons[i]} />
+              <h3>{k.titel}</h3>
+              <p>{k.text}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+</section>

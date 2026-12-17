@@ -19,7 +19,7 @@ const [kleinVor, kleinNach] = p.klein.split('{agb}');
 
 <section class="fach slide slide-teal" id="preis" aria-labelledby="preis-titel">
   <div class="huelle">
-    <FachKopf nr="06" id="preis-titel">{p.titel}</FachKopf>
+    <FachKopf nr={t.nutzen ? "07" : "06"} id="preis-titel">{p.titel}</FachKopf>
     <div class="zweispaltig">
       <div class="preiskarte">
         <p class="preis-gratis">{p.gratis}</p>
@@ -28,6 +28,7 @@ const [kleinVor, kleinNach] = p.klein.split('{agb}');
           {p.jahr.vor} <b>{p.jahr.preis}</b> {p.jahr.nach} <span style="white-space:nowrap">{p.umgerechnet}</span>
         </p>
         <p class="preis-tag">{p.tag}</p>
+        {p.warum && <p class="preis-warum">{p.warum} <a href="#nutzen">{p.warumLink}</a></p>}
         <ul class="haken">
           {p.haken.map((h) => <li><Symbol name="haken" />{h}</li>)}
         </ul>

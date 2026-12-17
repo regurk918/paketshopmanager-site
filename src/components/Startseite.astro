@@ -5,6 +5,7 @@ import Basis from '../layouts/Basis.astro';
 import Hero from './Hero.astro';
 import Problem from './Problem.astro';
 import Loesung from './Loesung.astro';
+import Nutzen from './Nutzen.astro';
 import Ablauf from './Ablauf.astro';
 import Funktionen from './Funktionen.astro';
 import Daten from './Daten.astro';
@@ -94,6 +95,7 @@ const jsonLd: object[] = [
   <Hero h1={h1} markiert={markiert} unterzeile={unterzeile} kampagne={kampagne} clip={heroClip} />
   <Problem />
   <Loesung />
+  {t.nutzen && <Nutzen />}
   <Ablauf clip={erklaervideo} />
   <Funktionen />
   <Daten />

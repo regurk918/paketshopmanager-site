@@ -17,7 +17,7 @@ const kacheln = t.funktionen.kacheln.map((k, i) => ({
 
 <section class="fach slide slide-weiss" aria-labelledby="funktionen-titel">
   <div class="huelle">
-    <FachKopf nr="04" id="funktionen-titel">{t.funktionen.titel}</FachKopf>
+    <FachKopf nr={t.nutzen ? "05" : "04"} id="funktionen-titel">{t.funktionen.titel}</FachKopf>
     <ul class="faecher">
       {
         kacheln.map((k, i) => (

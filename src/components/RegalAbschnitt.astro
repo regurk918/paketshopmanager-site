@@ -19,7 +19,7 @@ const erster = teil(alle, 1);
   alle.length > 0 && (
     <section class="fach slide slide-flieder" id="regal" aria-labelledby="regal-titel">
       <div class="huelle">
-        <FachKopf nr="08" id="regal-titel">
+        <FachKopf nr={t.nutzen ? "09" : "08"} id="regal-titel">
           {t.regal.titel}
         </FachKopf>
         <p class="fach-einleitung">{t.regal.einleitung}</p>

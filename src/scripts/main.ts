@@ -185,6 +185,28 @@ function videos(root: ParentNode = document) {
 if (document.readyState === 'complete') videos();
 else addEventListener('load', () => videos());
 
+// ── Rechner „Rechne selbst“ (Slide Nutzen): dieselbe Rechnung wie Nutzen.astro ───────────────
+$$<HTMLFormElement>('[data-rechner]').forEach((f) => {
+  const o = f.dataset;
+  const zahl = (x: number) => new Intl.NumberFormat(sprache, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(x);
+  const euro = (x: number) => new Intl.NumberFormat(sprache, { style: 'currency', currency: 'EUR' }).format(x);
+  const setze = (k: string, text: string) => ($('[data-aus="' + k + '"]', f)!.textContent = text);
+  const neu = () => {
+    const p = +(f.elements.namedItem('pakete') as HTMLInputElement).value;
+    const s = +(f.elements.namedItem('sekunden') as HTMLInputElement).value;
+    const gespart = p * Math.max(0, s - +o.mitApp!);
+    const min = Math.max(1, Math.round(gespart / 60));
+    const std = (gespart * +o.tage!) / 3600;
+    $('[data-wert="pakete"]', f)!.textContent = String(p);
+    $('[data-wert="sekunden"]', f)!.textContent = o.sek!.replace('{n}', String(s));
+    setze('minuten', (new Intl.PluralRules(sprache).select(min) === 'one' ? o.minutenOne! : o.minutenOther!).replace('{n}', String(min)));
+    setze('monat', o.monat!.replace('{stunden}', zahl(std)));
+    setze('preis', o.preisText!.replace('{preis}', euro(+o.preis! / Math.max(std, 0.1))));
+  };
+  f.addEventListener('input', neu);
+  f.addEventListener('change', () => track('rechner'));
+});
+
 // ── Mini-Suche „Probier’s aus“ (verhält sich wie die App: ab 3 Buchstaben, Teil des Namens) ───────
 // Vergleich ohne Groß/klein und ohne Unterschied zwischen ı, İ, I und i (Türkisch); Länge bleibt gleich,
 // damit die Markierung an der richtigen Stelle sitzt.

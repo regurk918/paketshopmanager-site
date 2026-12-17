@@ -17,7 +17,7 @@ const gerendert = fragen.map((f) => {
 
 <section class="fach slide slide-weiss" id="fragen" aria-labelledby="faq-titel">
   <div class="huelle">
-    <FachKopf nr="07" id="faq-titel">{t.faq.titel}</FachKopf>
+    <FachKopf nr={t.nutzen ? "08" : "07"} id="faq-titel">{t.faq.titel}</FachKopf>
     <div class="faq">
       {
         gerendert.map(({ f, html }) => (

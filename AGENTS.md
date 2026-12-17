@@ -221,6 +221,10 @@ Nur `src/scripts/track.ts` ändern (Beacon per `navigator.sendBeacon`, nur Pfad,
 in den `<head>`, kein Cookie, kein weiterer localStorage-Eintrag. Datenschutzerklärung (`src/recht/`) vorher um den
 Website-Teil ergänzen lassen (Wortlaut vom Anwalt).
 
+## 6b. Markierung der Hero-Überschrift
+
+Die grüne Markierung („Pak“, „Пос“, „Ծան“ …) liegt hinter der Schrift und hat eigene Abstände (`--kasten-oben/-unten`, Zeilenhöhe von `.hero h1` je Sprache in global.css). Nach jeder Änderung an Überschrift, Schrift oder Zeilenhöhe: `npm run markierung` gegen `astro preview` (Port 4321, Vorschau-Basis). Es misst an den Bildpunkten in jeder Sprache auf 320–1280 px, ob weiße Schrift im Kasten liegt, Buchstaben herausragen oder weniger als 3 px Luft zu den Nachbarzeilen bleiben.
+
 ## 7. Wenn der Build rot ist
 
 - Meldung „Inhaltsprüfung fehlgeschlagen“: Liste lesen, jede Zeile nennt Datei und Regel.

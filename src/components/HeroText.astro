@@ -54,7 +54,7 @@ const sprachen = appSprachen(t);
   <p class="anhaenger">{t.hero.anhaenger}</p>
   {
     tippen ? (
-      <h1 id="hero-titel" class="tippen" aria-label={h1} style={`--ende:${tippen.ende}ms`}>{tippen.vor.map((w) => (wort(w) ? w.text : <span class="tw" aria-hidden="true" style={`--t:${w.t}ms`}>{w.text}</span>))}<span class="tk" aria-hidden="true">{tippen.anfang && <span class="tw" style={`--t:${tippen.anfang.t}ms`}>{tippen.anfang.text}</span>}<mark class="tm">{tippen.zeichen.map((z, i) => <span class:list={['tz', { erstes: i === 0, letztes: i === tippen!.zeichen.length - 1 }]} style={`--t:${z.t}ms`}>{z.text}</span>)}</mark>{tippen.rest && <span class="tw tr" style={`--t:${tippen.rest.t}ms`}>{tippen.rest.text}</span>}</span>{tippen.nach.map((w) => (wort(w) ? w.text : <span class="tw tr" aria-hidden="true" style={`--t:${w.t}ms`}>{w.text}</span>))}</h1>
+      <h1 id="hero-titel" class="tippen" aria-label={h1} style={`--ende:${tippen.ende}ms`}>{tippen.vor.map((w) => (wort(w) ? w.text : <span class="tw" aria-hidden="true" style={`--t:${w.t}ms`}>{w.text}</span>))}<span class="tk" aria-hidden="true">{tippen.anfang && <span class="tw" style={`--t:${tippen.anfang.t}ms`}>{tippen.anfang.text}</span>}<mark class="tm" style={`--t:${tippen.zeichen[0].t}ms`}>{tippen.zeichen.map((z, i) => <span class:list={['tz', { letztes: i === tippen!.zeichen.length - 1 }]} style={`--t:${z.t}ms`}>{z.text}</span>)}</mark>{tippen.rest && <span class="tr" style={`--t:${tippen.rest.t}ms`}>{tippen.rest.text}</span>}</span>{tippen.nach.map((w) => (wort(w) ? w.text : <span class="tw tr" aria-hidden="true" style={`--t:${w.t}ms`}>{w.text}</span>))}</h1>
     ) : (
       <h1 id="hero-titel">
         {teile.length > 1 ? (

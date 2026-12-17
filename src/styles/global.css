@@ -154,6 +154,22 @@ h1 mark,
 h2 mark {
   position: relative;
   z-index: -1;
+  background: none;
+}
+/* Der grüne Kasten selbst ist flacher als die Schrifthöhe: von knapp über den Großbuchstaben bis knapp unter die
+   Grundlinie. So bleibt Luft zur Zeile darüber und darunter, auch bei enger Zeilenhöhe. Abstände je Schrift unten
+   (--kasten-oben/--kasten-unten). */
+h1 mark::before,
+h2 mark::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset-block: var(--kasten-oben, 0.05em) var(--kasten-unten, 0.05em);
+  /* Die Story-Schrift läuft eng (negativer Buchstabenabstand): seitlich etwas mehr Luft, sonst steht der letzte
+     Buchstabe auf der Kante („с“ in „Пос“). */
+  inset-inline: -0.05em;
+  background: var(--teal-hell);
+  border-radius: 0.18em;
 }
 .zahl {
   font-variant-numeric: tabular-nums lining-nums;
@@ -606,6 +622,9 @@ html[data-os='android'] .cta-alt-ios {
   margin: 0 0 16px;
 }
 .hero h1 {
+  /* Etwas mehr Zeilenhöhe als die übrigen Story-Überschriften: Die Markierung („Pak“) braucht Luft zur Zeile darüber
+     und darunter (Unterlängen wie das y in „Type“ ragten sonst in den grünen Kasten). Wie auf /vi/. */
+  line-height: 1.08;
   margin-bottom: 18px;
 }
 .hero-unter {
@@ -2107,6 +2126,10 @@ html[lang='ru'] h1 {
   font-size: clamp(2.35rem, 9.8vw, 4.8rem);
   line-height: 1;
 }
+/* Hero: Luft für die Markierung („Пос“), siehe .hero h1. */
+html[lang='ru'] .hero h1 {
+  line-height: 1.12;
+}
 html[lang='ru'] h2,
 html[lang='ru'] .uebergang,
 html[lang='ru'] .nutzen-kern {
@@ -2248,8 +2271,8 @@ html[lang='vi'] h1 mark {
   /* Die Markierung bleibt genau die ruhige Markierung (ein Kasten um das ganze Wortstück, wie ohne Animation).
      Einzelne Kästen pro Buchstabe überdeckten Nachbarbuchstaben und die Zeile darüber. Der Kasten erscheint mit
      dem ersten Buchstaben, die Buchstaben werden hineingetippt. */
-  .js .tippen .tm {
-    animation: tippen-kasten 0s var(--t) backwards;
+  .js .tippen .tm::before {
+    animation: tippen-zeichen 0s var(--t) backwards;
   }
   .js .tippen .tz {
     animation:
@@ -2265,12 +2288,6 @@ html[lang='vi'] h1 mark {
      und blendet nur ein. */
   .js .tippen .tr {
     animation: tippen-rest 0.3s ease-out var(--t) backwards;
-  }
-}
-@keyframes tippen-kasten {
-  from,
-  to {
-    background-color: transparent;
   }
 }
 @keyframes tippen-rest {

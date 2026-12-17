@@ -13,6 +13,12 @@ Sie sind ab jetzt die einzige Quelle: Änderungen am Wortlaut nur hier und nur n
 - 13.12.2026, `impressum.html`, `de|en/privacy.html`, `de|en/terms.html`: nur die Kontaktadresse
   (Text und `mailto:`-Links), sonst unverändert (Anwalt). Zuerst psm@regurk.ie → support@paketshopmanager.app,
   dann nach Entscheidung des Owners → hallo@paketshopmanager.app (allgemeiner Kontakt).
+- 17.12.2026, `de/privacy.html` und `en/privacy.html`: neuer Abschnitt 14 „Website paketshopmanager.app“
+  (Kontaktformular, Cloudflare Turnstile) und die Folgeänderungen in den Abschnitten 2, 5, 6, 7 und 10, Stand
+  17. Dezember 2026. Wortlaut vom Anwalt freigegeben (Entwurf `Konzepte/datenschutz-kontaktformular-entwurf.md`,
+  Teile B, D und E); die offenen Stellen des Entwurfs sind mit den geprüften Angaben gefüllt (Resend: Plus Five Five,
+  Inc., Versand aus der EU-Region Irland, Standardvertragsklauseln Modul 2, 30 Tage; Cloudflare: Anschrift,
+  EU-U.S. Data Privacy Framework).
 
 Welche Adresse wohin gehört: hallo@paketshopmanager.app für jeden allgemeinen Kontakt (Impressum, Datenschutz,
 AGB), support@paketshopmanager.app nur für technische Hilfe (Support-Seiten: Kontaktkasten und „Ein Bug? Eine

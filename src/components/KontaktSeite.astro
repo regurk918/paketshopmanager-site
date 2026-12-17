@@ -1,0 +1,27 @@
+---
+// Kontaktformular /kontakt/ (nur wenn KONTAKT.aktiv, siehe src/config/site.ts und AGENTS.md, Rezept 14): eigene Seite
+// zum direkten Verlinken (Footer, Support-Seiten). Das Formular selbst steht in KontaktFormular.astro und ist auch die
+// letzte Slide der Startseite und der Reel-Landepfade (KontaktAbschnitt.astro).
+import KontaktFormular from './KontaktFormular.astro';
+import { url } from '../lib/pfad';
+import { seitenTexte } from '../i18n';
+import { pfadIn } from '../i18n/sprachen';
+
+const { sprache, t } = seitenTexte(Astro.url);
+const k = t.kontakt;
+---
+<section class="slide slide-violett" aria-labelledby="kontakt-titel">
+  <div class="huelle seite-kopf">
+    <p>
+      <a class="zurueck" href={url(pfadIn(sprache, '/'))}>{t.regal.zurStartseite}</a>
+    </p>
+    <h1 id="kontakt-titel">{k.h1}</h1>
+    <p>{k.intro}</p>
+  </div>
+</section>
+
+<section class="fach slide slide-weiss kontakt" aria-label={k.h1}>
+  <div class="huelle">
+    <KontaktFormular kennung="k" dankeEbene="h2" />
+  </div>
+</section>

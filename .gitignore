@@ -11,3 +11,6 @@ drop/
 # Temporäre Dateien (Screenshots zum Prüfen, Lighthouse-Berichte)
 .tmp/
 .wrangler/
+# Lokale Werte für wrangler dev (nur Test-Keys, siehe AGENTS.md Rezept 13)
+.dev.vars
+.dev.vars.*

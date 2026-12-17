@@ -4,6 +4,7 @@ import { getCollection, type CollectionEntry } from 'astro:content';
 import { SPRACHEN, pfadIn, seitenPfad, spracheAusPfad, type Sprache } from '../i18n/sprachen';
 import { regalPlaetze, teil } from './regal';
 import { IMPRESSUM_PFAD, RECHT_PFADE, type Dokument } from './recht';
+import { KONTAKT } from '../config/site';
 
 export type Seite =
   | { art: 'start'; sprache: Sprache; pfad: string }
@@ -11,6 +12,8 @@ export type Seite =
   | { art: 'regal'; sprache: Sprache; pfad: string; n: number }
   | { art: 'qr'; sprache: Sprache; pfad: string }
   | { art: '404'; sprache: Sprache; pfad: string }
+  /** Kontaktformular: nur wenn KONTAKT.aktiv (src/config/site.ts), dann in allen Sprachen. */
+  | { art: 'kontakt'; sprache: Sprache; pfad: string }
   /** Rechtstexte: nur Deutsch und Englisch, mit eigenen Adressen je Sprache (/datenschutz/ ↔ /en/privacy/). */
   | { art: 'recht'; sprache: 'de' | 'en'; pfad: string; dok: Dokument };
 
@@ -36,6 +39,7 @@ export function alleSeiten(): Promise<Seite[]> {
       for (let n = 2; n <= anzahlTeile; n++) seiten.push({ art: 'regal', sprache, pfad: `/regal/${n}/`, n });
       seiten.push({ art: 'qr', sprache, pfad: '/qr/' });
       seiten.push({ art: '404', sprache, pfad: '/404/' });
+      if (KONTAKT.aktiv) seiten.push({ art: 'kontakt', sprache, pfad: '/kontakt/' });
       if (sprache === 'de' || sprache === 'en') {
         for (const dok of ['datenschutz', 'agb', 'support'] as const) {
           seiten.push({ art: 'recht', sprache, pfad: RECHT_PFADE[sprache][dok], dok });

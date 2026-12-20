@@ -1,5 +1,6 @@
 // PostHog (EU-Cloud) ohne Cookies. Lädt nur über src/scripts/track.ts nach, als eigene Datei aus diesem Bundle (kein
-// Script von posthog.com). Schmale Ausgabe von posthog-js: nur Seitenaufrufe, Verweildauer, Scrolltiefe und Klicks;
+// Script von posthog.com). Schmale Ausgabe von posthog-js: nur Seitenaufrufe, Verweildauer, Scrolltiefe, Klicks und die
+// Ereignisse aus track.ts;
 // Aufzeichnungen, Umfragen, Feature-Flags und Toolbar sind gar nicht enthalten (und unten zusätzlich ausgeschaltet).
 // Die Daten gehen an die eigene Adresse /api/a/…, der Worker reicht sie weiter (worker/auswertung.ts).
 // Ereignisse und Eigenschaften heißen englisch, sie stehen so in PostHog.
@@ -30,14 +31,37 @@ const POSITION: Record<string, string> = {
 /** Klick-Kennungen in einer Adresse: dieselben, die posthog-js mit mask_personal_data_properties kennt, dazu igsh. */
 const KLICK_KENNUNG = /([?&](?:gclid|gclsrc|dclid|gbraid|wbraid|fbclid|msclkid|twclid|li_fat_id|igshid|ttclid|rdt_cid|epik|qclid|sccid|sscid|oppref|bfcid|irclid|_kx|igsh)=)[^&#]*/gi;
 
-/** Die drei Ereignisse, die PostHog bekommt. Alle anderen aus track.ts bleiben auf der Seite. */
+const kennung = (x: unknown) => String(x ?? '').replace(/[^a-z0-9_-]/gi, '').slice(0, 40);
+const store = (x: unknown) => (x === 'ios' ? 'apple' : 'google');
+/** Schon gemeldet auf dieser Seite (Videos je Clip, Mini-Suche einmal): Videos starten beim Scrollen von selbst neu. */
+const gemeldet = new Set<string>();
+const einmal = (schluessel: string) => !gemeldet.has(schluessel) && !!gemeldet.add(schluessel);
+
+/** Ereignisse aus track.ts → PostHog: nur Kennungen, nie Text, den jemand eingegeben hat. 'pageview' zählt PostHog selbst. */
 function uebersetze(ereignis: Ereignis, daten: Daten): [string, Daten] | null {
-  if (ereignis === 'store_click') {
-    return ['store_click', { store: daten.store === 'ios' ? 'apple' : 'google', position: POSITION[String(daten.platz)] ?? 'other' }];
+  switch (ereignis) {
+    case 'store_click':
+      // campaign: Kampagnen-Kennung des Store-Links (ct, z. B. schlange-ig oder flyer-qr auf der QR-Weiche)
+      return ['store_click', { store: store(daten.store), position: POSITION[String(daten.platz)] ?? 'other', campaign: kennung(daten.kampagne) }];
+    case 'contact_submitted':
+      return ['contact_submitted', {}];
+    case 'lang_open':
+      return daten.lang !== daten.von ? ['language_switch', { from: daten.von, to: daten.lang }] : null;
+    case 'faq_open':
+      return ['faq_open', { question: kennung(daten.frage) }];
+    case 'video_play':
+      return einmal('video:' + kennung(daten.clip)) ? ['video_play', { clip: kennung(daten.clip) }] : null;
+    case 'demo_used':
+      return einmal('demo') ? ['demo_used', {}] : null; // nie das, was getippt wurde
+    case 'feed_more':
+      return ['feed_more', { automatic: daten.auto === true }];
+    case 'fallback_shown':
+      return ['fallback_shown', { store: store(daten.store) }]; // Hinweis-Blatt im Instagram-/TikTok-Browser
+    case 'fallback_copy':
+      return ['fallback_copy', {}];
+    default:
+      return null;
   }
-  if (ereignis === 'contact_submitted') return ['contact_submitted', {}];
-  if (ereignis === 'lang_open' && daten.lang !== daten.von) return ['language_switch', { from: daten.von, to: daten.lang }];
-  return null;
 }
 
 export function starte({ schluessel, pfad, seitenart, utm }: Start) {
@@ -61,6 +85,8 @@ export function starte({ schluessel, pfad, seitenart, utm }: Start) {
     disable_session_recording: true,
     disable_surveys: true,
     advanced_disable_flags: true,
+    // Ohne gzip, damit der Worker den Standort ergänzen kann (Beacons kommen trotzdem als Base64, das liest er auch).
+    disable_compression: true,
     disable_external_dependency_loading: true,
     capture_heatmaps: false,
     capture_dead_clicks: false,
@@ -77,7 +103,9 @@ export function starte({ schluessel, pfad, seitenart, utm }: Start) {
   });
   return (ereignis: Ereignis, daten: Daten) => {
     const x = uebersetze(ereignis, daten);
-    // Sofort und als Beacon: Store-Links und die Sprachwahl führen von der Seite weg.
-    if (x) posthog.capture(x[0], x[1], { send_instantly: true, transport: 'sendBeacon' });
+    if (!x) return;
+    // Store-Links und die Sprachwahl führen von der Seite weg: sofort und als Beacon. Alles andere mit dem nächsten Stapel.
+    if (ereignis === 'store_click' || ereignis === 'lang_open') posthog.capture(x[0], x[1], { send_instantly: true, transport: 'sendBeacon' });
+    else posthog.capture(x[0], x[1]);
   };
 }

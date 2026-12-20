@@ -8,7 +8,8 @@
 //    - niemand widersprochen hat: kein Eintrag „psm_keine_auswertung“, kein Global Privacy Control im Browser.
 //
 //  Regeln: kein Cookie, kein weiterer localStorage-Eintrag (nur der Widerspruch selbst), keine Aufzeichnung der
-//  Sitzung, nie Inhalte aus Formularen. Dann braucht die Seite keinen Cookie-Banner. Was gemessen wird, muss in
+//  Sitzung, nie Inhalte aus Formularen oder der Mini-Suche, nur Kennungen. Welche Ereignisse wie bei PostHog heißen,
+//  steht in auswertung.ts (uebersetze). Dann braucht die Seite keinen Cookie-Banner. Was gemessen wird, muss in
 //  Abschnitt 15 der Datenschutzerklärung (src/recht/) stehen: neue Daten erst dort ergänzen lassen.
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 

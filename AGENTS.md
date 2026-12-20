@@ -201,11 +201,30 @@ Bricolage mit den vietnamesischen Zeichen (eine Datei mit Latein und Ă Đ Ơ Ư
 (reproduzierbar, gleiche Bytes).
 Neue arabische Zeichen in Überschriften: Untermenge neu schneiden (`pyftsubset` aus `@fontsource-variable/cairo`).
 
-## 6. Analytics einbauen
+## 6. Reichweitenmessung (PostHog)
 
-Nur `src/scripts/track.ts` ändern (Beacon per `navigator.sendBeacon`, nur Pfad, Ereignis, Kampagne). Kein Anbieter-Snippet
-in den `<head>`, kein Cookie, kein weiterer localStorage-Eintrag. Datenschutzerklärung (`src/recht/`) vorher um den
-Website-Teil ergänzen lassen (Wortlaut vom Anwalt).
+PostHog, EU-Cloud, `cookieless_mode: 'always'`: kein Cookie, kein Eintrag im Browser, keine Aufzeichnung, keine Profile.
+An ist sie nur, wenn **beides** stimmt: `SITE_LAUNCHED=true` und `POSTHOG_PROJECT_KEY=phc_…` beim Bauen (`AUSWERTUNG` in
+`src/config/site.ts`). `astro dev`, Vorschau-Builds und Builds ohne Schlüssel laden nichts. Der Schlüssel ist öffentlich;
+einen persönlichen (`phx_…`) lehnt der Build ab. Nicht auf GitHub Pages setzen: Dort gibt es keinen Worker für `/api/a/`.
+
+- **Ablauf:** `track()` in `src/scripts/track.ts` meldet jedes Ereignis → nach dem Laden der Seite kommt
+  `src/scripts/auswertung.ts` (schmale Ausgabe von `posthog-js`, aus dem eigenen Bundle) → `/api/a/…` → Worker
+  (`worker/auswertung.ts`: ohne Cookies, IP des Besuchers als `X-Forwarded-For`, `Set-Cookie` der Antwort entfernt) → PostHog.
+- **Ereignisse** (englisch): `$pageview`, `$pageleave` (Verweildauer, Scrolltiefe), `$autocapture` (Klicks), `store_click`
+  (`store`: apple/google, `position`: hero, price, shelf, closing, sticky_bar, qr_page, qr_redirect), `contact_submitted`,
+  `language_switch` (`from`, `to`). An jedem: `lang`, `page_type` (home, reel, shelf, legal, support, contact, qr, 404).
+  Neuer Store-Link: `data-store` und `data-platz` nicht vergessen, sonst zählt er nicht (`npm run pruefen` merkt es).
+- **Formulare:** Der Formular-Block trägt `ph-no-capture`. Nie Inhalte aus Formularen senden.
+- **Widerspruch:** Knopf in Abschnitt 15 der Datenschutzerklärung (`psm_keine_auswertung=1` in localStorage) oder
+  Global Privacy Control im Browser. Dann lädt PostHog gar nicht.
+- **Kein Ort:** Im Modus ohne Cookies entfernt PostHog die IP, bevor es einen Ort bestimmt. Die Weltkarte bleibt leer.
+- **Datenschutzerklärung:** Neue Daten oder Optionen erst in Abschnitt 15 ergänzen und freigeben lassen. Der Text setzt den
+  Free-Tarif voraus (Speicherdauer fest ein Jahr, in bezahlten Tarifen zwei) und einen unterschriebenen
+  Auftragsverarbeitungsvertrag.
+- **Im PostHog-Projekt:** Settings → Project → Web analytics → „Enable cookieless tracking“ muss an sein, sonst verwirft
+  PostHog alle Ereignisse.
+- **Neue Version von `posthog-js`:** danach `npm run pruefen` (Abschnitt 7g zählt jeden Schreibzugriff auf den Speicher).
 
 ## 6b. Markierung der Hero-Überschrift
 

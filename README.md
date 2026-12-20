@@ -93,7 +93,8 @@ die automatische Sprachwahl mit nachgestellten Browsersprachen (mit und ohne ges
 Googlebot), den Sprachumschalter (Tastatur, Escape, Wahl merken, Kampagne mitnehmen), die Rechtstexte (wortgleich mit
 `src/recht/`, keine Umleitung, Ziele der alten Adressen), Geräteerkennung, die Seite ohne JavaScript, Überlauf bei 360/390 px
 und axe-core (WCAG 2.2 AA) auf jeder Seite, auch rechts-nach-links, dazu die Sprachen der App in allen acht Stellungen der
-Schalter für Russisch, Armenisch und Vietnamesisch (sieben davon in eigenen Builds), die Schriften je Sprache (auf
+Schalter für Russisch, Armenisch und Vietnamesisch (sieben davon in eigenen Builds), die Reichweitenmessung in drei eigenen
+Builds (live, live ohne Schlüssel, Vorschau; PostHog ist dort ein lokaler Server), die Schriften je Sprache (auf
 Vietnamesisch auch die Zeilenhöhe für gestapelte Akzente), auf Vietnamesisch Anrede und NFC und auf Armenisch Satzzeichen
 und Anrede. Es schickt keine Anfrage nach außen (Stores werden abgefangen).
 
@@ -123,7 +124,16 @@ auf; bei reduzierter Bewegung steht alles still und gerade.
 
 ## Analytics
 
-Bewusst noch keins (Tool nicht gewählt). Alle Ereignisse aus dem Konzept (`store_click`, `fallback_shown`, `fallback_copy`, `demo_used`, `video_play`, `lang_open`, `feed_more`, `faq_open`, dazu `pageview`) laufen durch **eine** Funktion: `src/scripts/track.ts`. Sie tut heute nichts. Dort kommt der cookielose Beacon hin, sonst nirgends. Beim Einbau den Website-Abschnitt der Datenschutzerklärung (`src/recht/`) ergänzen lassen.
+PostHog (EU-Cloud), ohne Cookies und ohne Speicher im Browser. Läuft nur im Live-Build mit Schlüssel:
+
+```bash
+POSTHOG_PROJECT_KEY=phc_… npm run build:live     # öffentlicher Projekt-Schlüssel; ohne ihn baut die Seite ohne Messung
+```
+
+Alle Ereignisse laufen durch **eine** Funktion, `src/scripts/track.ts`; sie lädt PostHog (`src/scripts/auswertung.ts`,
+eigene Datei, rund 73 KB gzip) erst nach dem Laden der Seite nach. Die Daten gehen an `/api/a/…`, der Worker reicht sie
+weiter (`worker/auswertung.ts`). Widerspruch: Knopf in Abschnitt 15 der Datenschutzerklärung oder Global Privacy Control.
+Was gemessen wird, Voraussetzungen und Regeln: AGENTS.md, Rezept 6.
 
 ## Struktur
 
@@ -141,7 +151,8 @@ src/
   lib/                pfad.ts (Basis-Pfad), store.ts (Store-Links, Kampagnen), regal.ts (Feed), medien.ts (Videos),
                       seiten.ts (welche Seite in welcher Sprache), fragen.ts (FAQ je Sprache), recht.ts (Rechtstexte)
   pages/[...pfad].astro  alle Seiten aller Sprachen aus einer Route; 404.astro
-  scripts/            main.ts (das einzige Script, < 8 KB), track.ts (Analytics-Platz)
+  scripts/            main.ts (das Script jeder Seite, < 8 KB), track.ts (Ereignisse, Widerspruch), auswertung.ts (PostHog,
+                      lädt nur live nach), speicher-sperre.ts
   styles/global.css   Gestaltung „Story“ (Farben, Slides, Sticker, Bewegung)
   assets/             Schrift (Untermenge), Screenshots, Store-Badges, App-Icon
 public/og/            Vorschaubilder fürs Teilen (je Sprache); public/favicon.svg + PNG-Icons (beides: npm run og)
@@ -149,8 +160,8 @@ public/_redirects     alte Pfade der Rechtstexte (für Cloudflare)
 redirects/            psm-regurk-ie.json: Weiterleitungsliste psm.regurk.ie → paketshopmanager.app
 scripts/              og-bilder.mjs, pruefen.mjs, schrift-ru.py, schrift-hy.py, schrift-vi.py (Schrift-Untermengen),
                       resend-attrappe.mjs (lokale Resend-Attrappe für wrangler dev)
-worker/               Cloudflare Worker nur für /api/kontakt: index.ts (Einstieg), kontakt.ts (Turnstile prüfen, Mail per
-                      Resend), index.test.mjs (npm run test:worker)
+worker/               Cloudflare Worker nur für /api/*: index.ts (Einstieg), kontakt.ts (/api/kontakt: Turnstile prüfen, Mail per
+                      Resend), auswertung.ts (/api/a/… → PostHog), index.test.mjs (npm run test:worker)
 wrangler.jsonc        Live-Worker (statische Dateien + /api/*); wrangler.vorschau.jsonc für die Vorschau mit Kontaktformular
 docs/screenshots/     Screenshots der Prüfung
 ```
@@ -159,7 +170,7 @@ docs/screenshots/     Screenshots der Prüfung
 
 Impressum, Datenschutz, AGB und Support sind seit dem Umzug von `psm.regurk.ie` Seiten dieser Website (Quelle `src/recht/`,
 Wortlaut unverändert übernommen, siehe AGENTS.md Rezept 11). Sie tragen immer `noindex`. Die alten Adressen leiten dauerhaft
-um (`redirects/psm-regurk-ie.json`). Die Datenschutzerklärung beschreibt bisher nur die App; der Abschnitt zur Website fehlt
-noch und kommt vom Anwalt.
+um (`redirects/psm-regurk-ie.json`). Die Datenschutzerklärung beschreibt die App und in den Abschnitten 14 (Kontaktformular)
+und 15 (Reichweitenmessung) die Website.
 Schriften: Bricolage Grotesque, Cairo, Geologica und Noto Sans Armenian (alle SIL OFL 1.1), selbst gehostet, Lizenzen in
 `src/assets/fonts/lizenzen/`.

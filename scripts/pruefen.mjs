@@ -1623,7 +1623,12 @@ PRAEFIX = '';
   let geladen = [];
   /** Jede Anfrage an /api/a/… über alle Teile dieses Abschnitts: Antwort des Workers und Herkunft laut Browser. */
   const amWorker = [];
+  /** Was Cloudflare am Live-Worker in request.cf mitgibt (Ausschnitt); Koordinaten und PLZ dürfen nie weiter. */
+  const CF = { country: 'DE', region: 'Berlin', city: 'Berlin', latitude: '52.52', longitude: '13.40', postalCode: '10115', timezone: 'Europe/Berlin' };
+  /** Wie die Anfragen bei PostHog ankämen (URL, Content-Type). */
+  let weitergereicht = [];
   const merke = async (pfad, anfrage) => {
+    weitergereicht.push({ url: anfrage.url, art: anfrage.headers.get('Content-Type') });
     let b = Buffer.from(await anfrage.arrayBuffer());
     if (b[0] === 0x1f && b[1] === 0x8b) b = gunzipSync(b);
     const text = b.toString('utf8');
@@ -1643,7 +1648,9 @@ PRAEFIX = '';
     q.on('end', async () => {
       if (pathname.startsWith('/api/a/')) {
         const body = q.method === 'GET' || q.method === 'HEAD' ? {} : { body: Buffer.concat(teile) };
-        const antwort = await auswertung(new Request(HOST + q.url, { method: q.method, headers: q.headers, ...body }), (a) => merke(pathname, a));
+        const anfrage = new Request(HOST + q.url, { method: q.method, headers: q.headers, ...body });
+        Object.defineProperty(anfrage, 'cf', { value: CF });
+        const antwort = await auswertung(anfrage, (a) => merke(pathname, a));
         amWorker.push({ pfad: `${q.method} ${pathname}`, status: antwort.status, herkunft: q.headers.origin, site: q.headers['sec-fetch-site'], art: q.headers['sec-fetch-mode'] });
         r.writeHead(antwort.status, Object.fromEntries(antwort.headers));
         return r.end(Buffer.from(await antwort.arrayBuffer()));
@@ -1657,7 +1664,10 @@ PRAEFIX = '';
       const da = existsSync(datei);
       r.statusCode = da ? 200 : 404;
       r.setHeader('Content-Type', ART[(da ? datei : '.html').split('.').pop()] || 'application/octet-stream');
-      r.end(readFileSync(da ? datei : join(dist, '404.html')));
+      let inhalt = readFileSync(da ? datei : join(dist, '404.html'));
+      // Heute steht kein Video auf der Seite: für video_play einen Test-Clip einsetzen (gleicher Aufbau wie Clip.astro).
+      if (/[?&]testclip=1/.test(q.url)) inhalt = inhalt.toString().replace('</main>', '<figure class="clip" data-clip="test-clip"><video muted></video></figure></main>');
+      r.end(inhalt);
     });
   });
   await new Promise((x) => server.listen(0, '127.0.0.1', x));
@@ -1711,7 +1721,7 @@ PRAEFIX = '';
     p.on('pageerror', (e) => fehlerKonsole.push(`Auswertung: ${e.message}`));
     return { ctx, p, spur };
   }
-  const neu = () => ((ereignisse = []), (geladen = []), (rohdaten = ''));
+  const neu = () => ((ereignisse = []), (geladen = []), (rohdaten = ''), (weitergereicht = []));
   /** Warten, bis `n` Ereignisse mit diesem Namen da sind (PostHog sammelt bis zu 3 Sekunden). */
   async function warteAuf(name, n = 1) {
     for (let i = 0; i < 60 && ereignisse.filter((e) => e.name === name).length < n; i++) await new Promise((x) => setTimeout(x, 100));
@@ -1742,6 +1752,17 @@ PRAEFIX = '';
     await Promise.all([p.waitForURL(/\/agb\/$/), p.locator('.fuss-links a[href="/agb/"]').click()]);
     const [ab] = await warteAuf('$pageleave');
     pruefe('Auswertung: Verweildauer und Scrolltiefe beim Verlassen der Seite', ab?.$prev_pageview_duration > 0 && ab.$prev_pageview_max_scroll_percentage > 0, ab ? `${ab.$prev_pageview_duration} s, ${Math.round(ab.$prev_pageview_max_scroll_percentage * 100)} %` : 'kein $pageleave');
+    const ohneOrt = ereignisse.filter((e) => e.$geoip_country_code !== 'DE' || e.$geoip_country_name !== 'Germany' || e.$geoip_subdivision_1_name !== 'Berlin' || e.$geoip_city_name !== 'Berlin');
+    pruefe(
+      `Standort: jedes Ereignis bekommt im Worker Land, Region und Stadt aus request.cf, nie Koordinaten oder PLZ (${ereignisse.length} Ereignisse)`,
+      ereignisse.length >= 3 && ohneOrt.length === 0 && !/52\.52|13\.40|10115|latitude|longitude|postal/.test(rohdaten),
+      ohneOrt.map((e) => e.name).join(' '),
+    );
+    pruefe(
+      'Standort: Der Worker liest jede Anfrage (fetch als JSON, Beacon als Base64) und schickt sie als JSON ohne compression weiter',
+      weitergereicht.length > 0 && weitergereicht.every((x) => x.art === 'application/json' && !x.url.includes('compression')),
+      [...new Set(weitergereicht.map((x) => `${x.art} ${new URL(x.url).search}`))].join(' ; '),
+    );
     const klick = (await warteAuf('$autocapture'))[0];
     pruefe('Auswertung: Klicks werden erfasst (Autocapture)', /summary/.test(klick?.$elements_chain || ''));
     const zweite = (await warteAuf('$pageview', 2))[1];
@@ -1784,9 +1805,9 @@ PRAEFIX = '';
       const vorher = ereignisse.filter((e) => e.name === 'store_click').length;
       await p.locator(sel).first().dispatchEvent('click'); // auch die auf dem Desktop ausgeblendete Leiste
       const e = (await warteAuf('store_click', vorher + 1))[vorher];
-      if (`${e?.store} ${e?.position}` !== soll || e?.lang !== 'tr' || e?.page_type !== 'home') ist.push(`${soll}: ${e?.store} ${e?.position} ${e?.lang}`);
+      if (`${e?.store} ${e?.position}` !== soll || e?.campaign !== 'web' || e?.lang !== 'tr' || e?.page_type !== 'home') ist.push(`${soll}: ${e?.store} ${e?.position} ${e?.campaign} ${e?.lang}`);
     }
-    pruefe('store_click: App Store und Google Play an jeder Stelle (hero, price, shelf, closing, sticky_bar) mit Sprache', ist.length === 0, ist.join(' ; '));
+    pruefe('store_click: App Store und Google Play an jeder Stelle (hero, price, shelf, closing, sticky_bar) mit Kampagne und Sprache', ist.length === 0, ist.join(' ; '));
     await p.locator('.kopf .sprachwahl summary').click();
     await Promise.all([p.waitForURL(/\/ru\/$/), p.locator('.kopf .sprachwahl a[lang="ru"]').click()]);
     const [w] = await warteAuf('language_switch');
@@ -1821,6 +1842,50 @@ PRAEFIX = '';
     }
     await c.close();
     pruefe(`Alle ${links} Store-Links aller Seiten werden gezählt (data-store und data-platz)`, links > 100 && ohne.length === 0, ohne.slice(0, 4).join(' '));
+  }
+
+  // Die übrigen Ereignisse der Seite: FAQ, Mini-Suche (einmal, ohne Text), Video (einmal je Clip), Regal, Plan B, QR-Weiche
+  {
+    const { ctx, p } = await besucher();
+    neu();
+    await p.goto(`${HOST}/?testclip=1`);
+    await warteAuf('$pageview');
+    await p.locator('details[data-faq] summary').nth(1).click();
+    const feld = p.locator('[data-demo] input').first();
+    await feld.fill('MülXQ7');
+    await feld.fill('BeckXQ8');
+    for (let i = 0; i < 3; i++) await p.locator('[data-clip="test-clip"] video').dispatchEvent('play');
+    await p.locator('[data-regal-mehr]').click();
+    const [faq] = await warteAuf('faq_open');
+    const demo = await warteAuf('demo_used');
+    const video = await warteAuf('video_play');
+    const [regal] = await warteAuf('feed_more');
+    await ruhe();
+    pruefe('faq_open mit der Kennung der Frage', faq?.question === '02-ohne-abo', faq?.question);
+    pruefe('demo_used einmal je Seitenaufruf, ohne den getippten Text', ereignisse.filter((e) => e.name === 'demo_used').length === 1 && demo.length === 1 && !/XQ7|XQ8/.test(rohdaten));
+    pruefe('video_play einmal je Clip, mit Kennung des Clips', ereignisse.filter((e) => e.name === 'video_play').length === 1 && video[0]?.clip === 'test-clip', video.map((e) => e.clip).join());
+    pruefe('feed_more beim Nachladen des Regals (Knopf)', regal?.automatic === false);
+    await ctx.close();
+    const ig = await eigener.newContext({ userAgent: IPHONE_INSTAGRAM, viewport: { width: 390, height: 844 }, locale: 'de-DE' });
+    await ig.route(/apps\.apple\.com|play\.google\.com/, (r) => r.fulfill({ status: 204, body: '' }));
+    const q = await ig.newPage();
+    neu();
+    await q.goto(`${HOST}/`);
+    await warteAuf('$pageview');
+    await q.locator('.hero a.knopf[data-store="ios"]').click();
+    const [blatt] = await warteAuf('fallback_shown');
+    await q.locator('#plan-b [data-kopieren]').click();
+    const [kopie] = await warteAuf('fallback_copy');
+    pruefe('fallback_shown und fallback_copy im Instagram-Browser (Plan-B-Blatt)', blatt?.store === 'apple' && !!kopie);
+    neu();
+    const android = await eigener.newContext({ userAgent: ANDROID, locale: 'de-DE' });
+    await android.route(/apps\.apple\.com|play\.google\.com/, (r) => r.fulfill({ status: 204, body: '' }));
+    const w = await android.newPage();
+    await w.goto(`${HOST}/qr/?c=flyer1`).catch(() => {});
+    const [qr] = await warteAuf('store_click');
+    pruefe('QR-Weiche: store_click mit position qr_redirect und Kampagne des Codes', qr?.position === 'qr_redirect' && qr.store === 'google' && qr.campaign === 'flyer1-qr' && qr.page_type === 'qr', `${qr?.position} ${qr?.campaign}`);
+    await ig.close();
+    await android.close();
   }
 
   // (c) Widerspruch über den Knopf und Global Privacy Control
@@ -1891,7 +1956,9 @@ PRAEFIX = '';
       const soll = l === 'de' ? ['/datenschutz/', '15. Reichweitenmessung (PostHog)'] : ['/en/privacy/', '15. Audience measurement (PostHog)'];
       if (r.pfad !== soll[0] || r.titel !== soll[1] || !r.knopf) falsch.push(`${l}: ${r.pfad} „${r.titel}“ Knopf ${r.knopf}`);
       if (/Auch die Website setzt keine Cookies und nutzt keine|or use any analytics tools either|\[\[/.test(r.text)) falsch.push(`${l}: alte Aussage oder offener Platzhalter`);
-      if (!r.text.includes('Frankfurt') || !r.text.includes('psm_keine_auswertung')) falsch.push(`${l}: Abschnitt 15 unvollständig`);
+      if (!r.text.includes('Frankfurt') || !r.text.includes('psm_keine_auswertung') || !/Land, Region, Stadt|country, region, city/.test(r.text) || !/Probier-Suche|try-it search/.test(r.text)) {
+        falsch.push(`${l}: Abschnitt 15 unvollständig`);
+      }
     }
     pruefe('Datenschutzerklärung: Abschnitt 15 mit Widerspruchs-Knopf aus allen sieben Sprachen erreichbar', falsch.length === 0, falsch.join(' ; '));
     await ctx.close();

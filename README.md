@@ -133,7 +133,12 @@ POSTHOG_PROJECT_KEY=phc_… npm run build:live     # öffentlicher Projekt-Schl�
 Alle Ereignisse laufen durch **eine** Funktion, `src/scripts/track.ts`; sie lädt PostHog (`src/scripts/auswertung.ts`,
 eigene Datei, rund 73 KB gzip) erst nach dem Laden der Seite nach. Die Daten gehen an `/api/a/…`, der Worker reicht sie
 weiter (`worker/auswertung.ts`). Widerspruch: Knopf in Abschnitt 15 der Datenschutzerklärung oder Global Privacy Control.
-Was gemessen wird, Voraussetzungen und Regeln: AGENTS.md, Rezept 6.
+Was gemessen wird, Voraussetzungen und Regeln: AGENTS.md, Rezept 6. Ob echte Ereignisse ankommen:
+
+```bash
+node --env-file=.env scripts/auswertung-test.mjs                          # ein Ereignis setup_test direkt an PostHog EU
+node --env-file=.env scripts/auswertung-test.mjs http://localhost:8787    # dasselbe durch den Worker (npx wrangler dev)
+```
 
 ## Struktur
 

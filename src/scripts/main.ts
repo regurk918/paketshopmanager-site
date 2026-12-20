@@ -228,7 +228,7 @@ $$<HTMLElement>('[data-duell]').forEach((box) => {
   ).observe(box);
 });
 
-// ── Mini-Suche „Probier’s aus“ (verhält sich wie die App: ab 3 Buchstaben, Teil des Namens) ───────
+// ── Mini-Suche „Probier’s aus“ (wie App 1.1.0: Treffer ab dem ersten Buchstaben) ─────────────────
 // Vergleich ohne Groß/klein und ohne Unterschied zwischen ı, İ, I und i (Türkisch); Länge bleibt gleich,
 // damit die Markierung an der richtigen Stelle sitzt.
 const falten = (s: string) =>
@@ -238,6 +238,12 @@ const falten = (s: string) =>
       return (k.length === 1 ? k : k[0]).replace('ı', 'i');
     })
     .join('');
+/** Stelle, an der ein Wort des Namens (Vor- oder Nachname) mit k beginnt, sonst -1. */
+const wortanfang = (name: string, k: string) => {
+  let i = name.indexOf(k);
+  while (i > 0 && name[i - 1] !== ' ') i = name.indexOf(k, i + 1);
+  return i;
+};
 $$<HTMLElement>('[data-demo]').forEach((demo) => {
   const pakete: [number, string, string][] = JSON.parse(demo.dataset.demo || '[]');
   const feld = $<HTMLInputElement>('input', demo)!;
@@ -247,14 +253,17 @@ $$<HTMLElement>('[data-demo]').forEach((demo) => {
   const suche = () => {
     const q = feld.value.trim();
     aus.replaceChildren();
-    if (q.length < 3) {
+    if (!q) {
       if (leer) aus.append(leer);
       return;
     }
     if (!benutzt) track('demo_used');
     benutzt = true;
     const k = falten(q);
-    const treffer = pakete.filter(([, name]) => falten(name).includes(k));
+    // Wortanfänge zuerst; mitten im Namen zählt erst ab 3 Buchstaben.
+    const anfang = pakete.filter(([, name]) => wortanfang(falten(name), k) >= 0);
+    const mitten = k.length < 3 ? [] : pakete.filter((p) => !anfang.includes(p) && falten(p[1]).includes(k));
+    const treffer = [...anfang, ...mitten];
     if (!treffer.length) {
       const p = document.createElement('p');
       p.className = 'kein-treffer';
@@ -268,7 +277,8 @@ $$<HTMLElement>('[data-demo]').forEach((demo) => {
       return;
     }
     for (const [nr, name, fach] of treffer) {
-      const i = falten(name).indexOf(k);
+      const vorn = wortanfang(falten(name), k);
+      const i = vorn < 0 ? falten(name).indexOf(k) : vorn;
       const zeile = document.createElement('div');
       zeile.className = 'treffer';
       const n = document.createElement('span');

@@ -434,8 +434,30 @@ for (const l of SPRACHEN) {
   pruefe(`[${l}] Mini-Suche: 9 Eingaben (auch YIL/yil) treffen die richtige Nummer`, falsch.length === 0, falsch.join(' '));
   const ort = await p.locator('.hero [data-demo-ergebnis] .treffer-fach').first().textContent();
   pruefe(`[${l}] Lagerort in der Seitensprache („${ort}“)`, ort === T[l].demo.orte[3]);
-  await feld.fill('Mü');
-  pruefe(`[${l}] Mini-Suche unter 3 Buchstaben zeigt keinen Treffer`, (await p.locator('.hero [data-demo-ergebnis] .treffer').count()) === 0 && (await p.locator('.hero [data-leer]').isVisible()));
+  // Wie App 1.1.0: ab dem ersten Buchstaben zählen Wortanfänge (T: Thomas und Tom, nicht Peter; M: nicht Lehmann),
+  // mitten im Namen erst ab 3 Buchstaben, dann nach den Wortanfängen (Ann: Anna vor Lehmann). [Eingabe, Treffer mit Markierung]
+  const suchtTreffer = async (liste) => {
+    const anders = [];
+    for (const [eingabe, ...soll] of liste) {
+      await feld.fill(eingabe);
+      const ist = await p.locator('.hero [data-demo-ergebnis] .treffer').evaluateAll((e) =>
+        e.map((x) => x.querySelector('.treffer-nr').textContent + ' ' + x.querySelector('.treffer-name').innerHTML.replace(/<mark>(.*?)<\/mark>/, '[$1]')),
+      );
+      if (ist.join() !== soll.join()) anders.push(`${eingabe}→${ist.join()}`);
+    }
+    return anders;
+  };
+  const vorn = await suchtTreffer([
+    ['M', '12 Anna [M]üller'],
+    ['t', '16 Sebastian [T]homas', '17 [T]om Becker'],
+    ['A', '12 [A]nna Müller', '15 [A]ylin Yılmaz'],
+    ['Mü', '12 Anna [Mü]ller'],
+  ]);
+  pruefe(`[${l}] Mini-Suche ab dem ersten Buchstaben: Wortanfänge von Vor- und Nachname, dort markiert`, vorn.length === 0, vorn.join(' '));
+  const mitten = await suchtTreffer([['nn'], ['ma'], ['Ann', '12 [Ann]a Müller', '13 Peter Lehm[ann]'], ['omas', '16 Sebastian Th[omas]']]);
+  pruefe(`[${l}] Mini-Suche mitten im Namen erst ab 3 Buchstaben, nach den Wortanfängen`, mitten.length === 0, mitten.join(' '));
+  await feld.fill('');
+  pruefe(`[${l}] Mini-Suche leer: kein Treffer, Platzhalter sichtbar`, (await p.locator('.hero [data-demo-ergebnis] .treffer').count()) === 0 && (await p.locator('.hero [data-leer]').isVisible()));
   await feld.fill('xyz');
   const kein = await p.locator('.hero .kein-treffer').textContent();
   pruefe(`[${l}] Mini-Suche ohne Treffer erklärt es`, kein === T[l].demo.keinTreffer.replace('{q}', 'xyz'), kein);

@@ -17,7 +17,7 @@ export type Ereignis =
   | 'store_click' // store, platz, kampagne
   | 'fallback_shown' // Plan-B-Blatt erschienen
   | 'fallback_copy' // „Link kopieren“ benutzt
-  | 'demo_used' // Mini-Suche mit mindestens 3 Buchstaben
+  | 'demo_used' // Mini-Suche benutzt (ab dem ersten Buchstaben)
   | 'video_play'
   | 'lang_open' // tr / ar
   | 'feed_more' // Regal nachgeladen (auto oder Knopf)

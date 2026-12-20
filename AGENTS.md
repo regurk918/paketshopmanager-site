@@ -1,8 +1,8 @@
 # Rezepte für die Pflege (Menschen und Agenten)
 
 Grundregel: **Ein Element = eine Datei (bzw. ein Ordner).** Der Build prüft jede Datei und bricht mit einer deutschen
-Meldung ab, wenn etwas fehlt oder gegen die Regeln verstößt. Danach `npm run build`, bei Grün committen; der Push auf
-`main` veröffentlicht automatisch.
+Meldung ab, wenn etwas fehlt oder gegen die Regeln verstößt. Danach `npm run build`, bei Grün committen. Veröffentlicht
+wird nur mit `npm run deploy` (Cloudflare); ein Push auf `main` aktualisiert lediglich die GitHub-Pages-Vorschau.
 
 Was der Build ablehnt (Schema in `src/content.config.ts`, Leitplanken in `src/integrations/inhalt-pruefung.mjs`):
 fehlende Pflichtfelder (`alt`, `transcript`, `poster`, `duration_s` bei Video), Titel über 60 Zeichen, Tipps über 280 Zeichen,
@@ -23,15 +23,19 @@ links), Russisch `/ru/`, Armenisch `/hy/`, Vietnamesisch `/vi/`, jeweils mit den
 `/vi/regal/2/` …).
 
 **Drei Schalter in `src/config/site.ts`: `APP.russischInDerApp`, `APP.armenischInDerApp` und
-`APP.vietnamesischInDerApp`.** Die Website spricht Russisch, Armenisch und Vietnamesisch, die App alle drei heute noch
-nicht (sie kommen mit App-Version 1.1.0; 1.0.2 kann Deutsch, Englisch, Türkisch, Arabisch). Die Schalter sind
-unabhängig voneinander. Solange einer
-`false` ist, zeigen die Seiten dieser Sprache vor dem ersten Download-Knopf, beim Schluss-CTA und auf `/<sprache>/qr/` den
-Hinweis „… kommt bald, bis dahin gibt es die App auf …“ (`/ru/`: „Русский язык в приложении скоро появится …“, `/hy/`:
-„Հավելվածի հայերեն տարբերակը շուտով կլինի …“, `/vi/`: „Tiếng Việt trong ứng dụng sắp ra mắt …“), und die Sprache steht
-in keiner Sprachliste der App, in keiner der sieben Seitensprachen (Hero, Kachel „4 Sprachen“, Steckbrief, FAQ „Sprachen“, Regal-Tipp „Sprache“, JSON-LD `inLanguage`, und
-in den Hinweisen der anderen Sprachen). **Nach dem jeweiligen App-Release: den Schalter auf `true` setzen, bauen,
-`npm run pruefen`.** Dann verschwindet der Hinweis dieser Sprache und sie steht überall in den Listen. Die Listen baut
+`APP.vietnamesischInDerApp`.** Seit App-Version 1.1.0 spricht die App Russisch und Armenisch (1.0.2 konnte Deutsch,
+Englisch, Türkisch, Arabisch); **diese beiden Schalter stehen auf `true`**. Die vietnamesische App-Übersetzung ist
+fertig und kommt mit App-Version 1.1.0 (Builds 60/20); bis 1.1.0 in den Stores ist, **steht
+`APP.vietnamesischInDerApp` auf `false`**. Ein Schalter auf `true`: Die
+Sprache steht in jeder Sprachliste der App, in allen sieben Seitensprachen (Hero, Kachel „6 Sprachen“, Steckbrief,
+FAQ „Sprachen“, Regal-Tipp „Sprache“, JSON-LD `inLanguage`), und ihre Seiten zeigen keinen Hinweis. Die Schalter sind
+unabhängig voneinander. Ein Schalter auf `false`: Die Seiten dieser Sprache zeigen vor dem ersten Download-Knopf, beim
+Schluss-CTA und auf `/<sprache>/qr/` den Hinweis „… kommt bald, bis dahin gibt es die App auf …“ (`/ru/`: „Русский язык
+в приложении скоро появится …“, `/hy/`: „Հավելվածի հայերեն տարբերակը շուտով կլինի …“, `/vi/`: „Tiếng Việt trong ứng
+dụng sắp ra mắt …“), und die Sprache fehlt in allen Sprachlisten der App (auch in den Hinweisen der anderen Sprachen).
+Heute heißt das: `/vi/` zeigt den Hinweis, die Listen nennen sechs Sprachen. **Nach dem App-Release mit Vietnamesisch:
+`APP.vietnamesischInDerApp` auf `true`, bauen, `npm run pruefen`** (dann „7 Sprachen“ überall, `anzahl` 7 steht in jeder
+Sprachdatei bereit). **Nach jeder Änderung eines Schalters: bauen, `npm run pruefen`.** Die Listen baut
 `src/i18n/app-sprachen.ts` aus Bausteinen unter `appSprachen` in `src/i18n/<sprache>.ts` (`namen`, `namenSatz` für
 gebeugte Formen wie russisch „на немецком“, `verbinden`, `anzahl`, `hinweis` mit `{satz}`); Reihenfolge immer
 de, en, tr, ar, ru, hy, vi. In Markdown stehen dafür die Platzhalter `{{sprachen-satz}}` und `{{sprachen-oder}}`.
@@ -46,10 +50,12 @@ eingestellte am Build hinter `astro preview`, die sieben anderen je in einem eig
   „لم يراجعها …“, „ещё не вычитано …“, „դեռ չի ստուգվել …“, „chưa được người bản ngữ đọc lại“), ist sie noch nicht von einem Muttersprachler gelesen. Das blockiert nichts; der Build zählt es nur
   („Noch nicht von Muttersprachlern gegengelesen …“). Nach dem Gegenlesen den Namen eintragen.
 - **Ton**: kurz, einfach, per du (Türkisch „sen“, Russisch „ты“, Armenisch „դու“, Vietnamesisch „bạn“). Begriffe wie in der App
-  (`paketshop-app2/i18n/locales/*.json`): Englisch „package“, Türkisch Raf/Bölme/kargo firması/„Alındı olarak işaretle“,
-  Arabisch طرد/شركة الشحن/رف/مقصورة. Armenisch hat die App noch nicht: Das Glossar in Abschnitt 12 ist die Vorlage für sie.
-  Vietnamesisch kommt mit App-Version 1.1.0; das Glossar in Abschnitt 13 hält die Begriffe von Seite und App gleich
-  (Quelle: `i18n/locales/vi.json` und `i18n/locales/vi-glossar.md` der App, `paketshop-app-sdk58`, Branch `upgrade/sdk-58`).
+  (App-Version 1.1.0: `paketshop-app-sdk58/i18n/locales/*.json`, sieben Sprachen): Englisch „package“, Türkisch
+  Raf/Bölme/kargo firması/„Alındı olarak işaretle“, Arabisch طرد/شركة الشحن/رف/مقصورة. Namen von Bereichen, Knöpfen und
+  Filtern der App („Handy wechseln“, „Pakete exportieren“, Filter „Abgelaufen“ …) in jeder Sprache wörtlich aus der
+  App übernehmen, nie neu übersetzen. Das Glossar in Abschnitt 12 hält die armenischen Begriffe von Seite und App gleich,
+das in Abschnitt 13 die vietnamesischen (Quelle: `i18n/locales/vi.json` und `i18n/locales/vi-glossar.md` der App,
+  `paketshop-app-sdk58`, Branch `upgrade/sdk-58`).
   Preise und Testbedingungen exakt wie auf Deutsch (1,99 € / 19,99 €, 30 Tage, Kündigung 24 Stunden vorher).
 - **Automatische Sprachwahl**: Wer eine deutsche Seite ohne eigene Wahl öffnet und unter seinen Browsersprachen als erste
   der sieben angebotenen Englisch, Türkisch, Arabisch, Russisch, Armenisch oder Vietnamesisch hat (`navigator.languages`
@@ -101,8 +107,16 @@ Numarayı kalın bir kalemle iki yüzüne yaz. Böylece paket yan yatsa bile num
 
 Fehlt eine Sprache, fehlt das Element nur dort. FAQ genauso: `src/content/fragen/de/<nn>-<name>.md` (mit `frage`,
 `reihenfolge`), Übersetzungen `src/content/fragen/<en|tr|ar|ru|hy|vi>/<nn>-<name>.md` (nur `frage` und Antwort).
+`<nn>` ist gleich `reihenfolge` (ganze Zahl). Neue Frage zwischen zwei bestehenden: die Dateien dahinter in allen sieben
+Ordnern um eins hochzählen (`git mv`) und ihre `reihenfolge` mit. Die Kennung der Frage (`data-faq`, Anker
+`#frage-<nn>-<name>`) ändert sich dabei; `npm run pruefen` sucht die Kontakt-Frage unter `15-kontakt`. Heute 15 Fragen.
+
+`type: neu` erscheint mit dem Etikett „Neu in der App“; der Titel wiederholt „Neu“ deshalb nicht, Text wie ein Tipp höchstens 280
+Zeichen (der Build prüft die Länge nur bei `tipp`), nur Fakten, die in der veröffentlichten App-Version stimmen.
 
 Nach jedem 3. Element setzt der Build eine CTA-Karte. 6 Plätze stehen auf der Startseite, der Rest auf `/regal/2/` usw.
+Heute 19 Elemente und 6 CTA-Karten, also 25 Plätze: Startseite und `/regal/2/` bis `/regal/5/` (dort steht nur noch
+ein Platz). Der Feed lädt zweimal von selbst nach, danach lädt jeder Tipp auf „Mehr aus dem Regal“ einen Teil.
 Nur Fakten über die App, die belegt sind (Konzept, App-Texte). Keine erfundenen Zahlen, Stimmen oder Bewertungen.
 
 ## 2. Reel einbauen (Landepfad + Regal)
@@ -196,7 +210,7 @@ Geologica 800 (Untermenge mit Latein, Ziffern und russischem Alphabet, 12 KB) f�
 hat kein Kyrillisch, `/ru/` lädt es deshalb gar nicht. Untermenge neu schneiden: `python3 scripts/schrift-ru.py`.
 Noto Sans Armenian in drei Schnitten (400, 700, 800 schmal; je rund 16 KB) für Überschriften **und** Fließtext auf `/hy/`
 (Abschnitt 12); neu schneiden: `python3 scripts/schrift-hy.py` (reproduzierbar, gleiche Bytes).
-Bricolage mit den vietnamesischen Zeichen (eine Datei mit Latein und Ă Đ Ơ Ư, U+1EA0 bis U+1EF9, ₫; 19 KB) für alle
+Bricolage mit den vietnamesischen Zeichen (eine Datei mit Latein und Ă Đ Ơ Ư, U+1EA0–1EF9, ₫; 19 KB) für alle
 Überschriften auf `/vi/`, statt `bricolage-800.woff2` (Abschnitt 13); neu schneiden: `python3 scripts/schrift-vi.py`
 (reproduzierbar, gleiche Bytes).
 Neue arabische Zeichen in Überschriften: Untermenge neu schneiden (`pyftsubset` aus `@fontsource-variable/cairo`).
@@ -329,10 +343,12 @@ Oberlängen hoch (bis 0,77 em) reichen; die Markierung „Ծան“ liegt hinter
 verdeckt. `npm run pruefen` misst, dass jeder Text mit armenischen Buchstaben in dieser Schrift gezeichnet wird, dass `/hy/`
 genau die drei Dateien lädt und keine andere Sprache sie lädt.
 
-**Schalter.** `APP.armenischInDerApp` in `src/config/site.ts` (heute `false`), unabhängig von `APP.russischInDerApp`,
-siehe Abschnitt 0. Text des Hinweises: `appSprachen.hinweis` in `src/i18n/hy.ts`.
+**Schalter.** `APP.armenischInDerApp` in `src/config/site.ts` (seit App-Version 1.1.0 `true`), unabhängig von
+`APP.russischInDerApp`, siehe Abschnitt 0. Text des Hinweises (nur bei `false`): `appSprachen.hinweis` in `src/i18n/hy.ts`.
 
-**Glossar** (Website und künftige App-Übersetzung; ein armenisches Wort je Begriff):
+**Glossar** (Website und App; ein armenisches Wort je Begriff). Seit 1.1.0 hat die App eigene armenische Texte
+(`paketshop-app-sdk58/i18n/locales/hy.json`); Namen von Knöpfen und Bereichen der App stehen auf der Seite wörtlich
+wie dort, in «…»:
 
 | Deutsch | Armenisch | Hinweis |
 |---|---|---|
@@ -363,6 +379,14 @@ siehe Abschnitt 0. Text des Hinweises: `appSprachen.hinweis` in `src/i18n/hy.ts`
 | Suche (Funktion) | որոնում | im Erzähltext „suchen“ auch փնտրել |
 | Liste / „Alle Pakete“ | ցանկ / «Բոլոր ծանրոցները» | filtern → զտել, Filter → զտիչ |
 | Einstellungen | Կարգավորումներ | so auch Google Play auf Armenisch |
+| Handy wechseln (Bereich in den Einstellungen) | «Հեռախոսի փոխում» | App-Wortlaut 1.1.0; „unter …“ → „«Հեռախոսի փոխում» բաժնում“; hieß vorher „Daten übertragen“ («Տվյալների տեղափոխում»), umbenannt, weil die Datenschutztexte „keine Übertragung“ sagen |
+| exportieren / importieren (Pakete) | արտահանել / ներմուծել | Knöpfe «Արտահանել ծանրոցները», «Ներմուծել ծանրոցները» (App) |
+| auf ein neues Handy umziehen | (ծանրոցները) տեղափոխել նոր հեռախոս | wie die App: «Ծանրոցներդ տեղափոխիր այլ հեռախոս» |
+| Kennwort / verschlüsselt | գաղտնաբառ / գաղտնագրված | App-Wortlaut; „mindestens 8 Zeichen“ → „առնվազն 8 նիշ“ |
+| Datei | ֆայլ | „Datei schicken“ → „ֆայլն ուղարկել“ |
+| ersetzen (beim Import) | փոխարինել | „werden ersetzt“ → „փոխարինվում են“ |
+| Filter „Abgelaufen“ / nach Lagerort filtern | «Ժամկետանց» զտիչ / զտել ըստ պահման վայրի | Name des Filters aus der App; vor „ըստ“ Artikel „-ն“ („ցանկն ըստ“) |
+| mehrere (Lagerorte) / auf einmal | մի քանի (պահման վայր) / միանգամից | nach „մի քանի“ Einzahl; Namen mit Komma trennen → „բաժանիր ստորակետով“ |
 | speichern (Knopf) / gespeichert sein | Պահպանել / պահվում է | App-Wortlaut seit 12/2026; Android sagt für den Knopf „Պահել“, das hieße bei „Paket“ aber auch „behalten“ |
 | Pakete gesamt (Zähler im Eingang) / Eingang (Kopfzeile) | Ընդամենը / Ընդունում | kurz, weil die langen Formen auf dem Handy abgeschnitten wurden |
 | Profilbild (Play Store) | պրոֆիլի նկար | so auch Android |
@@ -391,11 +415,14 @@ siehe Abschnitt 0. Text des Hinweises: `appSprachen.hinweis` in `src/i18n/hy.ts`
 „ծանրոցների ընդունման կետ“); „Ռիլս“ für Reel;
 „Բացել դիտարկիչում“ für „Im Browser öffnen“ (Instagram und TikTok haben keine armenische Oberfläche, der Knopf heißt dort
 so, wie das Handy eingestellt ist); „Չեղարկել բաժանորդագրությունը“ als Name des Google-Play-Knopfs (nicht geprüft).
+Neu mit App-Version 1.1.0, noch von niemandem gelesen: FAQ `08-umziehen`, die angehängten Sätze in `06-zwei-handys`,
+`07-app-loeschen` und im Regal-Eintrag `2026-12-07-zwei-handys`, die drei Regal-Einträge `2026-12-16-mehrere-lagerorte`,
+`2026-12-17-lagerort-filter`, `2026-12-18-umziehen`.
 
 ## 13. Vietnamesisch (`/vi/`): Sprache, Schrift, Schalter, Glossar
 
 **Sprache.** Standard-Vietnamesisch, wie es in Vietnam geschrieben wird (Tag `vi`, `lang="vi"`), volle Diakritika in
-NFC, traditionelle Stellung des Tonzeichens wie in der App (hòa, khỏe, thủy, hủy, xóa; nicht hoà, khoẻ, thuỷ, huỷ,
+NFC, traditionelle Stellung des Tonzeichens wie in der App (hòa, khỏe, thủy, hủy, xóa – nicht hoà, khoẻ, thuỷ, huỷ,
 xoá). Leser: vietnamesischsprachige Inhaber und Aushilfen von Paketshops, Spätis und Kiosken in Deutschland (in Berlin
 viele), am Handy bei der Arbeit. Immer **bạn** („của bạn“, „bạn nhập …“); Aufforderungen ohne Pronomen („Nhấn …“,
 „Hãy …“), wo „bạn“ schwer wirkt. Nie „quý khách“, „quý vị“, „anh/chị“, „ông/bà“, „các bạn“; freundlich, kurz, kein

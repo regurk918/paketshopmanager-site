@@ -1070,7 +1070,7 @@ PRAEFIX = '';
     falsch.map(([pfad, a]) => `${pfad}: ${a}`).join(' ; '),
   );
   const startFaq = await seite(ctx, '/');
-  const kontaktFaq = await startFaq.locator('details[data-faq="14-kontakt"] a[href^="mailto:"]').evaluateAll((as) => as.map((a) => a.getAttribute('href').slice(7)).join());
+  const kontaktFaq = await startFaq.locator('details[data-faq="15-kontakt"] a[href^="mailto:"]').evaluateAll((as) => as.map((a) => a.getAttribute('href').slice(7)).join());
   pruefe('FAQ „Kontakt“ nennt beide: hallo@ für Fragen, support@ für Fehler', kontaktFaq === 'hallo@paketshopmanager.app,support@paketshopmanager.app', kontaktFaq);
   await startFaq.close();
   // Stand-Datum unverändert

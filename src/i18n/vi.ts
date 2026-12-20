@@ -219,7 +219,7 @@ export const vi: Texte = {
       ['Là gì', 'Ứng dụng cho Paketshop: khi nhận hàng, mỗi bưu kiện được cấp một số; khi khách đến lấy, chỉ cần vài chữ cái của tên.'],
       ['Cho ai', 'Späti, ki-ốt, cửa hàng văn phòng phẩm và các cửa hàng nhỏ khác có nhận bưu kiện như một Paketshop. Dùng cho mục đích kinh doanh.'],
       ['Giá', 'Miễn phí 30 ngày, sau đó 1,99 € mỗi tháng hoặc 19,99 € mỗi năm, đã bao gồm VAT. Không có gói đăng ký thì không dùng được.'],
-      ['Thiết bị', 'iPhone từ iOS 15.5 và điện thoại Android. Không có phiên bản riêng cho iPad.'],
+      ['Thiết bị', 'iPhone từ iOS 16.4 và điện thoại Android. Không có phiên bản riêng cho iPad.'],
       ['Ngôn ngữ', '{sprachen}'],
       ['Dữ liệu', 'Chỉ lưu trên điện thoại. Không tài khoản, không đám mây, không quảng cáo.'],
       ['Nhà cung cấp', 'REGURK LIMITED, Dublin'],
@@ -344,5 +344,5 @@ export const vi: Texte = {
     supportLink: 'Đến biểu mẫu liên hệ',
   },
   clip: { abspielen: 'Phát video' },
-  jsonLd: { os: 'iOS 15.5 trở lên, Android' },
+  jsonLd: { os: 'iOS 16.4 trở lên, Android' },
 };

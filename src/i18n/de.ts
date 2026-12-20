@@ -209,7 +209,7 @@ export const de = {
       ['Was', 'App für Paketshops: Jedes Paket bekommt beim Eingang eine Nummer, bei der Abholung reichen ein paar Buchstaben vom Namen.'],
       ['Für wen', 'Spätis, Kioske, Schreibwarenläden und andere kleine Läden mit Paketshop-Annahme. Für die gewerbliche Nutzung.'],
       ['Preis', '30 Tage gratis, danach 1,99 € im Monat oder 19,99 € im Jahr, inkl. MwSt. Ohne Abo keine Nutzung.'],
-      ['Plattformen', 'iPhone ab iOS 15.5 und Android-Handys. Keine eigene iPad-Version.'],
+      ['Plattformen', 'iPhone ab iOS 16.4 und Android-Handys. Keine eigene iPad-Version.'],
       ['Sprachen', '{sprachen}'],
       ['Daten', 'Nur auf dem Handy gespeichert. Kein Konto, keine Cloud, keine Werbung.'],
       ['Anbieter', 'REGURK LIMITED, Dublin'],
@@ -326,7 +326,7 @@ export const de = {
     supportLink: 'Zum Kontaktformular',
   },
   clip: { abspielen: 'Video abspielen' },
-  jsonLd: { os: 'iOS 15.5 oder neuer, Android' },
+  jsonLd: { os: 'iOS 16.4 oder neuer, Android' },
 };
 
 export type Texte = typeof de;

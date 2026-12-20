@@ -1,4 +1,5 @@
-// Tests für den Kontakt-Worker (node:test, ohne Netz): npm run test:worker
+// Tests für den Worker (node:test, ohne Netz): npm run test:worker. Erst das Kontaktformular, am Ende die Weiterleitung
+// der Reichweitenmessung (/api/a/…, PostHog ist dort eine Attrappe).
 // Turnstile und Resend sind Attrappen, die sich wie die offiziellen Test-Secrets von Turnstile verhalten
 // (1x… besteht mit Host „example.com“ ohne action, 2x… scheitert). Mit TURNSTILE_LIVE=1 prüft ein zusätzlicher Test
 // die beiden Test-Secrets gegen den echten siteverify-Endpunkt von Cloudflare (schickt keine Mail).
@@ -6,6 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import worker from './index.ts';
 import { kontakt, mail, resendAdresse, ABSENDER, EMPFAENGER, TURNSTILE_AKTION } from './kontakt.ts';
+import { auswertung } from './auswertung.ts';
 
 const HERKUNFT = 'https://paketshopmanager.app';
 const PASS = '1x0000000000000000000000000000000AA';
@@ -277,4 +279,92 @@ test('echter siteverify mit den Test-Secrets (nur mit TURNSTILE_LIVE=1)', { skip
   assert.equal(ok.status, 200, 'Test-Secret 1x… besteht (Host example.com)');
   const nein = await kontakt(anfrage(), { ...ENV, TURNSTILE_SECRET_KEY: FAIL }, keineMail);
   assert.equal(nein.status, 403, 'Test-Secret 2x… scheitert');
+});
+
+// ── Reichweitenmessung: /api/a/… → PostHog (worker/auswertung.ts) ──────────────────────────────────
+const EIGENE = 'https://paketshopmanager.app';
+/** Attrappe für PostHog: merkt sich die weitergereichten Anfragen. */
+function posthog(antwort = () => Response.json({ status: 'Ok' })) {
+  const anfragen = [];
+  return { anfragen, abrufen: async (r) => (anfragen.push({ r, body: new Uint8Array(await r.clone().arrayBuffer()) }), antwort()) };
+}
+
+test('Auswertung: Ereignis geht mit Methode, Body (binär), Parametern und IP des Besuchers an eu.i.posthog.com', async () => {
+  const p = posthog();
+  const body = new Uint8Array([0x1f, 0x8b, 0, 255, 128, 10, 13]); // wie gzip: darf nicht als Text gelesen werden
+  const r = await auswertung(
+    new Request(`${EIGENE}/api/a/e/?compression=gzip-js&ip=0`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain', 'User-Agent': 'Testbrowser/1', 'CF-Connecting-IP': '203.0.113.7', 'X-Forwarded-For': '198.51.100.1' },
+      body,
+    }),
+    p.abrufen,
+  );
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), { status: 'Ok' });
+  const [{ r: q, body: gesendet }] = p.anfragen;
+  assert.equal(p.anfragen.length, 1);
+  assert.equal(q.url, 'https://eu.i.posthog.com/e/?compression=gzip-js&ip=0');
+  assert.equal(q.method, 'POST');
+  assert.deepEqual([...gesendet], [...body]);
+  assert.equal(q.headers.get('X-Forwarded-For'), '203.0.113.7', 'die mitgeschickte fremde IP zählt nicht');
+  assert.equal(q.headers.get('User-Agent'), 'Testbrowser/1');
+  assert.equal(q.headers.get('Content-Type'), 'text/plain');
+});
+
+test('Auswertung: Cookies und fremde Anmeldedaten gehen nicht zu PostHog, Set-Cookie kommt nicht zurück', async () => {
+  for (const [anmeldung, soll] of [['Basic Z2VoZWlt', null], ['Bearer geheim', null], ['Bearer phc_test', 'Bearer phc_test']]) {
+    const p = posthog(() => new Response('ok', { headers: { 'Set-Cookie': '__cf_bm=x; path=/', 'X-Antwort': 'bleibt' } }));
+    const r = await auswertung(new Request(`${EIGENE}/api/a/e/`, { method: 'POST', headers: { Cookie: 'a=b', Authorization: anmeldung }, body: 'x' }), p.abrufen);
+    assert.equal(p.anfragen[0].r.headers.get('Cookie'), null);
+    assert.equal(p.anfragen[0].r.headers.get('Authorization'), soll);
+    assert.equal(r.headers.get('Set-Cookie'), null);
+    assert.equal(r.headers.get('X-Antwort'), 'bleibt');
+  }
+});
+
+test('Auswertung: /api/a/static/ und /array/ kommen von eu-assets, ohne Kopfzeilen des Besuchers', async () => {
+  for (const pfad of ['static/array.js?v=1', 'array/phc_test/config']) {
+    const p = posthog(() => new Response('datei'));
+    const r = await auswertung(new Request(`${EIGENE}/api/a/${pfad}`, { headers: { Cookie: 'a=b', 'CF-Connecting-IP': '203.0.113.7' } }), p.abrufen);
+    assert.equal(await r.text(), 'datei');
+    assert.equal(p.anfragen[0].r.url, `https://eu-assets.i.posthog.com/${pfad}`);
+    assert.equal(p.anfragen[0].r.headers.get('Cookie'), null);
+  }
+  const p = posthog();
+  assert.equal((await auswertung(new Request(`${EIGENE}/api/a/static/x`, { method: 'POST', body: 'x' }), p.abrufen)).status, 405);
+  assert.equal(p.anfragen.length, 0);
+});
+
+test('Auswertung: Ziel ist immer PostHog, auch bei Pfaden mit fremder Adresse oder ../', async () => {
+  for (const pfad of ['/boese.example/x', 'https://boese.example/x', '@boese.example/x', '../../x', '%2e%2e/x', '..%2f..%2fx']) {
+    const url = `${EIGENE}/api/a/${pfad}`;
+    if (!new URL(url).pathname.startsWith('/api/a/')) continue; // landet gar nicht bei der Auswertung
+    const p = posthog();
+    await auswertung(new Request(url), p.abrufen);
+    assert.equal(new URL(p.anfragen[0].r.url).origin, 'https://eu.i.posthog.com', pfad);
+  }
+});
+
+test('Auswertung: PostHog nicht erreichbar: 502 ohne Inhalt; Fehler von PostHog kommen durch', async () => {
+  const weg = await auswertung(new Request(`${EIGENE}/api/a/e/`, { method: 'POST', body: 'x' }), () => Promise.reject(new Error('netz')));
+  assert.equal(weg.status, 502);
+  assert.equal(await weg.text(), '');
+  const p = posthog(() => new Response('zu viel', { status: 429 }));
+  assert.equal((await auswertung(new Request(`${EIGENE}/api/a/e/`, { method: 'POST', body: 'x' }), p.abrufen)).status, 429);
+});
+
+test('Routen: /api/a/ geht zur Auswertung, /api/a und /api/andere bleiben 404, /api/kontakt bleibt das Formular', async () => {
+  const echt = globalThis.fetch;
+  const p = posthog();
+  globalThis.fetch = p.abrufen;
+  try {
+    assert.equal((await worker.fetch(new Request(`${EIGENE}/api/a/e/`, { method: 'POST', body: 'x' }), ENV)).status, 200);
+    assert.equal(p.anfragen.length, 1);
+    for (const pfad of ['/api/a', '/api/andere', '/api/ab/e/']) assert.equal((await worker.fetch(new Request(EIGENE + pfad), ENV)).status, 404, pfad);
+    assert.equal((await worker.fetch(new Request(`${EIGENE}/api/kontakt`), ENV)).status, 405);
+    assert.equal(p.anfragen.length, 1);
+  } finally {
+    globalThis.fetch = echt;
+  }
 });

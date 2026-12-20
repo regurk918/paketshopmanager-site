@@ -12,6 +12,8 @@
 // Geheimnisse (nie im Repo, als Worker-Secrets gesetzt): RESEND_API_KEY, TURNSTILE_SECRET_KEY.
 // Fehlt eins, antwortet der Endpunkt mit 503 – so bleibt er auf jedem Worker aus, der nicht eingerichtet ist.
 
+import { auswertung, PFAD as AUSWERTUNG_PFAD } from './auswertung.ts';
+
 export interface Env {
   RESEND_API_KEY?: string;
   TURNSTILE_SECRET_KEY?: string;
@@ -251,6 +253,7 @@ export async function kontakt(request: Request, env: Env, abrufen: Abrufen = (e,
 export async function bearbeite(request: Request, env: Env): Promise<Response> {
   const { pathname } = new URL(request.url);
   if (pathname === '/api/kontakt' || pathname === '/api/kontakt/') return kontakt(request, env);
+  if (pathname.startsWith(AUSWERTUNG_PFAD)) return auswertung(request);
   if (pathname.startsWith('/api/')) return fehler(404, 'unbekannt');
   // Alles andere gehört den statischen Dateien (eigentlich kommt es gar nicht hier an).
   if (env.ASSETS) return env.ASSETS.fetch(request);

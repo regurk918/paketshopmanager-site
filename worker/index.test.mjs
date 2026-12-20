@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import worker from './index.ts';
 import { kontakt, mail, resendAdresse, ABSENDER, EMPFAENGER, TURNSTILE_AKTION } from './kontakt.ts';
-import { auswertung } from './auswertung.ts';
+import { auswertung, GRENZE } from './auswertung.ts';
 
 const HERKUNFT = 'https://paketshopmanager.app';
 const PASS = '1x0000000000000000000000000000000AA';
@@ -281,77 +281,158 @@ test('echter siteverify mit den Test-Secrets (nur mit TURNSTILE_LIVE=1)', { skip
   assert.equal(nein.status, 403, 'Test-Secret 2x… scheitert');
 });
 
-// ── Reichweitenmessung: /api/a/… → PostHog (worker/auswertung.ts) ──────────────────────────────────
+// ── Reichweitenmessung: POST /api/a/e/ → PostHog (worker/auswertung.ts) ─────────────────────────────
 const EIGENE = 'https://paketshopmanager.app';
 /** Attrappe für PostHog: merkt sich die weitergereichten Anfragen. */
 function posthog(antwort = () => Response.json({ status: 'Ok' })) {
   const anfragen = [];
   return { anfragen, abrufen: async (r) => (anfragen.push({ r, body: new Uint8Array(await r.clone().arrayBuffer()) }), antwort()) };
 }
+/** Ein Ereignis, wie es posthog-js von der eigenen Seite schickt. */
+const ereignis = ({ pfad = 'e/', methode = 'POST', kopf = {}, ohne = [], body = 'x' } = {}) => {
+  const h = new Headers({ Origin: EIGENE, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'text/plain', 'CF-Connecting-IP': '203.0.113.7', ...kopf });
+  for (const x of ohne) h.delete(x);
+  return new Request(`${EIGENE}/api/a/${pfad}`, { method: methode, headers: h, ...(methode === 'POST' ? { body, duplex: 'half' } : {}) });
+};
 
-test('Auswertung: Ereignis geht mit Methode, Body (binär), Parametern und IP des Besuchers an eu.i.posthog.com', async () => {
+test('Auswertung: Ereignis geht mit Body (binär) und IP des Besuchers an eu.i.posthog.com/e/', async () => {
   const p = posthog();
   const body = new Uint8Array([0x1f, 0x8b, 0, 255, 128, 10, 13]); // wie gzip: darf nicht als Text gelesen werden
-  const r = await auswertung(
-    new Request(`${EIGENE}/api/a/e/?compression=gzip-js&ip=0`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain', 'User-Agent': 'Testbrowser/1', 'CF-Connecting-IP': '203.0.113.7', 'X-Forwarded-For': '198.51.100.1' },
-      body,
+  const r = await auswertung(ereignis({ body, kopf: { 'User-Agent': 'Testbrowser/1', 'X-Forwarded-For': '198.51.100.1' } }), p.abrufen);
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), { status: 'Ok' });
+  assert.equal(p.anfragen.length, 1);
+  const [{ r: q, body: gesendet }] = p.anfragen;
+  assert.equal(q.url, 'https://eu.i.posthog.com/e/');
+  assert.equal(q.method, 'POST');
+  assert.equal(q.redirect, 'manual');
+  assert.deepEqual([...gesendet], [...body]);
+  assert.equal(q.headers.get('X-Forwarded-For'), '203.0.113.7', 'die mitgeschickte fremde IP zählt nicht');
+});
+
+test('Auswertung: nur die nötigen Kopfzeilen gehen weiter, nie Cookie, Authorization oder Referer', async () => {
+  const p = posthog();
+  await auswertung(
+    ereignis({
+      kopf: {
+        'Content-Encoding': 'gzip',
+        'User-Agent': 'Testbrowser/1',
+        Accept: '*/*',
+        'Accept-Language': 'de-DE',
+        Cookie: 'a=b',
+        Authorization: 'Bearer phc_test',
+        Referer: `${EIGENE}/kontakt/?geheim=1`,
+        'X-Irgendwas': 'x',
+        'CF-IPCountry': 'DE',
+      },
     }),
     p.abrufen,
   );
-  assert.equal(r.status, 200);
-  assert.deepEqual(await r.json(), { status: 'Ok' });
-  const [{ r: q, body: gesendet }] = p.anfragen;
-  assert.equal(p.anfragen.length, 1);
-  assert.equal(q.url, 'https://eu.i.posthog.com/e/?compression=gzip-js&ip=0');
-  assert.equal(q.method, 'POST');
-  assert.deepEqual([...gesendet], [...body]);
-  assert.equal(q.headers.get('X-Forwarded-For'), '203.0.113.7', 'die mitgeschickte fremde IP zählt nicht');
-  assert.equal(q.headers.get('User-Agent'), 'Testbrowser/1');
-  assert.equal(q.headers.get('Content-Type'), 'text/plain');
+  const h = p.anfragen[0].r.headers;
+  for (const weg of ['Cookie', 'Authorization', 'Referer']) assert.equal(h.get(weg), null, weg);
+  assert.deepEqual(Object.fromEntries(h), {
+    accept: '*/*',
+    'content-encoding': 'gzip',
+    'content-type': 'text/plain',
+    origin: EIGENE,
+    'user-agent': 'Testbrowser/1',
+    'x-forwarded-for': '203.0.113.7',
+  });
+  const ohneIp = posthog();
+  await auswertung(ereignis({ ohne: ['CF-Connecting-IP'], kopf: { 'X-Forwarded-For': '198.51.100.1' } }), ohneIp.abrufen);
+  assert.equal(ohneIp.anfragen[0].r.headers.get('X-Forwarded-For'), null);
 });
 
-test('Auswertung: Cookies und fremde Anmeldedaten gehen nicht zu PostHog, Set-Cookie kommt nicht zurück', async () => {
-  for (const [anmeldung, soll] of [['Basic Z2VoZWlt', null], ['Bearer geheim', null], ['Bearer phc_test', 'Bearer phc_test']]) {
-    const p = posthog(() => new Response('ok', { headers: { 'Set-Cookie': '__cf_bm=x; path=/', 'X-Antwort': 'bleibt' } }));
-    const r = await auswertung(new Request(`${EIGENE}/api/a/e/`, { method: 'POST', headers: { Cookie: 'a=b', Authorization: anmeldung }, body: 'x' }), p.abrufen);
-    assert.equal(p.anfragen[0].r.headers.get('Cookie'), null);
-    assert.equal(p.anfragen[0].r.headers.get('Authorization'), soll);
-    assert.equal(r.headers.get('Set-Cookie'), null);
-    assert.equal(r.headers.get('X-Antwort'), 'bleibt');
-  }
-});
-
-test('Auswertung: /api/a/static/ und /array/ kommen von eu-assets, ohne Kopfzeilen des Besuchers', async () => {
-  for (const pfad of ['static/array.js?v=1', 'array/phc_test/config']) {
-    const p = posthog(() => new Response('datei'));
-    const r = await auswertung(new Request(`${EIGENE}/api/a/${pfad}`, { headers: { Cookie: 'a=b', 'CF-Connecting-IP': '203.0.113.7' } }), p.abrufen);
-    assert.equal(await r.text(), 'datei');
-    assert.equal(p.anfragen[0].r.url, `https://eu-assets.i.posthog.com/${pfad}`);
-    assert.equal(p.anfragen[0].r.headers.get('Cookie'), null);
-  }
+test('Auswertung: nur /api/a/e/, alles andere 404 ohne Anfrage an PostHog', async () => {
   const p = posthog();
-  assert.equal((await auswertung(new Request(`${EIGENE}/api/a/static/x`, { method: 'POST', body: 'x' }), p.abrufen)).status, 405);
+  const pfade = ['', 'e', 'e/x', 'E/', 'i/v0/e/', 'batch/', 's/', 'flags/', 'decide/', 'static/array.js', 'array/phc_test/config', 'api/projects/', '/boese.example/e/', 'https://boese.example/e/', '@boese.example/e/', '%65/', 'x/..%2fe/'];
+  for (const pfad of pfade) for (const methode of ['GET', 'POST']) assert.equal((await auswertung(ereignis({ pfad, methode }), p.abrufen)).status, 404, `${methode} ${pfad}`);
+  for (const methode of ['GET', 'HEAD', 'PUT', 'DELETE', 'OPTIONS']) {
+    const r = await auswertung(ereignis({ methode }), p.abrufen);
+    assert.equal(r.status, 405, methode);
+    assert.equal(r.headers.get('Allow'), 'POST');
+  }
   assert.equal(p.anfragen.length, 0);
 });
 
-test('Auswertung: Ziel ist immer PostHog, auch bei Pfaden mit fremder Adresse oder ../', async () => {
-  for (const pfad of ['/boese.example/x', 'https://boese.example/x', '@boese.example/x', '../../x', '%2e%2e/x', '..%2f..%2fx']) {
-    const url = `${EIGENE}/api/a/${pfad}`;
-    if (!new URL(url).pathname.startsWith('/api/a/')) continue; // landet gar nicht bei der Auswertung
+test('Auswertung: nur bekannte Parameter (retry_count, compression) mit gültigen Werten gehen weiter', async () => {
+  for (const [frage, soll] of [
+    ['?retry_count=1', '?retry_count=1'],
+    ['?compression=base64&retry_count=12', '?retry_count=12&compression=base64'],
+    ['?ip=1&token=x&retry_count=1%26a%3Db&compression=../x', ''],
+  ]) {
     const p = posthog();
-    await auswertung(new Request(url), p.abrufen);
-    assert.equal(new URL(p.anfragen[0].r.url).origin, 'https://eu.i.posthog.com', pfad);
+    await auswertung(ereignis({ pfad: 'e/' + frage }), p.abrufen);
+    assert.equal(p.anfragen[0].r.url, 'https://eu.i.posthog.com/e/' + soll);
   }
 });
 
-test('Auswertung: PostHog nicht erreichbar: 502 ohne Inhalt; Fehler von PostHog kommen durch', async () => {
-  const weg = await auswertung(new Request(`${EIGENE}/api/a/e/`, { method: 'POST', body: 'x' }), () => Promise.reject(new Error('netz')));
-  assert.equal(weg.status, 502);
-  assert.equal(await weg.text(), '');
-  const p = posthog(() => new Response('zu viel', { status: 429 }));
-  assert.equal((await auswertung(new Request(`${EIGENE}/api/a/e/`, { method: 'POST', body: 'x' }), p.abrufen)).status, 429);
+test('Auswertung: nur von der eigenen Seite (Origin, ersatzweise Sec-Fetch-Site), sonst 403', async () => {
+  const faelle = [
+    [{}, 200],
+    [{ ohne: ['Sec-Fetch-Site'] }, 200], // ältere Browser ohne Sec-Fetch-*
+    [{ ohne: ['Origin'] }, 200], // Origin fehlt, der Browser bestätigt aber die eigene Seite
+    [{ ohne: ['Origin', 'Sec-Fetch-Site'] }, 403],
+    [{ kopf: { Origin: 'https://boese.example' } }, 403],
+    [{ kopf: { Origin: 'http://paketshopmanager.app' } }, 403],
+    [{ kopf: { Origin: 'https://paketshopmanager.app.boese.example' } }, 403],
+    [{ kopf: { Origin: 'null' } }, 403],
+    [{ kopf: { 'Sec-Fetch-Site': 'cross-site' } }, 403],
+    [{ kopf: { 'Sec-Fetch-Site': 'same-site' }, ohne: ['Origin'] }, 403],
+    [{ kopf: { 'Sec-Fetch-Site': 'none' }, ohne: ['Origin'] }, 403],
+  ];
+  for (const [o, soll] of faelle) {
+    const p = posthog();
+    assert.equal((await auswertung(ereignis(o), p.abrufen)).status, soll, JSON.stringify(o));
+    assert.equal(p.anfragen.length, soll === 200 ? 1 : 0);
+  }
+});
+
+test('Auswertung: höchstens 1 MB, sonst 413; ohne Content-Length wird beim Lesen abgebrochen', async () => {
+  const p = posthog();
+  assert.equal((await auswertung(ereignis({ body: new Uint8Array(GRENZE) }), p.abrufen)).status, 200);
+  assert.equal(p.anfragen[0].body.byteLength, GRENZE);
+  assert.equal((await auswertung(ereignis({ body: new Uint8Array(GRENZE + 1) }), p.abrufen)).status, 413);
+  assert.equal((await auswertung(ereignis({ kopf: { 'Content-Length': String(GRENZE + 1) } }), p.abrufen)).status, 413);
+  // Endloser Strom ohne Längenangabe: Es wird nur wenig mehr als die Grenze gelesen.
+  let gelesen = 0;
+  let abgebrochen = false;
+  const endlos = new ReadableStream({
+    pull(c) {
+      gelesen += 64 * 1024;
+      c.enqueue(new Uint8Array(64 * 1024));
+    },
+    cancel() {
+      abgebrochen = true;
+    },
+  });
+  assert.equal((await auswertung(ereignis({ body: endlos }), p.abrufen)).status, 413);
+  assert.ok(abgebrochen && gelesen <= GRENZE + 4 * 64 * 1024, String(gelesen));
+  assert.equal(p.anfragen.length, 1);
+});
+
+test('Auswertung: Antwort ist immer JSON mit nosniff; Kopfzeilen von PostHog kommen nicht durch', async () => {
+  const p = posthog(() => new Response('<script>1</script>', { headers: { 'Content-Type': 'text/html', 'Set-Cookie': '__cf_bm=x; path=/', Location: 'https://boese.example/', 'X-Irgendwas': 'x' } }));
+  const r = await auswertung(ereignis(), p.abrufen);
+  assert.deepEqual(Object.fromEntries(r.headers), { 'cache-control': 'no-store', 'content-type': 'application/json', 'x-content-type-options': 'nosniff' });
+  for (const o of [{ pfad: 'x/' }, { methode: 'GET' }, { kopf: { Origin: 'null' } }]) {
+    const f = await auswertung(ereignis(o), p.abrufen);
+    assert.equal(f.headers.get('Content-Type'), 'application/json');
+    assert.equal(f.headers.get('X-Content-Type-Options'), 'nosniff');
+  }
+});
+
+test('Auswertung: Weiterleitung oder kein Netz: 502; Fehler von PostHog kommen mit Retry-After durch', async () => {
+  for (const status of [301, 302, 303, 307, 308]) {
+    const p = posthog(() => new Response(null, { status, headers: { Location: 'https://boese.example/' } }));
+    const r = await auswertung(ereignis(), p.abrufen);
+    assert.equal(r.status, 502, String(status));
+    assert.equal(r.headers.get('Location'), null);
+  }
+  assert.equal((await auswertung(ereignis(), () => Promise.reject(new Error('netz')))).status, 502);
+  const voll = await auswertung(ereignis(), posthog(() => new Response('zu viel', { status: 429, headers: { 'Retry-After': '30' } })).abrufen);
+  assert.equal(voll.status, 429);
+  assert.equal(voll.headers.get('Retry-After'), '30');
 });
 
 test('Routen: /api/a/ geht zur Auswertung, /api/a und /api/andere bleiben 404, /api/kontakt bleibt das Formular', async () => {
@@ -359,9 +440,9 @@ test('Routen: /api/a/ geht zur Auswertung, /api/a und /api/andere bleiben 404, /
   const p = posthog();
   globalThis.fetch = p.abrufen;
   try {
-    assert.equal((await worker.fetch(new Request(`${EIGENE}/api/a/e/`, { method: 'POST', body: 'x' }), ENV)).status, 200);
+    assert.equal((await worker.fetch(ereignis(), ENV)).status, 200);
     assert.equal(p.anfragen.length, 1);
-    for (const pfad of ['/api/a', '/api/andere', '/api/ab/e/']) assert.equal((await worker.fetch(new Request(EIGENE + pfad), ENV)).status, 404, pfad);
+    for (const pfad of ['/api/a', '/api/andere', '/api/ab/e/', '/api/a/static/x.js']) assert.equal((await worker.fetch(new Request(EIGENE + pfad), ENV)).status, 404, pfad);
     assert.equal((await worker.fetch(new Request(`${EIGENE}/api/kontakt`), ENV)).status, 405);
     assert.equal(p.anfragen.length, 1);
   } finally {

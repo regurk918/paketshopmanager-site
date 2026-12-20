@@ -1587,11 +1587,13 @@ PRAEFIX = '';
 }
 
 // ── 7g. Reichweitenmessung (PostHog): nur live mit Schlüssel, ohne Cookies und Speicher, Widerspruch, Ereignisse ──
-// Drei eigene Builds in .tmp/auswertung/. Ein kleiner Server spielt Website, PostHog (/api/a/…) und Kontakt-Worker; ein
-// eigener Chrome löst nur dessen Namen auf, es kann also nichts nach außen gehen. Der Name ist absichtlich nicht
-// localhost: Dort probiert posthog-js keine Cookies aus, auf der echten Domain schon. Die Browserkennung kommt als
-// Startparameter: Beim Verlassen der Seite gilt die Kennung des Kontexts nicht mehr, und PostHog verwirft „HeadlessChrome“.
+// Drei eigene Builds in .tmp/auswertung/. Ein kleiner Server spielt Website und Kontakt-Worker; jede Anfrage an /api/a/…
+// geht durch die echte Worker-Funktion (worker/auswertung.ts), erst dahinter steht eine Attrappe für PostHog. Ein eigener
+// Chrome löst nur den Namen dieses Servers auf, es kann also nichts nach außen gehen. Der Name ist absichtlich nicht
+// localhost: Dort probiert posthog-js keine Cookies aus, auf der echten Domain schon. Er gilt als sicher (wie https),
+// damit der Browser Sec-Fetch-* mitschickt. Die Browserkennung kommt als Startparameter: Beim Verlassen der Seite gilt die Kennung des Kontexts nicht mehr, und PostHog verwirft „HeadlessChrome“.
 {
+  const { auswertung } = await import('../worker/auswertung.ts');
   const wurzel = resolve(import.meta.dirname, '..');
   const ordner = join(wurzel, '.tmp/auswertung');
   rmSync(ordner, { recursive: true, force: true });
@@ -1619,25 +1621,32 @@ PRAEFIX = '';
   let ereignisse = [];
   let rohdaten = '';
   let geladen = [];
+  /** Jede Anfrage an /api/a/… über alle Teile dieses Abschnitts: Antwort des Workers und Herkunft laut Browser. */
+  const amWorker = [];
+  const merke = async (pfad, anfrage) => {
+    let b = Buffer.from(await anfrage.arrayBuffer());
+    if (b[0] === 0x1f && b[1] === 0x8b) b = gunzipSync(b);
+    const text = b.toString('utf8');
+    rohdaten += text;
+    try {
+      const j = JSON.parse(text);
+      ereignisse.push(...(j.batch || [j]).map((e) => ({ pfad, name: e.event, ...e.properties })));
+    } catch {
+      ereignisse.push({ pfad, name: 'unlesbar' });
+    }
+    return Response.json({ status: 'Ok' });
+  };
   const server = createServer((q, r) => {
     const { pathname } = new URL(q.url, 'http://x');
     const teile = [];
     q.on('data', (x) => teile.push(x));
-    q.on('end', () => {
+    q.on('end', async () => {
       if (pathname.startsWith('/api/a/')) {
-        let b = Buffer.concat(teile);
-        if (b[0] === 0x1f && b[1] === 0x8b) b = gunzipSync(b);
-        let text = b.toString('utf8');
-        if (text.startsWith('data=')) text = Buffer.from(decodeURIComponent(text.slice(5)), 'base64').toString('utf8');
-        rohdaten += text;
-        try {
-          const j = JSON.parse(text);
-          ereignisse.push(...(j.batch || [j]).map((e) => ({ pfad: pathname, name: e.event, ...e.properties })));
-        } catch {
-          ereignisse.push({ pfad: pathname, name: 'unlesbar' });
-        }
-        r.setHeader('Content-Type', 'application/json');
-        return r.end('{"status":"Ok"}');
+        const body = q.method === 'GET' || q.method === 'HEAD' ? {} : { body: Buffer.concat(teile) };
+        const antwort = await auswertung(new Request(HOST + q.url, { method: q.method, headers: q.headers, ...body }), (a) => merke(pathname, a));
+        amWorker.push({ pfad: `${q.method} ${pathname}`, status: antwort.status, herkunft: q.headers.origin, site: q.headers['sec-fetch-site'], art: q.headers['sec-fetch-mode'] });
+        r.writeHead(antwort.status, Object.fromEntries(antwort.headers));
+        return r.end(Buffer.from(await antwort.arrayBuffer()));
       }
       if (pathname === '/api/kontakt') {
         r.setHeader('Content-Type', 'application/json');
@@ -1654,7 +1663,7 @@ PRAEFIX = '';
   await new Promise((x) => server.listen(0, '127.0.0.1', x));
   const HOST = `http://paketshopmanager.test:${server.address().port}`;
   const chrome = {
-    args: [`--user-agent=${WINDOWS}`, '--disable-blink-features=AutomationControlled', '--host-resolver-rules=MAP paketshopmanager.test 127.0.0.1, MAP * ~NOTFOUND'],
+    args: [`--user-agent=${WINDOWS}`, '--disable-blink-features=AutomationControlled', '--host-resolver-rules=MAP paketshopmanager.test 127.0.0.1, MAP * ~NOTFOUND', `--unsafely-treat-insecure-origin-as-secure=${HOST}`],
   };
   const eigener = await chromium.launch({ channel: 'chrome', ...chrome }).catch(() => chromium.launch(chrome));
   const fremd = [];
@@ -1740,7 +1749,7 @@ PRAEFIX = '';
     const cookies = await ctx.cookies();
     const rest = await speicher(p);
     pruefe('Auswertung schreibt kein Cookie und keinen Speicher-Eintrag, auch nicht kurz zur Probe', spur.length === 0 && cookies.length === 0 && rest.length === 0, [...spur, ...cookies.map((c) => c.name), ...rest].join(' '));
-    pruefe('Auswertung lädt nichts nach außer der eigenen Datei, keine Feature-Flags, keine Aufzeichnung', chunk().length > 0 && ereignisse.every((e) => /^\/api\/a\/(e|i\/v0\/e)\/$/.test(e.pfad)) && !ereignisse.some((e) => /snapshot|feature_flag|heatmap|web_vitals|survey/.test(e.name)), [...new Set(ereignisse.map((e) => `${e.pfad} ${e.name}`))].join(' ; '));
+    pruefe('Auswertung lädt nichts nach außer der eigenen Datei, keine Feature-Flags, keine Aufzeichnung', chunk().length > 0 && ereignisse.every((e) => e.pfad === '/api/a/e/') && !ereignisse.some((e) => /snapshot|feature_flag|heatmap|web_vitals|survey/.test(e.name)), [...new Set(ereignisse.map((e) => `${e.pfad} ${e.name}`))].join(' ; '));
     await ctx.close();
   }
   {
@@ -1891,6 +1900,15 @@ PRAEFIX = '';
     await n.goto(`${HOST}/datenschutz/`);
     pruefe('Ohne JavaScript: kein wirkungsloser Widerspruchs-Knopf (dann misst auch nichts)', !(await n.locator('[data-auswertung-schalter]').isVisible()));
     await ohneJs.close();
+  }
+  {
+    const abgelehnt = amWorker.filter((x) => x.status !== 200 || x.herkunft !== HOST || x.site !== 'same-origin');
+    const arten = Object.entries(Object.groupBy(amWorker, (x) => x.art)).map(([art, x]) => `${art} ${x.length}`);
+    pruefe(
+      `Auswertung: Der Worker nimmt alle ${amWorker.length} echten Anfragen an (fetch und Beacon, auch beim Verlassen), jede mit Origin und Sec-Fetch-Site`,
+      amWorker.some((x) => x.art === 'cors') && amWorker.some((x) => x.art === 'no-cors') && abgelehnt.length === 0,
+      [...arten, ...new Set(abgelehnt.map((x) => JSON.stringify(x)))].slice(0, 5).join(' ; '),
+    );
   }
   pruefe('Auswertung: keine Anfrage an fremde Server (auch nicht an posthog.com)', fremd.length === 0, fremd.slice(0, 3).join(' '));
   await eigener.close();

@@ -210,7 +210,9 @@ einen persönlichen (`phx_…`) lehnt der Build ab. Nicht auf GitHub Pages setze
 
 - **Ablauf:** `track()` in `src/scripts/track.ts` meldet jedes Ereignis → nach dem Laden der Seite kommt
   `src/scripts/auswertung.ts` (schmale Ausgabe von `posthog-js`, aus dem eigenen Bundle) → `/api/a/…` → Worker
-  (`worker/auswertung.ts`: ohne Cookies, IP des Besuchers als `X-Forwarded-For`, `Set-Cookie` der Antwort entfernt) → PostHog.
+  (`worker/auswertung.ts`) → PostHog. Der Worker lässt nur durch, was posthog-js hier braucht: `POST /api/a/e/` von der
+  eigenen Seite, höchstens 1 MB, wenige Kopfzeilen (nie Cookie, Authorization, Referer), dazu die IP des Besuchers als
+  `X-Forwarded-For`. Antworten sind immer JSON, Weiterleitungen werden zu 502, alles andere ist 404.
 - **Ereignisse** (englisch): `$pageview`, `$pageleave` (Verweildauer, Scrolltiefe), `$autocapture` (Klicks), `store_click`
   (`store`: apple/google, `position`: hero, price, shelf, closing, sticky_bar, qr_page, qr_redirect), `contact_submitted`,
   `language_switch` (`from`, `to`). An jedem: `lang`, `page_type` (home, reel, shelf, legal, support, contact, qr, 404).

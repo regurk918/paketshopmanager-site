@@ -45,3 +45,25 @@ const { html } = rechtsInhalt(dok, sprache, url);
     }
   </article>
 </div>
+
+<script>
+  // Knopf „Auswertung für diesen Browser abschalten“ in Abschnitt 15 der Datenschutzerklärung (Texte stehen am Knopf in
+  // src/recht/). Er zeigt immer den echten Stand aus dem Speicher; ohne JavaScript ist er ausgeblendet (dann misst nichts).
+  import { setzeWiderspruch, widersprochen } from '../scripts/track';
+
+  const knopf = document.querySelector<HTMLButtonElement>('[data-auswertung-schalter]');
+  const stand = document.querySelector<HTMLElement>('[data-auswertung-stand]');
+  if (knopf && stand) {
+    const abschalten = knopf.textContent;
+    const zeige = (geklickt: boolean) => {
+      const aus = widersprochen();
+      knopf.textContent = aus ? knopf.dataset.einschalten! : abschalten;
+      stand.textContent = aus ? knopf.dataset.istAus! : geklickt ? knopf.dataset.istAn! : '';
+    };
+    knopf.addEventListener('click', () => {
+      setzeWiderspruch(!widersprochen());
+      zeige(true);
+    });
+    zeige(false);
+  }
+</script>

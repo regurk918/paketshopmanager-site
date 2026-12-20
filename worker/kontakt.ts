@@ -12,6 +12,9 @@
 // Geheimnisse (nie im Repo, als Worker-Secrets gesetzt): RESEND_API_KEY, TURNSTILE_SECRET_KEY.
 // Fehlt eins, antwortet der Endpunkt mit 503 – so bleibt er auf jedem Worker aus, der nicht eingerichtet ist.
 
+import { auswertung, PFAD as AUSWERTUNG_PFAD } from './auswertung.ts';
+import { leseBytes } from './body.ts';
+
 export interface Env {
   RESEND_API_KEY?: string;
   TURNSTILE_SECRET_KEY?: string;
@@ -99,31 +102,10 @@ export function pruefeFelder(roh: Record<string, unknown>): { ok: true; felder: 
   return { ok: true, felder: { name, email, nachricht, sprache, seite, website: text('website'), token: text('cf-turnstile-response') } };
 }
 
-/** Body lesen, höchstens GRENZEN.bytes. null = zu groß. */
+/** Body als Text lesen, höchstens GRENZEN.bytes. null = zu groß. */
 async function leseBody(request: Request): Promise<string | null> {
-  const laenge = Number(request.headers.get('Content-Length') || '0');
-  if (laenge > GRENZEN.bytes) return null;
-  if (!request.body) return '';
-  const leser = request.body.getReader();
-  const teile: Uint8Array[] = [];
-  let summe = 0;
-  for (;;) {
-    const { done, value } = await leser.read();
-    if (done) break;
-    summe += value.byteLength;
-    if (summe > GRENZEN.bytes) {
-      await leser.cancel();
-      return null;
-    }
-    teile.push(value);
-  }
-  const alles = new Uint8Array(summe);
-  let pos = 0;
-  for (const t of teile) {
-    alles.set(t, pos);
-    pos += t.byteLength;
-  }
-  return new TextDecoder().decode(alles);
+  const bytes = await leseBytes(request, GRENZEN.bytes);
+  return bytes === null ? null : new TextDecoder().decode(bytes);
 }
 
 /** Resend-Adresse: die echte, außer lokal (RESEND_API_URL zeigt auf localhost/127.0.0.1). */
@@ -251,6 +233,7 @@ export async function kontakt(request: Request, env: Env, abrufen: Abrufen = (e,
 export async function bearbeite(request: Request, env: Env): Promise<Response> {
   const { pathname } = new URL(request.url);
   if (pathname === '/api/kontakt' || pathname === '/api/kontakt/') return kontakt(request, env);
+  if (pathname.startsWith(AUSWERTUNG_PFAD)) return auswertung(request);
   if (pathname.startsWith('/api/')) return fehler(404, 'unbekannt');
   // Alles andere gehört den statischen Dateien (eigentlich kommt es gar nicht hier an).
   if (env.ASSETS) return env.ASSETS.fetch(request);

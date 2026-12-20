@@ -7,3 +7,6 @@ declare const __SITE_LAUNCHED__: boolean;
 declare const __KONTAKT_VORSCHAU__: boolean;
 /** Turnstile-Site-Key aus TURNSTILE_SITE_KEY (nur lokale Tests), sonst leer. */
 declare const __TURNSTILE_SITE_KEY__: string;
+
+/** Öffentlicher PostHog-Projekt-Schlüssel aus POSTHOG_PROJECT_KEY (astro.config.mjs), sonst leer. */
+declare const __POSTHOG_PROJECT_KEY__: string;

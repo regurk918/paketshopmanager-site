@@ -1,4 +1,5 @@
-// Tests für den Kontakt-Worker (node:test, ohne Netz): npm run test:worker
+// Tests für den Worker (node:test, ohne Netz): npm run test:worker. Erst das Kontaktformular, am Ende die Weiterleitung
+// der Reichweitenmessung (/api/a/…, PostHog ist dort eine Attrappe).
 // Turnstile und Resend sind Attrappen, die sich wie die offiziellen Test-Secrets von Turnstile verhalten
 // (1x… besteht mit Host „example.com“ ohne action, 2x… scheitert). Mit TURNSTILE_LIVE=1 prüft ein zusätzlicher Test
 // die beiden Test-Secrets gegen den echten siteverify-Endpunkt von Cloudflare (schickt keine Mail).
@@ -6,6 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import worker from './index.ts';
 import { kontakt, mail, resendAdresse, ABSENDER, EMPFAENGER, TURNSTILE_AKTION } from './kontakt.ts';
+import { auswertung, GRENZE, ortsangaben } from './auswertung.ts';
 
 const HERKUNFT = 'https://paketshopmanager.app';
 const PASS = '1x0000000000000000000000000000000AA';
@@ -277,4 +279,271 @@ test('echter siteverify mit den Test-Secrets (nur mit TURNSTILE_LIVE=1)', { skip
   assert.equal(ok.status, 200, 'Test-Secret 1x… besteht (Host example.com)');
   const nein = await kontakt(anfrage(), { ...ENV, TURNSTILE_SECRET_KEY: FAIL }, keineMail);
   assert.equal(nein.status, 403, 'Test-Secret 2x… scheitert');
+});
+
+// ── Reichweitenmessung: POST /api/a/e/ → PostHog (worker/auswertung.ts) ─────────────────────────────
+const EIGENE = 'https://paketshopmanager.app';
+/** Attrappe für PostHog: merkt sich die weitergereichten Anfragen. */
+function posthog(antwort = () => Response.json({ status: 'Ok' })) {
+  const anfragen = [];
+  return { anfragen, abrufen: async (r) => (anfragen.push({ r, body: new Uint8Array(await r.clone().arrayBuffer()) }), antwort()) };
+}
+/** Ein Ereignis, wie es posthog-js von der eigenen Seite schickt. */
+const ereignis = ({ pfad = 'e/', methode = 'POST', kopf = {}, ohne = [], body = 'x' } = {}) => {
+  const h = new Headers({ Origin: EIGENE, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'text/plain', 'CF-Connecting-IP': '203.0.113.7', ...kopf });
+  for (const x of ohne) h.delete(x);
+  return new Request(`${EIGENE}/api/a/${pfad}`, { method: methode, headers: h, ...(methode === 'POST' ? { body, duplex: 'half' } : {}) });
+};
+
+test('Auswertung: Ereignis geht mit Body (binär) und IP des Besuchers an eu.i.posthog.com/e/', async () => {
+  const p = posthog();
+  const body = new Uint8Array([0x1f, 0x8b, 0, 255, 128, 10, 13]); // wie gzip: darf nicht als Text gelesen werden
+  const r = await auswertung(ereignis({ body, kopf: { 'User-Agent': 'Testbrowser/1', 'X-Forwarded-For': '198.51.100.1' } }), p.abrufen);
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), { status: 'Ok' });
+  assert.equal(p.anfragen.length, 1);
+  const [{ r: q, body: gesendet }] = p.anfragen;
+  assert.equal(q.url, 'https://eu.i.posthog.com/e/');
+  assert.equal(q.method, 'POST');
+  assert.equal(q.redirect, 'manual');
+  assert.deepEqual([...gesendet], [...body]);
+  assert.equal(q.headers.get('X-Forwarded-For'), '203.0.113.7', 'die mitgeschickte fremde IP zählt nicht');
+});
+
+test('Auswertung: nur die nötigen Kopfzeilen gehen weiter, nie Cookie, Authorization oder Referer', async () => {
+  const p = posthog();
+  await auswertung(
+    ereignis({
+      kopf: {
+        'Content-Encoding': 'gzip',
+        'User-Agent': 'Testbrowser/1',
+        Accept: '*/*',
+        'Accept-Language': 'de-DE',
+        Cookie: 'a=b',
+        Authorization: 'Bearer phc_test',
+        Referer: `${EIGENE}/kontakt/?geheim=1`,
+        'X-Irgendwas': 'x',
+        'CF-IPCountry': 'DE',
+      },
+    }),
+    p.abrufen,
+  );
+  const h = p.anfragen[0].r.headers;
+  for (const weg of ['Cookie', 'Authorization', 'Referer']) assert.equal(h.get(weg), null, weg);
+  assert.deepEqual(Object.fromEntries(h), {
+    accept: '*/*',
+    'content-encoding': 'gzip',
+    'content-type': 'text/plain',
+    origin: EIGENE,
+    'user-agent': 'Testbrowser/1',
+    'x-forwarded-for': '203.0.113.7',
+  });
+  const ohneIp = posthog();
+  await auswertung(ereignis({ ohne: ['CF-Connecting-IP'], kopf: { 'X-Forwarded-For': '198.51.100.1' } }), ohneIp.abrufen);
+  assert.equal(ohneIp.anfragen[0].r.headers.get('X-Forwarded-For'), null);
+});
+
+test('Auswertung: nur /api/a/e/, alles andere 404 ohne Anfrage an PostHog', async () => {
+  const p = posthog();
+  const pfade = ['', 'e', 'e/x', 'E/', 'i/v0/e/', 'batch/', 's/', 'flags/', 'decide/', 'static/array.js', 'array/phc_test/config', 'api/projects/', '/boese.example/e/', 'https://boese.example/e/', '@boese.example/e/', '%65/', 'x/..%2fe/'];
+  for (const pfad of pfade) for (const methode of ['GET', 'POST']) assert.equal((await auswertung(ereignis({ pfad, methode }), p.abrufen)).status, 404, `${methode} ${pfad}`);
+  for (const methode of ['GET', 'HEAD', 'PUT', 'DELETE', 'OPTIONS']) {
+    const r = await auswertung(ereignis({ methode }), p.abrufen);
+    assert.equal(r.status, 405, methode);
+    assert.equal(r.headers.get('Allow'), 'POST');
+  }
+  assert.equal(p.anfragen.length, 0);
+});
+
+test('Auswertung: nur bekannte Parameter (retry_count, compression) mit gültigen Werten gehen weiter', async () => {
+  for (const [frage, soll] of [
+    ['?retry_count=1', '?retry_count=1'],
+    ['?compression=base64&retry_count=12', '?retry_count=12&compression=base64'],
+    ['?ip=1&token=x&retry_count=1%26a%3Db&compression=../x', ''],
+  ]) {
+    const p = posthog();
+    await auswertung(ereignis({ pfad: 'e/' + frage }), p.abrufen);
+    assert.equal(p.anfragen[0].r.url, 'https://eu.i.posthog.com/e/' + soll);
+  }
+});
+
+test('Auswertung: nur von der eigenen Seite (Origin, ersatzweise Sec-Fetch-Site), sonst 403', async () => {
+  const faelle = [
+    [{}, 200],
+    [{ ohne: ['Sec-Fetch-Site'] }, 200], // ältere Browser ohne Sec-Fetch-*
+    [{ ohne: ['Origin'] }, 200], // Origin fehlt, der Browser bestätigt aber die eigene Seite
+    [{ ohne: ['Origin', 'Sec-Fetch-Site'] }, 403],
+    [{ kopf: { Origin: 'https://boese.example' } }, 403],
+    [{ kopf: { Origin: 'http://paketshopmanager.app' } }, 403],
+    [{ kopf: { Origin: 'https://paketshopmanager.app.boese.example' } }, 403],
+    [{ kopf: { Origin: 'null' } }, 403],
+    [{ kopf: { 'Sec-Fetch-Site': 'cross-site' } }, 403],
+    [{ kopf: { 'Sec-Fetch-Site': 'same-site' }, ohne: ['Origin'] }, 403],
+    [{ kopf: { 'Sec-Fetch-Site': 'none' }, ohne: ['Origin'] }, 403],
+  ];
+  for (const [o, soll] of faelle) {
+    const p = posthog();
+    assert.equal((await auswertung(ereignis(o), p.abrufen)).status, soll, JSON.stringify(o));
+    assert.equal(p.anfragen.length, soll === 200 ? 1 : 0);
+  }
+});
+
+test('Auswertung: höchstens 1 MB, sonst 413; ohne Content-Length wird beim Lesen abgebrochen', async () => {
+  const p = posthog();
+  assert.equal((await auswertung(ereignis({ body: new Uint8Array(GRENZE) }), p.abrufen)).status, 200);
+  assert.equal(p.anfragen[0].body.byteLength, GRENZE);
+  assert.equal((await auswertung(ereignis({ body: new Uint8Array(GRENZE + 1) }), p.abrufen)).status, 413);
+  assert.equal((await auswertung(ereignis({ kopf: { 'Content-Length': String(GRENZE + 1) } }), p.abrufen)).status, 413);
+  // Endloser Strom ohne Längenangabe: Es wird nur wenig mehr als die Grenze gelesen.
+  let gelesen = 0;
+  let abgebrochen = false;
+  const endlos = new ReadableStream({
+    pull(c) {
+      gelesen += 64 * 1024;
+      c.enqueue(new Uint8Array(64 * 1024));
+    },
+    cancel() {
+      abgebrochen = true;
+    },
+  });
+  assert.equal((await auswertung(ereignis({ body: endlos }), p.abrufen)).status, 413);
+  assert.ok(abgebrochen && gelesen <= GRENZE + 4 * 64 * 1024, String(gelesen));
+  assert.equal(p.anfragen.length, 1);
+});
+
+test('Auswertung: Antwort ist immer JSON mit nosniff; Kopfzeilen von PostHog kommen nicht durch', async () => {
+  const p = posthog(() => new Response('<script>1</script>', { headers: { 'Content-Type': 'text/html', 'Set-Cookie': '__cf_bm=x; path=/', Location: 'https://boese.example/', 'X-Irgendwas': 'x' } }));
+  const r = await auswertung(ereignis(), p.abrufen);
+  assert.deepEqual(Object.fromEntries(r.headers), { 'cache-control': 'no-store', 'content-type': 'application/json', 'x-content-type-options': 'nosniff' });
+  for (const o of [{ pfad: 'x/' }, { methode: 'GET' }, { kopf: { Origin: 'null' } }]) {
+    const f = await auswertung(ereignis(o), p.abrufen);
+    assert.equal(f.headers.get('Content-Type'), 'application/json');
+    assert.equal(f.headers.get('X-Content-Type-Options'), 'nosniff');
+  }
+});
+
+test('Auswertung: Weiterleitung oder kein Netz: 502; Fehler von PostHog kommen mit Retry-After durch', async () => {
+  for (const status of [301, 302, 303, 307, 308]) {
+    const p = posthog(() => new Response(null, { status, headers: { Location: 'https://boese.example/' } }));
+    const r = await auswertung(ereignis(), p.abrufen);
+    assert.equal(r.status, 502, String(status));
+    assert.equal(r.headers.get('Location'), null);
+  }
+  assert.equal((await auswertung(ereignis(), () => Promise.reject(new Error('netz')))).status, 502);
+  const voll = await auswertung(ereignis(), posthog(() => new Response('zu viel', { status: 429, headers: { 'Retry-After': '30' } })).abrufen);
+  assert.equal(voll.status, 429);
+  assert.equal(voll.headers.get('Retry-After'), '30');
+});
+
+// Standort aus Cloudflares request.cf (so sieht es dort aus; lat/long/postalCode dürfen nie weiter)
+const CF = { country: 'DE', region: 'Berlin', regionCode: 'BE', city: 'Berlin', latitude: '52.52', longitude: '13.40', postalCode: '10115', timezone: 'Europe/Berlin', asn: 3320, colo: 'TXL' };
+const ORT = { $geoip_country_code: 'DE', $geoip_country_name: 'Germany', $geoip_subdivision_1_name: 'Berlin', $geoip_city_name: 'Berlin' };
+const mitCf = (anfrage, cf = CF) => (cf !== null && Object.defineProperty(anfrage, 'cf', { value: cf }), anfrage);
+const json = (x) => JSON.stringify(x);
+const b64 = (x) => Buffer.from(json(x), 'utf8').toString('base64');
+/** Was bei PostHog ankäme: URL, Content-Type und der gelesene Inhalt. */
+async function weiter(o, cf) {
+  const p = posthog();
+  const r = await auswertung(mitCf(ereignis(o), cf), p.abrufen);
+  const q = p.anfragen[0];
+  const roh = Buffer.from(q.body);
+  let inhalt = null;
+  try {
+    inhalt = JSON.parse(roh.toString('utf8'));
+  } catch {}
+  return { status: r.status, url: q.r.url, art: q.r.headers.get('Content-Type'), roh, inhalt };
+}
+const STAPEL = {
+  api_key: 'phc_test',
+  batch: [
+    { event: '$pageview', properties: { $pathname: '/', $geoip_latitude: 1, $geoip_city_name: 'Gefälscht' } },
+    { event: 'store_click', properties: { store: 'apple', titel: 'Müller ş ✓ 📦' } },
+  ],
+  sent_at: '2026-12-20T12:00:00.000Z',
+};
+
+test('Standort: Stapel (JSON) bekommt Land, Region, Stadt aus request.cf, nie Koordinaten, PLZ oder fremde $geoip_*', async () => {
+  const w = await weiter({ body: json(STAPEL), kopf: { 'Content-Type': 'application/json' } });
+  assert.equal(w.status, 200);
+  assert.equal(w.art, 'application/json');
+  assert.equal(w.inhalt.batch.length, 2);
+  assert.deepEqual(w.inhalt.batch[0].properties, { $pathname: '/', ...ORT });
+  assert.deepEqual(w.inhalt.batch[1].properties, { store: 'apple', titel: 'Müller ş ✓ 📦', ...ORT });
+  assert.equal(w.inhalt.api_key, 'phc_test');
+  assert.equal(w.inhalt.sent_at, STAPEL.sent_at);
+  assert.doesNotMatch(w.roh.toString(), /52\.52|13\.40|10115|latitude|longitude|postal|3320|TXL|203\.0\.113\.7/);
+});
+
+test('Standort: einzelnes Ereignis und Liste werden genauso ergänzt', async () => {
+  const einzeln = await weiter({ body: json({ event: 'x', properties: { a: 1 } }) });
+  assert.deepEqual(einzeln.inhalt, { event: 'x', properties: { a: 1, ...ORT } });
+  const ohneEigenschaften = await weiter({ body: json({ event: 'x' }) });
+  assert.deepEqual(ohneEigenschaften.inhalt.properties, ORT);
+  const liste = await weiter({ body: json([{ event: 'a', properties: {} }, { event: 'b', properties: {} }]) });
+  assert.deepEqual(liste.inhalt.map((e) => e.properties), [ORT, ORT]);
+});
+
+test('Standort: Beacon mit Base64 (roh und als data=…) wird gelesen und als JSON ohne compression weitergeschickt', async () => {
+  const roh = await weiter({ pfad: 'e/?compression=base64&retry_count=2', body: b64(STAPEL) });
+  assert.equal(roh.url, 'https://eu.i.posthog.com/e/?retry_count=2');
+  assert.equal(roh.art, 'application/json');
+  assert.deepEqual(roh.inhalt.batch[1].properties, { store: 'apple', titel: 'Müller ş ✓ 📦', ...ORT });
+  const form = await weiter({ pfad: 'e/?compression=base64', kopf: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(b64(STAPEL)) });
+  assert.equal(form.url, 'https://eu.i.posthog.com/e/');
+  assert.deepEqual(form.inhalt.batch[0].properties.$geoip_city_name, 'Berlin');
+});
+
+test('Standort: ohne request.cf oder ohne Ortsangaben keine $geoip_*, das Ereignis geht trotzdem weiter', async () => {
+  for (const cf of [null, {}, { country: 'XX' }, { country: 'T1', city: '' }, { country: 'Deutschland', region: 7, city: null }]) {
+    const w = await weiter({ body: json(STAPEL) }, cf);
+    assert.equal(w.status, 200, json(cf));
+    assert.deepEqual(w.inhalt.batch[0].properties, { $pathname: '/' }, json(cf));
+  }
+  assert.deepEqual(ortsangaben({ country: 'tr', city: 'İstanbul' }), { $geoip_country_code: 'TR', $geoip_country_name: 'Türkiye', $geoip_city_name: 'İstanbul' });
+  assert.deepEqual(ortsangaben({ region: 'x'.repeat(101) }), {});
+});
+
+test('Standort: kaputter, fremder oder gzip-Inhalt geht unverändert weiter (ohne Standort, nichts geht verloren)', async () => {
+  const gzip = (await import('node:zlib')).gzipSync(json(STAPEL));
+  const faelle = [
+    [{ body: '{kaputt' }, '{kaputt'],
+    [{ body: json({ kein: 'ereignis' }) }, json({ kein: 'ereignis' })],
+    [{ body: json('text') }, json('text')],
+    [{ body: '' }, ''],
+    [{ pfad: 'e/?compression=base64', body: '%%%kein-base64' }, '%%%kein-base64'],
+    [{ pfad: 'e/?compression=base64', body: Buffer.from('nicht json').toString('base64') }, Buffer.from('nicht json').toString('base64')],
+    [{ pfad: 'e/?compression=gzip-js', body: gzip }, gzip],
+    [{ body: gzip }, gzip],
+    [{ body: json(STAPEL), kopf: { 'Content-Encoding': 'gzip' } }, json(STAPEL)],
+  ];
+  for (const [o, soll] of faelle) {
+    const w = await weiter(o);
+    assert.equal(w.status, 200);
+    assert.deepEqual(w.roh, Buffer.from(soll), String(o.body).slice(0, 20));
+    assert.equal(w.art, o.kopf?.['Content-Type'] ?? 'text/plain');
+  }
+  const komprimiert = await weiter({ pfad: 'e/?compression=gzip-js', body: gzip });
+  assert.equal(komprimiert.url, 'https://eu.i.posthog.com/e/?compression=gzip-js', 'Parameter bleibt, wenn der Inhalt unverändert bleibt');
+});
+
+test('Standort: die Grenze von 1 MB gilt weiter für den Inhalt, der ankommt', async () => {
+  const p = posthog();
+  const gross = json({ event: 'x', properties: { f: 'y'.repeat(GRENZE) } });
+  assert.equal((await auswertung(mitCf(ereignis({ body: gross })), p.abrufen)).status, 413);
+  assert.equal(p.anfragen.length, 0);
+});
+
+test('Routen: /api/a/ geht zur Auswertung, /api/a und /api/andere bleiben 404, /api/kontakt bleibt das Formular', async () => {
+  const echt = globalThis.fetch;
+  const p = posthog();
+  globalThis.fetch = p.abrufen;
+  try {
+    assert.equal((await worker.fetch(ereignis(), ENV)).status, 200);
+    assert.equal(p.anfragen.length, 1);
+    for (const pfad of ['/api/a', '/api/andere', '/api/ab/e/', '/api/a/static/x.js']) assert.equal((await worker.fetch(new Request(EIGENE + pfad), ENV)).status, 404, pfad);
+    assert.equal((await worker.fetch(new Request(`${EIGENE}/api/kontakt`), ENV)).status, 405);
+    assert.equal(p.anfragen.length, 1);
+  } finally {
+    globalThis.fetch = echt;
+  }
 });

@@ -18,6 +18,6 @@
 /en/support.html  https://paketshopmanager.app/en/support/  301
 /en/support  https://paketshopmanager.app/en/support/  301
 # Kurzadresse für die Instagram-Bio. 302, damit das Ziel später ohne Cache-Ärger geändert werden kann.
-# Die Aufrufe von /ig lassen sich in der Cloudflare-Auswertung zählen (die Seite selbst nutzt kein Analysewerkzeug).
+# Die Aufrufe von /ig lassen sich in der Cloudflare-Auswertung zählen (PostHog sieht nur die Startseite danach).
 /ig  https://paketshopmanager.app/  302
 /ig/  https://paketshopmanager.app/  302

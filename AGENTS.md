@@ -201,11 +201,43 @@ Bricolage mit den vietnamesischen Zeichen (eine Datei mit Latein und Ă Đ Ơ Ư
 (reproduzierbar, gleiche Bytes).
 Neue arabische Zeichen in Überschriften: Untermenge neu schneiden (`pyftsubset` aus `@fontsource-variable/cairo`).
 
-## 6. Analytics einbauen
+## 6. Reichweitenmessung (PostHog)
 
-Nur `src/scripts/track.ts` ändern (Beacon per `navigator.sendBeacon`, nur Pfad, Ereignis, Kampagne). Kein Anbieter-Snippet
-in den `<head>`, kein Cookie, kein weiterer localStorage-Eintrag. Datenschutzerklärung (`src/recht/`) vorher um den
-Website-Teil ergänzen lassen (Wortlaut vom Anwalt).
+PostHog, EU-Cloud, `cookieless_mode: 'always'`: kein Cookie, kein Eintrag im Browser, keine Aufzeichnung, keine Profile.
+An ist sie nur, wenn **beides** stimmt: `SITE_LAUNCHED=true` und `POSTHOG_PROJECT_KEY=phc_…` beim Bauen (`AUSWERTUNG` in
+`src/config/site.ts`). `astro dev`, Vorschau-Builds und Builds ohne Schlüssel laden nichts. Der Schlüssel ist öffentlich;
+einen persönlichen (`phx_…`) lehnt der Build ab. Nicht auf GitHub Pages setzen: Dort gibt es keinen Worker für `/api/a/`.
+
+- **Ablauf:** `track()` in `src/scripts/track.ts` meldet jedes Ereignis → nach dem Laden der Seite kommt
+  `src/scripts/auswertung.ts` (schmale Ausgabe von `posthog-js`, aus dem eigenen Bundle) → `/api/a/…` → Worker
+  (`worker/auswertung.ts`) → PostHog. Der Worker lässt nur durch, was posthog-js hier braucht: `POST /api/a/e/` von der
+  eigenen Seite, höchstens 1 MB, wenige Kopfzeilen (nie Cookie, Authorization, Referer), dazu die IP des Besuchers als
+  `X-Forwarded-For`. Antworten sind immer JSON, Weiterleitungen werden zu 502, alles andere ist 404.
+- **Ereignisse** (englisch, nur Kennungen, nie eingegebener Text): `$pageview`, `$pageleave` (Verweildauer, Scrolltiefe),
+  `$autocapture` (Klicks), `store_click` (`store`: apple/google, `position`: hero, price, shelf, closing, sticky_bar,
+  qr_page, qr_redirect, `campaign`: ct des Store-Links, auf der QR-Weiche `<c>-qr`), `contact_submitted`,
+  `language_switch` (`from`, `to`), `faq_open` (`question`: Kennung der Frage), `video_play` (`clip`, einmal je Clip und
+  Seite), `demo_used` (Mini-Suche, einmal je Seite), `feed_more` (`automatic`), `fallback_shown` (`store`) und
+  `fallback_copy` (Plan-B-Blatt). An jedem: `lang`, `page_type` (home, reel, shelf, legal, support, contact, qr, 404).
+  Übersetzung von track.ts nach PostHog: `uebersetze()` in `src/scripts/auswertung.ts`.
+  Neuer Store-Link: `data-store` und `data-platz` nicht vergessen, sonst zählt er nicht (`npm run pruefen` merkt es).
+- **Formulare:** Der Formular-Block trägt `ph-no-capture`. Nie Inhalte aus Formularen senden.
+- **Widerspruch:** Knopf in Abschnitt 15 der Datenschutzerklärung (`psm_keine_auswertung=1` in localStorage) oder
+  Global Privacy Control im Browser. Dann lädt PostHog gar nicht.
+- **Ungefährer Standort:** Im Modus ohne Cookies entfernt PostHog die IP, bevor es einen Ort bestimmt. Deshalb schreibt der
+  Worker Land, Region und Stadt aus Cloudflares `request.cf` in jedes Ereignis (`$geoip_country_code`,
+  `$geoip_country_name`, `$geoip_subdivision_1_name`, `$geoip_city_name`), nie Koordinaten, PLZ oder IP. Dafür schickt
+  posthog-js ohne gzip (`disable_compression`); Beacons kommen als Base64, das liest der Worker auch. Was er nicht lesen
+  kann, geht unverändert und ohne Standort weiter.
+- **Echte Annahme prüfen:** `node --env-file=.env scripts/auswertung-test.mjs` schickt ein Ereignis `setup_test` direkt an
+  PostHog EU; mit der Adresse eines lokalen Workers (`npx wrangler dev --port 8787` nach `npm run build:live` mit Schlüssel)
+  als Argument geht es durch den Worker. Der Schlüssel kommt nur aus `POSTHOG_PROJECT_KEY`.
+- **Datenschutzerklärung:** Neue Daten oder Optionen erst in Abschnitt 15 ergänzen und freigeben lassen. Der Text setzt den
+  Free-Tarif voraus (Speicherdauer fest ein Jahr, in bezahlten Tarifen zwei) und einen unterschriebenen
+  Auftragsverarbeitungsvertrag.
+- **Im PostHog-Projekt:** Settings → Project → Web analytics → „Enable cookieless tracking“ muss an sein, sonst verwirft
+  PostHog alle Ereignisse.
+- **Neue Version von `posthog-js`:** danach `npm run pruefen` (Abschnitt 7g zählt jeden Schreibzugriff auf den Speicher).
 
 ## 6b. Markierung der Hero-Überschrift
 

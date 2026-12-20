@@ -30,7 +30,8 @@ const id = (x: string) => `${kennung}-${x}`;
 const Danke = dankeEbene;
 ---
 
-<div class="kontakt-block" data-kontakt>
+{/* ph-no-capture: Die Reichweitenmessung erfasst hier keine Klicks und keine Texte (src/scripts/auswertung.ts). */}
+<div class="kontakt-block ph-no-capture" data-kontakt>
   <div class="kontakt-ersatz" data-kontakt-ersatz>
     <p class="kontakt-ersatz-ohne-js">{k.ohneJs}</p>
     <p class="kontakt-ersatz-ohne-pruefung">{k.ohnePruefung}</p>
@@ -117,6 +118,8 @@ const Danke = dankeEbene;
 <script>
   // Formular: prüfen wie der Worker, Turnstile bei Bedarf laden, als JSON verschicken, Ergebnis in der Seitensprache.
   // Jedes Formular der Seite ([data-kontakt]) bekommt eigenen Zustand; das Turnstile-Script lädt höchstens einmal.
+  import { track } from '../scripts/track';
+
   type Turnstile = {
     render(el: HTMLElement, o: Record<string, unknown>): string;
     reset(id: string): void;
@@ -281,6 +284,7 @@ const Danke = dankeEbene;
       }
       warte(false);
       if (status === 200 && antwort.ok) {
+        track('contact_submitted');
         if (widget) w.turnstile?.remove(widget);
         form.hidden = true;
         danke.hidden = false;

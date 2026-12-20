@@ -14,7 +14,9 @@
 import { chromium } from 'playwright';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
+import { createServer } from 'node:http';
 import { join, resolve } from 'node:path';
+import { gunzipSync } from 'node:zlib';
 
 const BASIS = (process.env.PRUEF_URL || 'http://127.0.0.1:4321/paketshopmanager-site').replace(/\/$/, '');
 const LOKAL = new URL(BASIS).origin;
@@ -1073,7 +1075,7 @@ PRAEFIX = '';
   await startFaq.close();
   // Stand-Datum unverändert
   const dsgvo = await seite(ctx, '/datenschutz/');
-  pruefe('Datenschutzerklärung zeigt „Stand: 17. Dezember 2026“', (await dsgvo.locator('.recht-text .meta').innerText()).includes('Stand: 17. Dezember 2026'));
+  pruefe('Datenschutzerklärung zeigt „Stand: 20. Dezember 2026“', (await dsgvo.locator('.recht-text .meta').innerText()).includes('Stand: 20. Dezember 2026'));
   // Sprachwahl auf Rechtsseiten: Deutsch ↔ Englisch, Türkisch, Arabisch, Russisch, Armenisch und Vietnamesisch führen zur
   // englischen Fassung
   const ziele = await dsgvo.locator('.kopf .sprachwahl-liste a').evaluateAll(
@@ -1604,6 +1606,402 @@ PRAEFIX = '';
       await c.close();
     }
   }
+}
+
+// ── 7g. Reichweitenmessung (PostHog): nur live mit Schlüssel, ohne Cookies und Speicher, Widerspruch, Ereignisse ──
+// Drei eigene Builds in .tmp/auswertung/. Ein kleiner Server spielt Website und Kontakt-Worker; jede Anfrage an /api/a/…
+// geht durch die echte Worker-Funktion (worker/auswertung.ts), erst dahinter steht eine Attrappe für PostHog. Ein eigener
+// Chrome löst nur den Namen dieses Servers auf, es kann also nichts nach außen gehen. Der Name ist absichtlich nicht
+// localhost: Dort probiert posthog-js keine Cookies aus, auf der echten Domain schon. Er gilt als sicher (wie https),
+// damit der Browser Sec-Fetch-* mitschickt. Die Browserkennung kommt als Startparameter: Beim Verlassen der Seite gilt die Kennung des Kontexts nicht mehr, und PostHog verwirft „HeadlessChrome“.
+{
+  const { auswertung } = await import('../worker/auswertung.ts');
+  const wurzel = resolve(import.meta.dirname, '..');
+  const ordner = join(wurzel, '.tmp/auswertung');
+  rmSync(ordner, { recursive: true, force: true });
+  const baue = (name, env) => {
+    const sauber = { ...process.env, SITE_URL: 'https://paketshopmanager.app', BASE_PATH: '/', SITE_LAUNCHED: '', POSTHOG_PROJECT_KEY: '', ...env };
+    execSync(`npx astro build --outDir ${JSON.stringify(join(ordner, name))}`, { cwd: wurzel, stdio: 'ignore', env: sauber });
+    return join(ordner, name);
+  };
+  const DIST = {
+    an: baue('an', { SITE_LAUNCHED: 'true', POSTHOG_PROJECT_KEY: 'phc_test' }),
+    ohneSchluessel: baue('ohne-schluessel', { SITE_LAUNCHED: 'true' }),
+    vorschau: baue('vorschau', { POSTHOG_PROJECT_KEY: 'phc_test' }),
+  };
+  let geheimAbgelehnt = false;
+  try {
+    baue('geheim', { SITE_LAUNCHED: 'true', POSTHOG_PROJECT_KEY: 'phx_test' });
+  } catch {
+    geheimAbgelehnt = true;
+  }
+  pruefe('Auswertung: Build lehnt einen persönlichen Schlüssel (phx_…) ab', geheimAbgelehnt);
+
+  const ART = { html: 'text/html; charset=utf-8', js: 'text/javascript', svg: 'image/svg+xml', xml: 'application/xml', txt: 'text/plain' };
+  let dist = DIST.an;
+  /** Was bei PostHog angekommen wäre, und welche Dateien geladen wurden. */
+  let ereignisse = [];
+  let rohdaten = '';
+  let geladen = [];
+  /** Jede Anfrage an /api/a/… über alle Teile dieses Abschnitts: Antwort des Workers und Herkunft laut Browser. */
+  const amWorker = [];
+  /** Was Cloudflare am Live-Worker in request.cf mitgibt (Ausschnitt); Koordinaten und PLZ dürfen nie weiter. */
+  const CF = { country: 'DE', region: 'Berlin', city: 'Berlin', latitude: '52.52', longitude: '13.40', postalCode: '10115', timezone: 'Europe/Berlin' };
+  /** Wie die Anfragen bei PostHog ankämen (URL, Content-Type). */
+  let weitergereicht = [];
+  const merke = async (pfad, anfrage) => {
+    weitergereicht.push({ url: anfrage.url, art: anfrage.headers.get('Content-Type') });
+    let b = Buffer.from(await anfrage.arrayBuffer());
+    if (b[0] === 0x1f && b[1] === 0x8b) b = gunzipSync(b);
+    const text = b.toString('utf8');
+    rohdaten += text;
+    try {
+      const j = JSON.parse(text);
+      ereignisse.push(...(j.batch || [j]).map((e) => ({ pfad, name: e.event, ...e.properties })));
+    } catch {
+      ereignisse.push({ pfad, name: 'unlesbar' });
+    }
+    return Response.json({ status: 'Ok' });
+  };
+  const server = createServer((q, r) => {
+    const { pathname } = new URL(q.url, 'http://x');
+    const teile = [];
+    q.on('data', (x) => teile.push(x));
+    q.on('end', async () => {
+      if (pathname.startsWith('/api/a/')) {
+        const body = q.method === 'GET' || q.method === 'HEAD' ? {} : { body: Buffer.concat(teile) };
+        const anfrage = new Request(HOST + q.url, { method: q.method, headers: q.headers, ...body });
+        Object.defineProperty(anfrage, 'cf', { value: CF });
+        const antwort = await auswertung(anfrage, (a) => merke(pathname, a));
+        amWorker.push({ pfad: `${q.method} ${pathname}`, status: antwort.status, herkunft: q.headers.origin, site: q.headers['sec-fetch-site'], art: q.headers['sec-fetch-mode'] });
+        r.writeHead(antwort.status, Object.fromEntries(antwort.headers));
+        return r.end(Buffer.from(await antwort.arrayBuffer()));
+      }
+      if (pathname === '/api/kontakt') {
+        r.setHeader('Content-Type', 'application/json');
+        return r.end('{"ok":true}');
+      }
+      geladen.push(pathname);
+      const datei = join(dist, pathname.endsWith('/') ? pathname + 'index.html' : pathname);
+      const da = existsSync(datei);
+      r.statusCode = da ? 200 : 404;
+      r.setHeader('Content-Type', ART[(da ? datei : '.html').split('.').pop()] || 'application/octet-stream');
+      let inhalt = readFileSync(da ? datei : join(dist, '404.html'));
+      // Heute steht kein Video auf der Seite: für video_play einen Test-Clip einsetzen (gleicher Aufbau wie Clip.astro).
+      if (/[?&]testclip=1/.test(q.url)) inhalt = inhalt.toString().replace('</main>', '<figure class="clip" data-clip="test-clip"><video muted></video></figure></main>');
+      r.end(inhalt);
+    });
+  });
+  await new Promise((x) => server.listen(0, '127.0.0.1', x));
+  const HOST = `http://paketshopmanager.test:${server.address().port}`;
+  const chrome = {
+    args: [`--user-agent=${WINDOWS}`, '--disable-blink-features=AutomationControlled', '--host-resolver-rules=MAP paketshopmanager.test 127.0.0.1, MAP * ~NOTFOUND', `--unsafely-treat-insecure-origin-as-secure=${HOST}`],
+  };
+  const eigener = await chromium.launch({ channel: 'chrome', ...chrome }).catch(() => chromium.launch(chrome));
+  const fremd = [];
+  /** Neuer Besucher (leerer Browser). Jeder Schreibzugriff auf Cookies, localStorage, sessionStorage und IndexedDB landet in `spur`. */
+  async function besucher({ gpc = false } = {}) {
+    const ctx = await eigener.newContext({ viewport: { width: 1280, height: 900 }, locale: 'de-DE' });
+    const spur = [];
+    await ctx.exposeBinding('__spur', (_q, x) => void spur.push(x));
+    await ctx.addInitScript((gpc) => {
+      if (gpc) Object.defineProperty(Navigator.prototype, 'globalPrivacyControl', { get: () => true, configurable: true });
+      const setItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (k, v) {
+        window.__spur(`${this === localStorage ? 'localStorage' : 'sessionStorage'}:${k}`);
+        return setItem.call(this, k, v);
+      };
+      const cookie = Object.getOwnPropertyDescriptor(Document.prototype, 'cookie');
+      Object.defineProperty(Document.prototype, 'cookie', {
+        configurable: true,
+        get() {
+          return cookie.get.call(this);
+        },
+        set(v) {
+          window.__spur('cookie:' + String(v).split('=')[0]);
+          cookie.set.call(this, v);
+        },
+      });
+      const open = IDBFactory.prototype.open;
+      IDBFactory.prototype.open = function (...a) {
+        window.__spur('indexedDB:' + a[0]);
+        return open.apply(this, a);
+      };
+    }, gpc);
+    await ctx.route('**/*', (r) => {
+      const u = r.request().url();
+      if (u.startsWith(HOST) || u.startsWith('data:')) return r.continue();
+      if (/^https:\/\/(apps\.apple\.com|play\.google\.com)\//.test(u)) return r.fulfill({ status: 204, body: '' });
+      if (u.includes(TURNSTILE)) {
+        const js = "window.turnstile={render:(e,o)=>(setTimeout(()=>o.callback('T'),10),'w'),reset(){},remove(){}};psmTurnstileBereit();";
+        return r.fulfill({ status: 200, contentType: 'text/javascript', body: js });
+      }
+      fremd.push(u);
+      return r.abort();
+    });
+    const p = await ctx.newPage();
+    p.on('pageerror', (e) => fehlerKonsole.push(`Auswertung: ${e.message}`));
+    return { ctx, p, spur };
+  }
+  const neu = () => ((ereignisse = []), (geladen = []), (rohdaten = ''), (weitergereicht = []));
+  /** Warten, bis `n` Ereignisse mit diesem Namen da sind (PostHog sammelt bis zu 3 Sekunden). */
+  async function warteAuf(name, n = 1) {
+    for (let i = 0; i < 60 && ereignisse.filter((e) => e.name === name).length < n; i++) await new Promise((x) => setTimeout(x, 100));
+    return ereignisse.filter((e) => e.name === name);
+  }
+  const ruhe = () => new Promise((x) => setTimeout(x, 4500)); // länger als Nachladen (≤ 2 s) und Sammeln (3 s) bei PostHog
+  const chunk = () => geladen.filter((x) => /\/auswertung\.[^/]+\.js$/.test(x));
+  const speicher = (p) => p.evaluate(() => [...Object.keys(localStorage), ...Object.keys(sessionStorage)]);
+
+  // (a) und (b): Seitenaufruf kommt an, erst nach dem Laden, Kampagne bleibt, nichts wird gespeichert
+  {
+    const { ctx, p, spur } = await besucher();
+    neu();
+    await p.goto(`${HOST}/schlange/?utm_source=instagram&utm_medium=paid&utm_campaign=herbst&fbclid=GEHEIM&igsh=GEHEIM`);
+    const [auf] = await warteAuf('$pageview');
+    const zeit = await p.evaluate(() => ({
+      load: performance.getEntriesByType('navigation')[0].loadEventStart,
+      chunk: performance.getEntriesByType('resource').find((e) => /\/auswertung\.[^/]+\.js$/.test(e.name))?.startTime ?? -1,
+    }));
+    pruefe('Auswertung an: Seitenaufruf geht an die eigene Adresse /api/a/…', !!auf && auf.pfad.startsWith('/api/a/') && auf.token === 'phc_test', auf ? `${auf.pfad} ${auf.$pathname}` : 'kein $pageview');
+    pruefe('Auswertung: PostHog lädt erst nach dem Laden der Seite', zeit.load > 0 && zeit.chunk >= zeit.load, `load ${Math.round(zeit.load)} ms, PostHog ${Math.round(zeit.chunk)} ms`);
+    pruefe('Auswertung: cookieless an, keine eigene Besucher-Kennung, kein Profil', auf?.$cookieless_mode === true && auf.distinct_id === '$posthog_cookieless' && !auf.$device_id && !auf.$session_id && auf.$process_person_profile === false);
+    pruefe('Auswertung: Kampagne (utm_*), Sprache und Seitenart am Ereignis', auf?.utm_source === 'instagram' && auf.utm_medium === 'paid' && auf.utm_campaign === 'herbst' && auf.lang === 'de' && auf.page_type === 'reel');
+    await p.evaluate(() => scrollTo({ top: 2500, behavior: 'instant' }));
+    await p.waitForTimeout(400);
+    await p.locator('details[data-faq] summary').first().click();
+    // Über einen Link weiter: Nur so steht die alte Adresse (mit fbclid) als verweisende Adresse am nächsten Aufruf.
+    await Promise.all([p.waitForURL(/\/agb\/$/), p.locator('.fuss-links a[href="/agb/"]').click()]);
+    const [ab] = await warteAuf('$pageleave');
+    pruefe('Auswertung: Verweildauer und Scrolltiefe beim Verlassen der Seite', ab?.$prev_pageview_duration > 0 && ab.$prev_pageview_max_scroll_percentage > 0, ab ? `${ab.$prev_pageview_duration} s, ${Math.round(ab.$prev_pageview_max_scroll_percentage * 100)} %` : 'kein $pageleave');
+    const ohneOrt = ereignisse.filter((e) => e.$geoip_country_code !== 'DE' || e.$geoip_country_name !== 'Germany' || e.$geoip_subdivision_1_name !== 'Berlin' || e.$geoip_city_name !== 'Berlin');
+    pruefe(
+      `Standort: jedes Ereignis bekommt im Worker Land, Region und Stadt aus request.cf, nie Koordinaten oder PLZ (${ereignisse.length} Ereignisse)`,
+      ereignisse.length >= 3 && ohneOrt.length === 0 && !/52\.52|13\.40|10115|latitude|longitude|postal/.test(rohdaten),
+      ohneOrt.map((e) => e.name).join(' '),
+    );
+    pruefe(
+      'Standort: Der Worker liest jede Anfrage (fetch als JSON, Beacon als Base64) und schickt sie als JSON ohne compression weiter',
+      weitergereicht.length > 0 && weitergereicht.every((x) => x.art === 'application/json' && !x.url.includes('compression')),
+      [...new Set(weitergereicht.map((x) => `${x.art} ${new URL(x.url).search}`))].join(' ; '),
+    );
+    const klick = (await warteAuf('$autocapture'))[0];
+    pruefe('Auswertung: Klicks werden erfasst (Autocapture)', /summary/.test(klick?.$elements_chain || ''));
+    const zweite = (await warteAuf('$pageview', 2))[1];
+    pruefe('Auswertung: Klick-Kennungen (fbclid, igsh) gehen nicht raus, auch nicht in der verweisenden Adresse', /fbclid=<masked>/.test(zweite?.$referrer || '') && !rohdaten.includes('GEHEIM'), zweite?.$referrer);
+    const cookies = await ctx.cookies();
+    const rest = await speicher(p);
+    pruefe('Auswertung schreibt kein Cookie und keinen Speicher-Eintrag, auch nicht kurz zur Probe', spur.length === 0 && cookies.length === 0 && rest.length === 0, [...spur, ...cookies.map((c) => c.name), ...rest].join(' '));
+    pruefe('Auswertung lädt nichts nach außer der eigenen Datei, keine Feature-Flags, keine Aufzeichnung', chunk().length > 0 && ereignisse.every((e) => e.pfad === '/api/a/e/') && !ereignisse.some((e) => /snapshot|feature_flag|heatmap|web_vitals|survey/.test(e.name)), [...new Set(ereignisse.map((e) => `${e.pfad} ${e.name}`))].join(' ; '));
+    await ctx.close();
+  }
+  {
+    const { ctx, p } = await besucher();
+    const falsch = [];
+    const arten = { '/': 'home', '/tr/preis/': 'reel', '/ar/regal/2/': 'shelf', '/vi/kontakt/': 'contact', '/datenschutz/': 'legal', '/en/terms/': 'legal', '/impressum/': 'legal', '/en/support/': 'support', '/hy/qr/': 'qr', '/gibt-es-nicht/': '404', '/ru/404/': '404' };
+    for (const [pfad, art] of Object.entries(arten)) {
+      neu();
+      await p.goto(HOST + pfad);
+      const [e] = await warteAuf('$pageview');
+      if (e?.page_type !== art || e?.lang !== spracheVon(pfad) || e?.$pathname !== pfad) falsch.push(`${pfad}: ${e?.page_type} ${e?.lang}`);
+    }
+    pruefe(`Auswertung: Seitenart und Sprache auf ${Object.keys(arten).length} Seitentypen richtig`, falsch.length === 0, falsch.join(' ; '));
+    await ctx.close();
+  }
+
+  // (f) Store-Klicks, Sprachwechsel, Kontaktformular
+  {
+    const { ctx, p, spur } = await besucher();
+    neu();
+    await p.goto(`${HOST}/tr/`);
+    await warteAuf('$pageview');
+    const ist = [];
+    for (const [sel, soll] of [
+      ['.hero a.knopf[data-store="ios"]', 'apple hero'],
+      ['.hero a.knopf[data-store="android"]', 'google hero'],
+      ['[data-platz="preis"] a.knopf[data-store="ios"]', 'apple price'],
+      ['[data-platz="regal"] a.knopf[data-store="android"]', 'google shelf'],
+      ['[data-platz="ende"] a[data-store="ios"]', 'apple closing'],
+      ['#download-leiste a[data-store="android"]', 'google sticky_bar'],
+    ]) {
+      const vorher = ereignisse.filter((e) => e.name === 'store_click').length;
+      await p.locator(sel).first().dispatchEvent('click'); // auch die auf dem Desktop ausgeblendete Leiste
+      const e = (await warteAuf('store_click', vorher + 1))[vorher];
+      if (`${e?.store} ${e?.position}` !== soll || e?.campaign !== 'web' || e?.lang !== 'tr' || e?.page_type !== 'home') ist.push(`${soll}: ${e?.store} ${e?.position} ${e?.campaign} ${e?.lang}`);
+    }
+    pruefe('store_click: App Store und Google Play an jeder Stelle (hero, price, shelf, closing, sticky_bar) mit Kampagne und Sprache', ist.length === 0, ist.join(' ; '));
+    await p.locator('.kopf .sprachwahl summary').click();
+    await Promise.all([p.waitForURL(/\/ru\/$/), p.locator('.kopf .sprachwahl a[lang="ru"]').click()]);
+    const [w] = await warteAuf('language_switch');
+    pruefe('language_switch: von tr nach ru', w?.from === 'tr' && w.to === 'ru', `${w?.from} ${w?.to}`);
+    await p.goto(`${HOST}/en/kontakt/`);
+    await warteAuf('$pageview', 3);
+    await p.locator('#k-name').fill('Testname-XQ1');
+    await p.locator('#k-email').fill('testadresse-xq2@example.org');
+    await p.locator('#k-nachricht').fill('Testnachricht-XQ3 mit genug Zeichen');
+    await p.waitForTimeout(200);
+    await p.locator('[data-knopf]').click();
+    const [k] = await warteAuf('contact_submitted');
+    await p.locator('[data-danke-text]').click(); // die Danke-Meldung nennt die E-Mail-Adresse
+    await p.goto(`${HOST}/en/`);
+    await warteAuf('$pageview', 4);
+    pruefe('contact_submitted nach erfolgreichem Senden, mit Sprache', k?.lang === 'en' && k.page_type === 'contact');
+    pruefe('Nichts aus dem Kontaktformular geht an PostHog', !/XQ1|xq2|XQ3/i.test(rohdaten));
+    pruefe('Nach Klicks, Sprachwechsel und Formular ist nur die gewählte Sprache gespeichert', [...new Set(spur)].join() === 'localStorage:psm-sprache' && (await ctx.cookies()).length === 0, [...new Set(spur)].join(' '));
+    await ctx.close();
+    // Jeder Store-Link jeder gebauten Seite hat Store und Stelle, sonst zählt er nicht.
+    const ohne = [];
+    let links = 0;
+    const c = await kontext({ ua: WINDOWS, breite: 1280, hoehe: 900 });
+    const q = await c.newPage();
+    for (const datei of readdirSync(DIST.an, { recursive: true }).filter((x) => x.endsWith('.html'))) {
+      const liste = await q.evaluate((html) => {
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        return [...doc.querySelectorAll('a[href*="apps.apple.com"], a[href*="play.google.com"]')].map((a) => !!a.dataset.store && !!a.closest('[data-platz]'));
+      }, readFileSync(join(DIST.an, datei), 'utf8'));
+      links += liste.length;
+      if (liste.includes(false)) ohne.push(datei);
+    }
+    await c.close();
+    pruefe(`Alle ${links} Store-Links aller Seiten werden gezählt (data-store und data-platz)`, links > 100 && ohne.length === 0, ohne.slice(0, 4).join(' '));
+  }
+
+  // Die übrigen Ereignisse der Seite: FAQ, Mini-Suche (einmal, ohne Text), Video (einmal je Clip), Regal, Plan B, QR-Weiche
+  {
+    const { ctx, p } = await besucher();
+    neu();
+    await p.goto(`${HOST}/?testclip=1`);
+    await warteAuf('$pageview');
+    await p.locator('details[data-faq] summary').nth(1).click();
+    const feld = p.locator('[data-demo] input').first();
+    await feld.fill('MülXQ7');
+    await feld.fill('BeckXQ8');
+    for (let i = 0; i < 3; i++) await p.locator('[data-clip="test-clip"] video').dispatchEvent('play');
+    await p.locator('[data-regal-mehr]').click();
+    const [faq] = await warteAuf('faq_open');
+    const demo = await warteAuf('demo_used');
+    const video = await warteAuf('video_play');
+    const [regal] = await warteAuf('feed_more');
+    await ruhe();
+    pruefe('faq_open mit der Kennung der Frage', faq?.question === '02-ohne-abo', faq?.question);
+    pruefe('demo_used einmal je Seitenaufruf, ohne den getippten Text', ereignisse.filter((e) => e.name === 'demo_used').length === 1 && demo.length === 1 && !/XQ7|XQ8/.test(rohdaten));
+    pruefe('video_play einmal je Clip, mit Kennung des Clips', ereignisse.filter((e) => e.name === 'video_play').length === 1 && video[0]?.clip === 'test-clip', video.map((e) => e.clip).join());
+    pruefe('feed_more beim Nachladen des Regals (Knopf)', regal?.automatic === false);
+    await ctx.close();
+    const ig = await eigener.newContext({ userAgent: IPHONE_INSTAGRAM, viewport: { width: 390, height: 844 }, locale: 'de-DE' });
+    await ig.route(/apps\.apple\.com|play\.google\.com/, (r) => r.fulfill({ status: 204, body: '' }));
+    const q = await ig.newPage();
+    neu();
+    await q.goto(`${HOST}/`);
+    await warteAuf('$pageview');
+    await q.locator('.hero a.knopf[data-store="ios"]').click();
+    const [blatt] = await warteAuf('fallback_shown');
+    await q.locator('#plan-b [data-kopieren]').click();
+    const [kopie] = await warteAuf('fallback_copy');
+    pruefe('fallback_shown und fallback_copy im Instagram-Browser (Plan-B-Blatt)', blatt?.store === 'apple' && !!kopie);
+    neu();
+    const android = await eigener.newContext({ userAgent: ANDROID, locale: 'de-DE' });
+    await android.route(/apps\.apple\.com|play\.google\.com/, (r) => r.fulfill({ status: 204, body: '' }));
+    const w = await android.newPage();
+    await w.goto(`${HOST}/qr/?c=flyer1`).catch(() => {});
+    const [qr] = await warteAuf('store_click');
+    pruefe('QR-Weiche: store_click mit position qr_redirect und Kampagne des Codes', qr?.position === 'qr_redirect' && qr.store === 'google' && qr.campaign === 'flyer1-qr' && qr.page_type === 'qr', `${qr?.position} ${qr?.campaign}`);
+    await ig.close();
+    await android.close();
+  }
+
+  // (c) Widerspruch über den Knopf und Global Privacy Control
+  for (const [pfad, andere] of [['/datenschutz/', '/'], ['/en/privacy/', '/tr/schlange/']]) {
+    const { ctx, p } = await besucher();
+    neu();
+    await p.goto(HOST + pfad);
+    await warteAuf('$pageview');
+    const knopf = p.locator('[data-auswertung-schalter]');
+    const anText = await knopf.innerText();
+    await knopf.click();
+    const aus = { knopf: await knopf.innerText(), stand: await p.locator('[data-auswertung-stand]').innerText(), da: await p.evaluate(() => JSON.stringify({ ...localStorage })) };
+    neu();
+    await p.locator('.recht-text h1').click();
+    await p.goto(HOST + andere);
+    await p.locator('a[data-store]').first().dispatchEvent('click');
+    await ruhe();
+    pruefe(`Widerspruch auf ${pfad}: nur psm_keine_auswertung=1 gespeichert, Knopf und Meldung wechseln`, aus.da === '{"psm_keine_auswertung":"1"}' && aus.knopf !== anText && aus.stand.length > 10, JSON.stringify(aus));
+    pruefe(`Nach dem Widerspruch auf ${pfad} geht nichts mehr raus (auch nicht beim Verlassen), PostHog lädt nicht`, ereignisse.length === 0 && chunk().length === 0, `${ereignisse.map((e) => e.name).join()} ${chunk().join()}`);
+    await p.goto(HOST + pfad);
+    await knopf.click();
+    const wieder = { knopf: await knopf.innerText(), da: await speicher(p) };
+    neu();
+    await p.goto(HOST + andere);
+    pruefe(`Widerspruch auf ${pfad} aufheben: Eintrag weg, Messung läuft wieder`, wieder.knopf === anText && wieder.da.length === 0 && (await warteAuf('$pageview')).length === 1, JSON.stringify(wieder));
+    await ctx.close();
+  }
+  {
+    const { ctx, p } = await besucher({ gpc: true });
+    neu();
+    await p.goto(`${HOST}/`);
+    await p.locator('.hero a[data-store]').first().click();
+    await ruhe();
+    await p.goto(`${HOST}/agb/`);
+    await p.waitForTimeout(500);
+    pruefe('Global Privacy Control: nichts geht raus, PostHog lädt nicht', ereignisse.length === 0 && chunk().length === 0, ereignisse.map((e) => e.name).join());
+    await ctx.close();
+  }
+
+  // (d) ohne Schlüssel oder ohne SITE_LAUNCHED: nichts im HTML, nichts geladen, nichts gesendet
+  for (const [name, d] of [['live ohne Schlüssel', DIST.ohneSchluessel], ['Vorschau mit Schlüssel', DIST.vorschau]]) {
+    dist = d;
+    const { ctx, p, spur } = await besucher();
+    neu();
+    await p.goto(`${HOST}/?utm_source=instagram`);
+    await p.locator('.hero a[data-store]').first().click();
+    await ruhe();
+    const html = readFileSync(join(d, 'index.html'), 'utf8');
+    pruefe(`Auswertung aus (${name}): kein Schlüssel im HTML, PostHog lädt nicht, nichts geht raus`, !/<html[^>]*data-auswertung|phc_test/.test(html) && chunk().length === 0 && ereignisse.length === 0 && spur.length === 0, `${chunk().join()} ${ereignisse.length}`);
+    await ctx.close();
+  }
+  dist = DIST.an;
+
+  // (e) Abschnitt 15 in allen sieben Sprachen erreichbar: Den Rechtstext gibt es auf Deutsch und Englisch, die Links der
+  // anderen Sprachen führen zur englischen Fassung. Die alte Aussage „keine Analyse-Tools“ steht nur noch bei der App.
+  {
+    const { ctx, p } = await besucher();
+    const falsch = [];
+    for (const l of SPRACHEN) {
+      await p.goto(`${HOST}${vor(l)}/`);
+      await p.goto(await p.locator('.fuss-links a').nth(1).evaluate((a) => a.href));
+      const r = await p.evaluate(() => ({
+        pfad: location.pathname,
+        titel: [...document.querySelectorAll('.recht-text h2')].map((h) => h.textContent.trim()).pop(),
+        text: document.querySelector('.recht-text').innerText,
+        knopf: document.querySelector('[data-auswertung-schalter]')?.offsetHeight > 0,
+      }));
+      const soll = l === 'de' ? ['/datenschutz/', '15. Reichweitenmessung (PostHog)'] : ['/en/privacy/', '15. Audience measurement (PostHog)'];
+      if (r.pfad !== soll[0] || r.titel !== soll[1] || !r.knopf) falsch.push(`${l}: ${r.pfad} „${r.titel}“ Knopf ${r.knopf}`);
+      if (/Auch die Website setzt keine Cookies und nutzt keine|or use any analytics tools either|\[\[/.test(r.text)) falsch.push(`${l}: alte Aussage oder offener Platzhalter`);
+      if (!r.text.includes('Frankfurt') || !r.text.includes('psm_keine_auswertung') || !/Land, Region, Stadt|country, region, city/.test(r.text) || !/Probier-Suche|try-it search/.test(r.text)) {
+        falsch.push(`${l}: Abschnitt 15 unvollständig`);
+      }
+    }
+    pruefe('Datenschutzerklärung: Abschnitt 15 mit Widerspruchs-Knopf aus allen sieben Sprachen erreichbar', falsch.length === 0, falsch.join(' ; '));
+    await ctx.close();
+    const ohneJs = await eigener.newContext({ javaScriptEnabled: false });
+    const n = await ohneJs.newPage();
+    await n.goto(`${HOST}/datenschutz/`);
+    pruefe('Ohne JavaScript: kein wirkungsloser Widerspruchs-Knopf (dann misst auch nichts)', !(await n.locator('[data-auswertung-schalter]').isVisible()));
+    await ohneJs.close();
+  }
+  {
+    const abgelehnt = amWorker.filter((x) => x.status !== 200 || x.herkunft !== HOST || x.site !== 'same-origin');
+    const arten = Object.entries(Object.groupBy(amWorker, (x) => x.art)).map(([art, x]) => `${art} ${x.length}`);
+    pruefe(
+      `Auswertung: Der Worker nimmt alle ${amWorker.length} echten Anfragen an (fetch und Beacon, auch beim Verlassen), jede mit Origin und Sec-Fetch-Site`,
+      amWorker.some((x) => x.art === 'cors') && amWorker.some((x) => x.art === 'no-cors') && abgelehnt.length === 0,
+      [...arten, ...new Set(abgelehnt.map((x) => JSON.stringify(x)))].slice(0, 5).join(' ; '),
+    );
+  }
+  pruefe('Auswertung: keine Anfrage an fremde Server (auch nicht an posthog.com)', fremd.length === 0, fremd.slice(0, 3).join(' '));
+  await eigener.close();
+  await new Promise((x) => server.close(x));
 }
 
 // ── 7e. Sprachen der App: Hinweis „kommt bald“ auf /ru/, /hy/, /vi/, Sprachlisten, Schriften, Schalter in allen Stellungen ──

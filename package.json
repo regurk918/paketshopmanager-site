@@ -14,11 +14,13 @@
     "deploy": "npm run build:live && wrangler deploy",
     "markierung": "node scripts/markierung-pruefen.mjs",
     "test:worker": "node --test worker/index.test.mjs",
+    "auswertung:test": "node scripts/auswertung-test.mjs",
     "check:worker": "tsc --ignoreConfig --noEmit --strict --target es2022 --lib es2022,dom,dom.iterable --module esnext --moduleResolution bundler --skipLibCheck --allowImportingTsExtensions worker/index.ts worker/kontakt.ts",
     "resend-attrappe": "node scripts/resend-attrappe.mjs"
   },
   "dependencies": {
     "astro": "7.5.1",
+    "posthog-js": "1.467.2",
     "sharp": "0.35.6"
   },
   "devDependencies": {

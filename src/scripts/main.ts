@@ -1,6 +1,7 @@
-// Das einzige Script der Seite (Budget ≤ 8 KB). Alles ist Zusatz: Ohne JavaScript funktioniert die
+// Das Script jeder Seite (Budget ≤ 8 KB). Alles ist Zusatz: Ohne JavaScript funktioniert die
 // Seite mit beiden Store-Buttons, statischem Regal-Link und FAQ als <details>.
-// Speichert nur eine ausdrücklich gewählte Sprache (localStorage „psm-sprache“), sonst nichts – kein Cookie.
+// Speichert nur eine ausdrücklich gewählte Sprache (localStorage „psm-sprache“), sonst nichts – kein Cookie
+// (dazu, nur auf Wunsch, den Widerspruch gegen die Reichweitenmessung, siehe track.ts).
 // Texte für das Script stehen als data-Attribute im HTML (in der Sprache der Seite).
 import { track } from './track';
 import { grundKampagne, kampagneAusParametern, storeHref, type Store } from '../lib/store';

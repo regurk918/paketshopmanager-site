@@ -7,8 +7,8 @@ export const de = {
   meta: {
     title: 'Paketshop Manager – Pakete per Nummer finden',
     description:
-      'Die App für deinen Paketshop: Jedes Paket bekommt eine Nummer, bei der Abholung reichen 3 Buchstaben. 30 Tage gratis, danach 1,99 €/Monat.',
-    ogTitle: '3 Buchstaben tippen. Paket gefunden.',
+      'Die App für deinen Paketshop: Jedes Paket bekommt eine Nummer, bei der Abholung reichen ein paar Buchstaben. 30 Tage gratis, danach 1,99 €/Monat.',
+    ogTitle: 'Buchstaben tippen. Paket gefunden.',
     ogDescription:
       'Paketshop Manager gibt jedem Paket eine Nummer. 30 Tage gratis, danach 1,99 € im Monat. Für iPhone und Android.',
     ogBildAlt: 'Paketshop Manager: „{titel}“ auf Violett, daneben ein Handy mit dem Such-Bildschirm der App.',
@@ -36,18 +36,18 @@ export const de = {
   },
   hero: {
     anhaenger: 'Die App für deinen Paketshop',
-    h1: '3 Buchstaben tippen. Paket gefunden.',
+    h1: 'Buchstaben tippen. Paket gefunden.',
     markiert: 'Pak',
     unterzeile:
-      'Jedes Paket bekommt beim Eingang eine Nummer. Kommt der Kunde, tippst du 3 Buchstaben vom Namen und weißt sofort, wo sein Paket liegt. Kein Wühlen im Stapel, während die Schlange wächst.',
+      'Jedes Paket bekommt beim Eingang eine Nummer. Kommt der Kunde, tippst du die ersten Buchstaben vom Namen und weißt sofort, wo sein Paket liegt. Kein Wühlen im Stapel, während die Schlange wächst.',
     handyAlt: 'Paket-Suche in der App: „Mül“ getippt, Peter Müller mit Nummer 3 und Lagerort Regal 1 + Fach 2.',
     fakten: ['Für iPhone und Android', '{sprachen}', 'Ohne Konto'],
   },
   demo: {
     titel: 'Probier’s aus',
-    label: 'Tippe 3 Buchstaben vom Vor- oder Nachnamen.',
+    label: 'Tippe die ersten Buchstaben vom Vor- oder Nachnamen.',
     platzhalter: 'z. B. Mül oder Yıl',
-    hinweis: 'Mindestens 3 Buchstaben',
+    hinweis: 'Treffer ab dem ersten Buchstaben',
     beispiele: 'Beispiel einsetzen',
     leer: 'Hier erscheint die Nummer.',
     keinTreffer: 'Kein Paket für „{q}“. In der echten App siehst du hier deine eigenen Pakete.',
@@ -82,7 +82,7 @@ export const de = {
       },
       {
         titel: 'Kunde kommt',
-        text: 'Tippe 3 Buchstaben vom Vor- oder Nachnamen. Die App zeigt die Nummer. Paket greifen, als abgeholt markieren, fertig. Die Nummer ist danach wieder frei.',
+        text: 'Tippe die ersten Buchstaben vom Vor- oder Nachnamen. Die App zeigt die Nummer. Paket greifen, als abgeholt markieren, fertig. Die Nummer ist danach wieder frei.',
       },
     ],
   },
@@ -105,7 +105,7 @@ export const de = {
     karten: [
       { titel: 'Kürzere Schlange', text: 'Der Kunde sagt seinen Namen, du greifst ins richtige Fach. Die anderen warten kürzer.' },
       { titel: 'Kein falsches Paket', text: 'Zwei Müller? Du siehst Vorname, Nummer und Fach, bevor etwas über den Tresen geht.' },
-      { titel: 'Jeder findet alles', text: 'Aushilfe oder Familie: 3 Buchstaben, und sie wissen, wo das Paket liegt. Ohne Anruf bei dir.' },
+      { titel: 'Jeder findet alles', text: 'Aushilfe oder Familie: ein paar Buchstaben, und sie wissen, wo das Paket liegt. Ohne Anruf bei dir.' },
       { titel: 'Nichts bleibt liegen', text: 'Die App zeigt dir, welche Pakete schon zu lange liegen. Zurück an den Paketdienst, bevor es Ärger gibt.' },
     ],
   },
@@ -206,7 +206,7 @@ export const de = {
   steckbrief: {
     titel: 'Paketshop Manager auf einen Blick',
     eintraege: [
-      ['Was', 'App für Paketshops: Jedes Paket bekommt beim Eingang eine Nummer, bei der Abholung reichen 3 Buchstaben vom Namen.'],
+      ['Was', 'App für Paketshops: Jedes Paket bekommt beim Eingang eine Nummer, bei der Abholung reichen ein paar Buchstaben vom Namen.'],
       ['Für wen', 'Spätis, Kioske, Schreibwarenläden und andere kleine Läden mit Paketshop-Annahme. Für die gewerbliche Nutzung.'],
       ['Preis', '30 Tage gratis, danach 1,99 € im Monat oder 19,99 € im Jahr, inkl. MwSt. Ohne Abo keine Nutzung.'],
       ['Plattformen', 'iPhone ab iOS 15.5 und Android-Handys. Keine eigene iPad-Version.'],

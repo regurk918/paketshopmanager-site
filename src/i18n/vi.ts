@@ -16,8 +16,8 @@ export const vi: Texte = {
   meta: {
     title: 'Paketshop Manager – tìm bưu kiện theo số',
     description:
-      'Ứng dụng cho Paketshop của bạn: mỗi bưu kiện được cấp một số, khi khách đến lấy chỉ cần nhập 3 chữ cái. Miễn phí 30 ngày, sau đó 1,99 €/tháng.',
-    ogTitle: 'Nhập 3 chữ cái. Thấy ngay bưu kiện.',
+      'Ứng dụng cho Paketshop của bạn: mỗi bưu kiện được cấp một số, khi khách đến lấy chỉ cần nhập vài chữ cái. Miễn phí 30 ngày, sau đó 1,99 €/tháng.',
+    ogTitle: 'Nhập vài chữ cái. Thấy ngay bưu kiện.',
     ogDescription:
       'Paketshop Manager cấp cho mỗi bưu kiện một số. Miễn phí 30 ngày, sau đó 1,99 € mỗi tháng. Cho iPhone và Android.',
     ogBildAlt: 'Paketshop Manager: “{titel}” trên nền tím, bên cạnh là điện thoại với màn hình tìm kiếm của ứng dụng.',
@@ -45,19 +45,19 @@ export const vi: Texte = {
   },
   hero: {
     anhaenger: 'Ứng dụng cho Paketshop của bạn',
-    h1: 'Nhập 3 chữ cái. Thấy ngay bưu kiện.',
+    h1: 'Nhập vài chữ cái. Thấy ngay bưu kiện.',
     markiert: 'bưu',
     unterzeile:
-      'Khi nhận hàng, mỗi bưu kiện được cấp một số. Khi khách đến, bạn nhập 3 chữ cái của tên và biết ngay bưu kiện của họ nằm ở đâu. Không phải lục chồng hàng trong khi khách chờ ngày càng đông.',
+      'Khi nhận hàng, mỗi bưu kiện được cấp một số. Khi khách đến, bạn nhập những chữ cái đầu của tên và biết ngay bưu kiện của họ nằm ở đâu. Không phải lục chồng hàng trong khi khách chờ ngày càng đông.',
     handyAlt:
       'Tìm bưu kiện trong ứng dụng (màn hình bằng tiếng Đức): đã nhập “Mül”, hiện Peter Müller với số 3 và vị trí Regal 1 + Fach 2.',
     fakten: ['Cho iPhone và Android', '{sprachen}', 'Không cần tài khoản'],
   },
   demo: {
     titel: 'Thử ngay',
-    label: 'Nhập 3 chữ cái của tên hoặc họ.',
+    label: 'Nhập những chữ cái đầu của tên hoặc họ.',
     platzhalter: 'ví dụ: Mül hoặc Yıl',
-    hinweis: 'Ít nhất 3 chữ cái',
+    hinweis: 'Có kết quả ngay từ chữ cái đầu tiên',
     beispiele: 'Điền ví dụ',
     leer: 'Số bưu kiện sẽ hiện ở đây.',
     keinTreffer: 'Không có bưu kiện nào cho “{q}”. Trong ứng dụng thật, ở đây bạn sẽ thấy bưu kiện của chính bạn.',
@@ -92,7 +92,7 @@ export const vi: Texte = {
       },
       {
         titel: 'Khách đến',
-        text: 'Nhập 3 chữ cái của tên hoặc họ. Ứng dụng hiện số. Lấy bưu kiện, đánh dấu đã lấy, xong. Sau đó số này lại được dùng cho bưu kiện khác.',
+        text: 'Nhập những chữ cái đầu của tên hoặc họ. Ứng dụng hiện số. Lấy bưu kiện, đánh dấu đã lấy, xong. Sau đó số này lại được dùng cho bưu kiện khác.',
       },
     ],
   },
@@ -115,7 +115,7 @@ export const vi: Texte = {
     karten: [
       { titel: 'Hàng chờ ngắn hơn', text: 'Khách nói tên, bạn lấy ngay bưu kiện từ đúng ngăn. Khách xếp sau chờ ít hơn.' },
       { titel: 'Không giao nhầm bưu kiện', text: 'Hai người tên Müller? Bạn thấy tên, số và ngăn trước khi đưa bưu kiện qua quầy.' },
-      { titel: 'Ai cũng tìm được bưu kiện', text: 'Người làm thêm hay người trong gia đình: chỉ cần 3 chữ cái là biết bưu kiện nằm ở đâu. Không ai phải gọi hỏi bạn.' },
+      { titel: 'Ai cũng tìm được bưu kiện', text: 'Người làm thêm hay người trong gia đình: chỉ cần vài chữ cái là biết bưu kiện nằm ở đâu. Không ai phải gọi hỏi bạn.' },
       { titel: 'Không bưu kiện nào bị bỏ quên', text: 'Ứng dụng cho bạn thấy bưu kiện nào đã nằm quá lâu. Bạn gửi trả hãng vận chuyển kịp lúc, tránh rắc rối.' },
     ],
   },
@@ -216,7 +216,7 @@ export const vi: Texte = {
   steckbrief: {
     titel: 'Paketshop Manager trong nháy mắt',
     eintraege: [
-      ['Là gì', 'Ứng dụng cho Paketshop: khi nhận hàng, mỗi bưu kiện được cấp một số; khi khách đến lấy, chỉ cần 3 chữ cái của tên.'],
+      ['Là gì', 'Ứng dụng cho Paketshop: khi nhận hàng, mỗi bưu kiện được cấp một số; khi khách đến lấy, chỉ cần vài chữ cái của tên.'],
       ['Cho ai', 'Späti, ki-ốt, cửa hàng văn phòng phẩm và các cửa hàng nhỏ khác có nhận bưu kiện như một Paketshop. Dùng cho mục đích kinh doanh.'],
       ['Giá', 'Miễn phí 30 ngày, sau đó 1,99 € mỗi tháng hoặc 19,99 € mỗi năm, đã bao gồm VAT. Không có gói đăng ký thì không dùng được.'],
       ['Thiết bị', 'iPhone từ iOS 15.5 và điện thoại Android. Không có phiên bản riêng cho iPad.'],

@@ -6,8 +6,8 @@ export const en: Texte = {
   meta: {
     title: 'Paketshop Manager – find packages by number',
     description:
-      'The app for your parcel shop: every package gets a number, and at pickup 3 letters are enough. 30 days free, then €1.99/month.',
-    ogTitle: 'Type 3 letters. Package found.',
+      'The app for your parcel shop: every package gets a number, and at pickup a few letters are enough. 30 days free, then €1.99/month.',
+    ogTitle: 'Type a few letters. Package found.',
     ogDescription:
       'Paketshop Manager gives every package a number. 30 days free, then €1.99 a month. For iPhone and Android.',
     ogBildAlt: 'Paketshop Manager: “{titel}” on violet, next to a phone showing the app’s search screen.',
@@ -35,19 +35,19 @@ export const en: Texte = {
   },
   hero: {
     anhaenger: 'The app for your parcel shop',
-    h1: 'Type 3 letters. Package found.',
+    h1: 'Type a few letters. Package found.',
     markiert: 'Pac',
     unterzeile:
-      'Every package gets a number when it arrives. When the customer comes, you type 3 letters of their name and know right away where their package is. No more digging through the pile while the queue grows.',
+      'Every package gets a number when it arrives. When the customer comes, you type the first letters of their name and know right away where their package is. No more digging through the pile while the queue grows.',
     handyAlt:
       'Package search in the app (German screen): “Mül” typed, Peter Müller with number 3 and the location Regal 1 + Fach 2.',
     fakten: ['For iPhone and Android', '{sprachen}', 'No account needed'],
   },
   demo: {
     titel: 'Try it',
-    label: 'Type 3 letters of a first or last name.',
+    label: 'Type the first letters of a first or last name.',
     platzhalter: 'e.g. Mül or Yıl',
-    hinweis: 'At least 3 letters',
+    hinweis: 'Results from the first letter',
     beispiele: 'Insert an example',
     leer: 'The number appears here.',
     keinTreffer: 'No package for “{q}”. In the real app you see your own packages here.',
@@ -82,7 +82,7 @@ export const en: Texte = {
       },
       {
         titel: 'The customer comes',
-        text: 'Type 3 letters of the first or last name. The app shows the number. Grab the package, mark it as picked up, done. After that the number can be used again.',
+        text: 'Type the first letters of the first or last name. The app shows the number. Grab the package, mark it as picked up, done. After that the number can be used again.',
       },
     ],
   },
@@ -105,7 +105,7 @@ export const en: Texte = {
     karten: [
       { titel: 'A shorter queue', text: 'The customer says their name, you reach into the right slot. Everyone else waits less.' },
       { titel: 'No wrong package', text: 'Two Müllers? You see the first name, number and slot before anything goes over the counter.' },
-      { titel: 'Anyone can find it', text: 'Helper or family: 3 letters, and they know where the package is. No need to call you.' },
+      { titel: 'Anyone can find it', text: 'Helper or family: a few letters, and they know where the package is. No need to call you.' },
       { titel: 'Nothing gets forgotten', text: 'The app shows you which packages have been waiting too long. Back to the carrier before there’s trouble.' },
     ],
   },
@@ -206,7 +206,7 @@ export const en: Texte = {
   steckbrief: {
     titel: 'Paketshop Manager at a glance',
     eintraege: [
-      ['What', 'App for parcel shops: every package gets a number when it arrives, and at pickup 3 letters of the name are enough.'],
+      ['What', 'App for parcel shops: every package gets a number when it arrives, and at pickup a few letters of the name are enough.'],
       ['For whom', 'Late-night shops, kiosks, stationery shops and other small shops that accept packages. For business use.'],
       ['Price', '30 days free, then €1.99 a month or €19.99 a year, incl. VAT. No use without a subscription.'],
       ['Devices', 'iPhone with iOS 15.5 or later and Android phones. No separate iPad version.'],

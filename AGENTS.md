@@ -324,8 +324,8 @@ siehe Abschnitt 0. Text des Hinweises: `appSprachen.hinweis` in `src/i18n/hy.ts`
 | Aushilfe | օգնական | geschlechtsneutral |
 | Tresen | վաճառասեղան | |
 | Nummer | համար | „Nummer 5“ → „5 համարը“ / „համար 5“ |
-| Vor- oder Nachname | անուն կամ ազգանուն | „3 Buchstaben vom Namen“ → „անվան կամ ազգանվան 3 տառ“ |
-| (3 Buchstaben) tippen, eintippen | մուտքագրել | auf einen Knopf tippen → սեղմել |
+| Vor- oder Nachname | անուն կամ ազգանուն | „die ersten Buchstaben vom Namen“ → „անվան կամ ազգանվան առաջին տառերը“ |
+| (Buchstaben) tippen, eintippen | մուտքագրել | auf einen Knopf tippen → սեղմել |
 | scannen / Scanner | սկանավորել / սկաներ | |
 | Texterkennung / Erkennung korrigieren | տեքստի ճանաչում / ուղղել ճանաչման սխալը | |
 | Suche (Funktion) | որոնում | im Erzähltext „suchen“ auch փնտրել |
@@ -452,7 +452,7 @@ von Knöpfen, Bereichen und Filtern der App stehen auf der Seite wörtlich wie d
 **Offen für die Gegenleser** (nicht geprüft, bewusst so entschieden): „người làm thêm“ für Aushilfe (Alternative
 „người phụ việc“); “Mở trong trình duyệt” als Name des Instagram-/TikTok-Knopfs „Im Browser öffnen“; „Đăng ký“ und
 „Hủy đăng ký“ als iPhone-Menünamen (wie App-FAQ `a13_ios`, nicht am Gerät geprüft); „ki-ốt“; „bút dạ“ für Marker;
-Hero „Nhập 3 chữ cái. Thấy ngay bưu kiện.“; „Số quay vòng“ für „Nummern kommen wieder“; „Tự học“ für die Kachel
+Hero „Nhập vài chữ cái. Thấy ngay bưu kiện.“; „Số quay vòng“ für „Nummern kommen wieder“; „Tự học“ für die Kachel
 „Lernt mit“ (vorher „Biết học hỏi“, klang nach Charakterzug eines Menschen); „Hàng người chờ“ für „Die Schlange“
 (Alternative „Hàng chờ“ oder „Xếp hàng“; bewusst nicht geändert, weil Reel-Überschrift und Vorschaubild daran hängen);
 „Ghi sai?“ für „Falsch erfasst?“. Zweite Lesung (blinde Rückübersetzung ins Deutsche und Abgleich mit der App,

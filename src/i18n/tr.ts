@@ -7,8 +7,8 @@ export const tr: Texte = {
   meta: {
     title: 'Paketshop Manager – Paketleri numarayla bul',
     description:
-      'Paket noktan için uygulama: Her paket bir numara alır, teslimde 3 harf yeter. 30 gün ücretsiz, sonra ayda 1,99 €.',
-    ogTitle: '3 harf yaz. Paket bulundu.',
+      'Paket noktan için uygulama: Her paket bir numara alır, teslimde birkaç harf yeter. 30 gün ücretsiz, sonra ayda 1,99 €.',
+    ogTitle: 'Birkaç harf yaz. Paket bulundu.',
     ogDescription: 'Paketshop Manager her pakete bir numara verir. 30 gün ücretsiz, sonra ayda 1,99 €. iPhone ve Android için.',
     ogBildAlt: 'Paketshop Manager: Mor zeminde “{titel}”, yanında uygulamanın arama ekranını gösteren bir telefon.',
     titelMuster: '{h1} – Paketshop Manager',
@@ -35,19 +35,19 @@ export const tr: Texte = {
   },
   hero: {
     anhaenger: 'Paket noktan için uygulama',
-    h1: '3 harf yaz. Paket bulundu.',
+    h1: 'Birkaç harf yaz. Paket bulundu.',
     markiert: 'Pak',
     unterzeile:
-      'Gelen her paket bir numara alır. Müşteri gelince adından 3 harf yazarsın ve paketinin nerede olduğunu hemen bilirsin. Kuyruk uzarken yığını karıştırmak yok.',
+      'Gelen her paket bir numara alır. Müşteri gelince adının ilk harflerini yazarsın ve paketinin nerede olduğunu hemen bilirsin. Kuyruk uzarken yığını karıştırmak yok.',
     handyAlt:
       'Uygulamada paket arama (Almanca ekran): “Mül” yazılmış, altında 3 numaralı Peter Müller ve yeri Regal 1 + Fach 2.',
     fakten: ['iPhone ve Android için', '{sprachen}', 'Hesap gerekmez'],
   },
   demo: {
     titel: 'Hemen dene',
-    label: 'Ad veya soyaddan 3 harf yaz.',
+    label: 'Ad veya soyadın ilk harflerini yaz.',
     platzhalter: 'örn. Mül veya Yıl',
-    hinweis: 'En az 3 harf',
+    hinweis: 'Sonuçlar ilk harften itibaren',
     beispiele: 'Örnek ekle',
     leer: 'Numara burada görünür.',
     keinTreffer: '“{q}” için paket yok. Gerçek uygulamada burada kendi paketlerini görürsün.',
@@ -82,7 +82,7 @@ export const tr: Texte = {
       },
       {
         titel: 'Müşteri gelir',
-        text: 'Ad veya soyaddan 3 harf yaz. Uygulama numarayı gösterir. Paketi al, alındı olarak işaretle, bitti. Numara sonra yeniden kullanılabilir.',
+        text: 'Ad veya soyadın ilk harflerini yaz. Uygulama numarayı gösterir. Paketi al, alındı olarak işaretle, bitti. Numara sonra yeniden kullanılabilir.',
       },
     ],
   },
@@ -105,7 +105,7 @@ export const tr: Texte = {
     karten: [
       { titel: 'Daha kısa kuyruk', text: 'Müşteri adını söyler, sen doğru bölmeye uzanırsın. Diğerleri daha az bekler.' },
       { titel: 'Yanlış paket yok', text: 'İki Müller mi? Tezgâhtan bir şey çıkmadan önce adı, numarayı ve bölmeyi görürsün.' },
-      { titel: 'Herkes bulur', text: 'Yardımcın ya da ailen: 3 harf yeter, paketin nerede olduğunu bilirler. Seni aramalarına gerek kalmaz.' },
+      { titel: 'Herkes bulur', text: 'Yardımcın ya da ailen: birkaç harf yeter, paketin nerede olduğunu bilirler. Seni aramalarına gerek kalmaz.' },
       { titel: 'Hiçbir paket unutulmaz', text: 'Uygulama hangi paketlerin çok uzun süredir beklediğini gösterir. Sorun çıkmadan kargo firmasına geri gönder.' },
     ],
   },
@@ -206,7 +206,7 @@ export const tr: Texte = {
   steckbrief: {
     titel: 'Bir bakışta Paketshop Manager',
     eintraege: [
-      ['Ne', 'Paket noktaları için uygulama: Gelen her paket bir numara alır, teslimde adın 3 harfi yeter.'],
+      ['Ne', 'Paket noktaları için uygulama: Gelen her paket bir numara alır, teslimde adın birkaç harfi yeter.'],
       ['Kimin için', 'Späti’ler, büfeler, kırtasiyeler ve paket kabul eden diğer küçük dükkânlar. Ticari kullanım için.'],
       ['Fiyat', '30 gün ücretsiz, sonra ayda 1,99 € veya yılda 19,99 €, KDV dahil. Abonelik olmadan kullanılamaz.'],
       ['Cihazlar', 'iOS 15.5 ve üstü iPhone’lar ve Android telefonlar. Ayrı bir iPad sürümü yok.'],

@@ -13,13 +13,13 @@ import Fuss from '../components/Fuss.astro';
 import Leiste from '../components/Leiste.astro';
 import PlanB from '../components/PlanB.astro';
 import StoryLeiste from '../components/StoryLeiste.astro';
-import { APP, LAUNCHED } from '../config/site';
+import { APP, AUSWERTUNG, LAUNCHED } from '../config/site';
 import { absolut, url } from '../lib/pfad';
 import { grundKampagne, type Kampagne } from '../lib/store';
 import { seitenTexte, fuellen } from '../i18n';
 import { PRAEFIXE, SPRACH_INFO, pfadIn, seitenPfad } from '../i18n/sprachen';
 import { BOT_MUSTER, sprachZiel } from '../i18n/sprachwahl';
-import { seitenJeSprache, sprachfassungen } from '../lib/seiten';
+import { seitenart, seitenJeSprache, sprachfassungen } from '../lib/seiten';
 
 interface Props {
   title?: string;
@@ -70,6 +70,12 @@ const istHy = sprache === 'hy';
 // (Ă Đ Ơ Ư, U+1EA0–1EF9: Ở ẫ ỗ …), bricolage-800.woff2 wird dort nicht gebraucht.
 const istVi = sprache === 'vi';
 
+// Reichweitenmessung: Schlüssel, Pfad und Seitenart stehen nur im Live-Build mit Schlüssel am <html> (AUSWERTUNG.aktiv).
+// Ohne diese Attribute lädt src/scripts/track.ts nichts.
+const auswertung = AUSWERTUNG.aktiv
+  ? { 'data-auswertung': AUSWERTUNG.schluessel, 'data-auswertung-pfad': url(AUSWERTUNG.pfad), 'data-seitenart': await seitenart(Astro.url) }
+  : {};
+
 // Wurzel-404 (erkennung="404"): Adressen unter /en|tr|ar|ru|hy|vi/ gehen auf die 404 dieser Sprache (für alle).
 // Automatische Sprachwahl (nur deutsche Seiten, nur mit JavaScript, nie für Crawler):
 // Bevorzugt der Browser eine der anderen Sprachen der Seite und hat der Besucher nicht selbst gewählt,
@@ -99,7 +105,7 @@ location.replace(b+'/'+z+s+location.search+location.hash);
 ---
 
 <!doctype html>
-<html lang={sprache} dir={info.dir} data-kampagne={kampagne.campaign} data-ct={kampagne.ct}>
+<html lang={sprache} dir={info.dir} data-kampagne={kampagne.campaign} data-ct={kampagne.ct} {...auswertung}>
   <head>
     <meta charset="utf-8" />
     {erkennungsScript && <script is:inline set:html={erkennungsScript} />}
@@ -170,8 +176,8 @@ location.replace(b+'/'+z+s+location.search+location.hash);
 
     {
       /*
-       * ANALYTICS: Hier ist absichtlich kein Script. Die Messung kommt in src/scripts/track.ts
-       * (eine Funktion, heute ohne Wirkung). Kein Anbieter-Snippet hier einfügen, siehe README.
+       * ANALYTICS: Hier ist absichtlich kein Script. Die Messung läuft über src/scripts/track.ts (lädt PostHog aus dem
+       * eigenen Bundle nach, erst nach dem Laden der Seite). Kein Anbieter-Snippet hier einfügen, siehe README.
        */
     }
   </head>

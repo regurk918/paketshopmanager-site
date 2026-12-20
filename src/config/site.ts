@@ -58,6 +58,19 @@ export const KONTAKT = {
   nachrichtMax: 3000,
 } as const;
 
+/** Reichweitenmessung mit PostHog (EU-Cloud), ohne Cookies und ohne Speicher im Browser (AGENTS.md, Rezept 6;
+ *  Datenschutzerklärung, Abschnitt 15). Die Seite lädt die Messung nur, wenn `aktiv` true ist: Dann stehen Schlüssel und
+ *  Pfad als data-Attribute am <html> (Basis.astro), und src/scripts/track.ts lädt src/scripts/auswertung.ts nach. */
+export const AUSWERTUNG = {
+  /** Kein Schalter zum Umlegen: true nur im Live-Build (SITE_LAUNCHED=true) mit Schlüssel (POSTHOG_PROJECT_KEY).
+   *  Vorschau-Builds und astro dev messen nie. */
+  aktiv: LAUNCHED && import.meta.env.PROD && __POSTHOG_PROJECT_KEY__ !== '',
+  /** Öffentlicher Projekt-Schlüssel (phc_…, nicht geheim), kommt beim Bauen aus POSTHOG_PROJECT_KEY. */
+  schluessel: __POSTHOG_PROJECT_KEY__,
+  /** Eigene Adresse, die der Worker an PostHog weiterreicht (worker/auswertung.ts; wrangler.jsonc: run_worker_first). */
+  pfad: '/api/a',
+} as const;
+
 /** Rechtstexte sind Seiten dieser Website (Quelle: src/recht/). Es gibt sie auf Deutsch und Englisch;
  *  das Impressum ist eine einzige zweisprachige Seite. Deutsche Seiten verlinken die deutschen Fassungen,
  *  alle anderen die englischen. Adressen mit Basis-Pfad, fertig für href. */

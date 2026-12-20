@@ -84,6 +84,14 @@ export function aktuelleSeite(url: URL): string {
   return /^\/404(\.html|\/)?$/.test(p) ? '/404/' : p;
 }
 
+/** Seitenart für die Reichweitenmessung (page_type in src/scripts/auswertung.ts), englisch wie alle Daten dort. */
+export async function seitenart(url: URL): Promise<string> {
+  const selbst = await finde(aktuelleSeite(url), spracheAusPfad(url.pathname));
+  if (selbst?.art === 'recht') return selbst.dok === 'support' ? 'support' : 'legal';
+  const namen = { start: 'home', reel: 'reel', regal: 'shelf', qr: 'qr', '404': '404', kontakt: 'contact' } as const;
+  return selbst ? namen[selbst.art] : '404';
+}
+
 /**
  * Ziele der Sprachwahl: dieselbe Seite in jeder Sprache, sonst deren Startseite. Rechtstexte gibt es
  * nur auf Deutsch und Englisch – Türkisch und Arabisch führen dort zur englischen Fassung (ersatz: 'en').

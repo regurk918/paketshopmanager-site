@@ -19,6 +19,11 @@ Sie sind ab jetzt die einzige Quelle: Änderungen am Wortlaut nur hier und nur n
   Teile B, D und E); die offenen Stellen des Entwurfs sind mit den geprüften Angaben gefüllt (Resend: Plus Five Five,
   Inc., Versand aus der EU-Region Irland, Standardvertragsklauseln Modul 2, 30 Tage; Cloudflare: Anschrift,
   EU-U.S. Data Privacy Framework).
+- ENTWURF, noch nicht freigegeben (Stand 20.12.2026), `de/privacy.html` und `en/privacy.html`: neuer Abschnitt 15
+  „Reichweitenmessung (PostHog)“ mit dem Knopf zum Widerspruch und die Folgeänderungen in den Abschnitten 2, 5, 6, 7
+  und 10. Vor der Veröffentlichung freigeben lassen und diesen Punkt anpassen. Der Text setzt voraus: PostHog Cloud EU
+  im Free-Tarif (Speicherdauer dort fest ein Jahr, in bezahlten Tarifen zwei), unterschriebener Auftragsverarbeitungs-
+  vertrag (PostHog: Settings → Legal), „Cookieless tracking“ im Projekt an.
 
 Welche Adresse wohin gehört: hallo@paketshopmanager.app für jeden allgemeinen Kontakt (Impressum, Datenschutz,
 AGB), support@paketshopmanager.app nur für technische Hilfe (Support-Seiten: Kontaktkasten und „Ein Bug? Eine

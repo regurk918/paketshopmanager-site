@@ -2061,6 +2061,16 @@ html[lang='ar'] .preis-zeile b {
   font: 800 1.5rem/1.2 var(--etikett);
   margin: 6px 0;
 }
+/* Knopf zum Widerspruch gegen die Reichweitenmessung (Datenschutzerklärung, Abschnitt 15) */
+html:not(.js) .contact-box:has([data-auswertung-schalter]) {
+  display: none;
+}
+.recht-text [data-auswertung-stand] {
+  margin-top: 10px;
+}
+.recht-text [data-auswertung-stand]:empty {
+  margin: 0;
+}
 .recht-text .klein {
   font-size: 0.9375rem;
   color: var(--grau);

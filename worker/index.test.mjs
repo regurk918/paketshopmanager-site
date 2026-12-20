@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import worker from './index.ts';
 import { kontakt, mail, resendAdresse, ABSENDER, EMPFAENGER, TURNSTILE_AKTION } from './kontakt.ts';
-import { auswertung, GRENZE } from './auswertung.ts';
+import { auswertung, GRENZE, ortsangaben } from './auswertung.ts';
 
 const HERKUNFT = 'https://paketshopmanager.app';
 const PASS = '1x0000000000000000000000000000000AA';
@@ -433,6 +433,104 @@ test('Auswertung: Weiterleitung oder kein Netz: 502; Fehler von PostHog kommen m
   const voll = await auswertung(ereignis(), posthog(() => new Response('zu viel', { status: 429, headers: { 'Retry-After': '30' } })).abrufen);
   assert.equal(voll.status, 429);
   assert.equal(voll.headers.get('Retry-After'), '30');
+});
+
+// Standort aus Cloudflares request.cf (so sieht es dort aus; lat/long/postalCode dürfen nie weiter)
+const CF = { country: 'DE', region: 'Berlin', regionCode: 'BE', city: 'Berlin', latitude: '52.52', longitude: '13.40', postalCode: '10115', timezone: 'Europe/Berlin', asn: 3320, colo: 'TXL' };
+const ORT = { $geoip_country_code: 'DE', $geoip_country_name: 'Germany', $geoip_subdivision_1_name: 'Berlin', $geoip_city_name: 'Berlin' };
+const mitCf = (anfrage, cf = CF) => (cf !== null && Object.defineProperty(anfrage, 'cf', { value: cf }), anfrage);
+const json = (x) => JSON.stringify(x);
+const b64 = (x) => Buffer.from(json(x), 'utf8').toString('base64');
+/** Was bei PostHog ankäme: URL, Content-Type und der gelesene Inhalt. */
+async function weiter(o, cf) {
+  const p = posthog();
+  const r = await auswertung(mitCf(ereignis(o), cf), p.abrufen);
+  const q = p.anfragen[0];
+  const roh = Buffer.from(q.body);
+  let inhalt = null;
+  try {
+    inhalt = JSON.parse(roh.toString('utf8'));
+  } catch {}
+  return { status: r.status, url: q.r.url, art: q.r.headers.get('Content-Type'), roh, inhalt };
+}
+const STAPEL = {
+  api_key: 'phc_test',
+  batch: [
+    { event: '$pageview', properties: { $pathname: '/', $geoip_latitude: 1, $geoip_city_name: 'Gefälscht' } },
+    { event: 'store_click', properties: { store: 'apple', titel: 'Müller ş ✓ 📦' } },
+  ],
+  sent_at: '2026-12-20T12:00:00.000Z',
+};
+
+test('Standort: Stapel (JSON) bekommt Land, Region, Stadt aus request.cf, nie Koordinaten, PLZ oder fremde $geoip_*', async () => {
+  const w = await weiter({ body: json(STAPEL), kopf: { 'Content-Type': 'application/json' } });
+  assert.equal(w.status, 200);
+  assert.equal(w.art, 'application/json');
+  assert.equal(w.inhalt.batch.length, 2);
+  assert.deepEqual(w.inhalt.batch[0].properties, { $pathname: '/', ...ORT });
+  assert.deepEqual(w.inhalt.batch[1].properties, { store: 'apple', titel: 'Müller ş ✓ 📦', ...ORT });
+  assert.equal(w.inhalt.api_key, 'phc_test');
+  assert.equal(w.inhalt.sent_at, STAPEL.sent_at);
+  assert.doesNotMatch(w.roh.toString(), /52\.52|13\.40|10115|latitude|longitude|postal|3320|TXL|203\.0\.113\.7/);
+});
+
+test('Standort: einzelnes Ereignis und Liste werden genauso ergänzt', async () => {
+  const einzeln = await weiter({ body: json({ event: 'x', properties: { a: 1 } }) });
+  assert.deepEqual(einzeln.inhalt, { event: 'x', properties: { a: 1, ...ORT } });
+  const ohneEigenschaften = await weiter({ body: json({ event: 'x' }) });
+  assert.deepEqual(ohneEigenschaften.inhalt.properties, ORT);
+  const liste = await weiter({ body: json([{ event: 'a', properties: {} }, { event: 'b', properties: {} }]) });
+  assert.deepEqual(liste.inhalt.map((e) => e.properties), [ORT, ORT]);
+});
+
+test('Standort: Beacon mit Base64 (roh und als data=…) wird gelesen und als JSON ohne compression weitergeschickt', async () => {
+  const roh = await weiter({ pfad: 'e/?compression=base64&retry_count=2', body: b64(STAPEL) });
+  assert.equal(roh.url, 'https://eu.i.posthog.com/e/?retry_count=2');
+  assert.equal(roh.art, 'application/json');
+  assert.deepEqual(roh.inhalt.batch[1].properties, { store: 'apple', titel: 'Müller ş ✓ 📦', ...ORT });
+  const form = await weiter({ pfad: 'e/?compression=base64', kopf: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(b64(STAPEL)) });
+  assert.equal(form.url, 'https://eu.i.posthog.com/e/');
+  assert.deepEqual(form.inhalt.batch[0].properties.$geoip_city_name, 'Berlin');
+});
+
+test('Standort: ohne request.cf oder ohne Ortsangaben keine $geoip_*, das Ereignis geht trotzdem weiter', async () => {
+  for (const cf of [null, {}, { country: 'XX' }, { country: 'T1', city: '' }, { country: 'Deutschland', region: 7, city: null }]) {
+    const w = await weiter({ body: json(STAPEL) }, cf);
+    assert.equal(w.status, 200, json(cf));
+    assert.deepEqual(w.inhalt.batch[0].properties, { $pathname: '/' }, json(cf));
+  }
+  assert.deepEqual(ortsangaben({ country: 'tr', city: 'İstanbul' }), { $geoip_country_code: 'TR', $geoip_country_name: 'Türkiye', $geoip_city_name: 'İstanbul' });
+  assert.deepEqual(ortsangaben({ region: 'x'.repeat(101) }), {});
+});
+
+test('Standort: kaputter, fremder oder gzip-Inhalt geht unverändert weiter (ohne Standort, nichts geht verloren)', async () => {
+  const gzip = (await import('node:zlib')).gzipSync(json(STAPEL));
+  const faelle = [
+    [{ body: '{kaputt' }, '{kaputt'],
+    [{ body: json({ kein: 'ereignis' }) }, json({ kein: 'ereignis' })],
+    [{ body: json('text') }, json('text')],
+    [{ body: '' }, ''],
+    [{ pfad: 'e/?compression=base64', body: '%%%kein-base64' }, '%%%kein-base64'],
+    [{ pfad: 'e/?compression=base64', body: Buffer.from('nicht json').toString('base64') }, Buffer.from('nicht json').toString('base64')],
+    [{ pfad: 'e/?compression=gzip-js', body: gzip }, gzip],
+    [{ body: gzip }, gzip],
+    [{ body: json(STAPEL), kopf: { 'Content-Encoding': 'gzip' } }, json(STAPEL)],
+  ];
+  for (const [o, soll] of faelle) {
+    const w = await weiter(o);
+    assert.equal(w.status, 200);
+    assert.deepEqual(w.roh, Buffer.from(soll), String(o.body).slice(0, 20));
+    assert.equal(w.art, o.kopf?.['Content-Type'] ?? 'text/plain');
+  }
+  const komprimiert = await weiter({ pfad: 'e/?compression=gzip-js', body: gzip });
+  assert.equal(komprimiert.url, 'https://eu.i.posthog.com/e/?compression=gzip-js', 'Parameter bleibt, wenn der Inhalt unverändert bleibt');
+});
+
+test('Standort: die Grenze von 1 MB gilt weiter für den Inhalt, der ankommt', async () => {
+  const p = posthog();
+  const gross = json({ event: 'x', properties: { f: 'y'.repeat(GRENZE) } });
+  assert.equal((await auswertung(mitCf(ereignis({ body: gross })), p.abrufen)).status, 413);
+  assert.equal(p.anfragen.length, 0);
 });
 
 test('Routen: /api/a/ geht zur Auswertung, /api/a und /api/andere bleiben 404, /api/kontakt bleibt das Formular', async () => {

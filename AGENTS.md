@@ -137,7 +137,9 @@ Ihre Texte in den anderen Sprachen stehen in `src/content/reels/<en|tr|ar|ru|hy|
 der deutschen Datei – `/tr/schlange/` zählt also unter derselben Kampagne wie `/schlange/`.
 Neues oder ausgetauschtes Reel:
 
-1. Video für das Web kodieren (ohne Ton, eingebrannte Untertitel sind im Master), Poster ziehen:
+1. Video für das Web kodieren (ohne Ton, eingebrannte Untertitel sind im Master), Poster ziehen. Master ist die
+   Web-Fassung, nicht die Instagram-Datei (dort steht „Link in der Bio.“): `node web-reels.mjs` in
+   `Promo/instagram/werkzeug/` (außerhalb dieses Repos) baut sie nach `Promo/instagram/fertig/web/<reel>-web.mp4`:
 
 ```bash
 ffmpeg -i reel-master.mp4 -vf "scale=720:1280,fps=30" -an -c:v libx264 -profile:v main -preset slow -crf 27 \

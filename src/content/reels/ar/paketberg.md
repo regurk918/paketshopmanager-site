@@ -3,5 +3,7 @@ title: "كومة الطرود"
 h1: "كومة الطرود تتحول إلى رف مرقّم."
 subline: "كل طرد يصل يحصل على رقم. اكتب الرقم وضعه على الرف – فتجد كل طرد من جديد."
 gegengelesen_von: "لم يراجعها متحدث أصلي بعد"
-# Video und Poster kommen aus dem deutschen Ordner. Hat der Reel ein Video, hier alt und transcript ergänzen.
+# Video und Poster kommen aus dem deutschen Ordner; der Clip ist deutsch, alt und transcript sagen das.
+alt: "مقطع بالألمانية: «سيارة الطرود كانت هنا.» وتحتها أول الطرود بأسماء Schmidt وKaya وMüller."
+transcript: "ما يحدث في المقطع الألماني: مرّت سيارة الطرود وتكدّست الطرود. «طرد باسم يلماز، من فضلك.» إنه هناك في مكان ما. ثم يحصل كل طرد على رقم ويوضع بالترتيب على الرف. كُتب «Yil»، الرقم 7، وُجد في ثوانٍ. 30 يومًا مجانًا، ثم 1,99 € شهريًا."
 ---

@@ -4,5 +4,7 @@ h1: "Гора посылок превращается в полку с номе�
 h1_markiert: "пос"
 subline: "Каждая посылка при поступлении получает номер. Номер на посылку, посылку на полку – и ты всегда найдёшь нужную."
 gegengelesen_von: "ещё не вычитано носителем языка"
-# Video und Poster kommen aus dem deutschen Ordner. Hat der Reel ein Video, hier alt und transcript ergänzen.
+# Video und Poster kommen aus dem deutschen Ordner; der Clip ist deutsch, alt und transcript sagen das.
+alt: "Ролик на немецком: «Привезли посылки.» Ниже первые посылки с именами Schmidt, Kaya и Müller."
+transcript: "Что происходит в немецком ролике: привезли посылки, растёт целая гора. «Посылка на имя Йылмаз, пожалуйста.» Где-то там внутри. Потом каждая посылка получает номер и стоит по порядку на полке. Набрано «Yil», номер 7, найдено за секунды. 30 дней бесплатно, затем 1,99 € в месяц."
 ---

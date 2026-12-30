@@ -685,15 +685,35 @@ html[data-os='android'] .cta-alt-ios {
   width: 100%;
   border-radius: 27px;
 }
+/* Mit Clip kippt nur das Handy; die Textfassung darunter steht gerade, damit man sie lesen kann. */
 .handy-clip {
   background: none;
   padding: 0;
   margin-bottom: 18px;
+  transform: none;
 }
 .handy-clip .clip-rahmen {
   padding: 7px;
   background: var(--pflaume);
   border-radius: 34px;
+  transform: rotate(calc(7deg * var(--spiegel)));
+}
+/* Kleiner Bildschirm: nur das Symbol und unten, sonst verdeckt der Knopf das erste Bild (Name steht im sr-only-Text). */
+.handy-clip .clip-play {
+  top: auto;
+  bottom: 18px;
+  translate: -50% 0;
+  width: 64px;
+  padding: 0;
+  justify-content: center;
+}
+.handy-clip .clip-play span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .handy-clip video {
   border-radius: 27px;
@@ -701,6 +721,7 @@ html[data-os='android'] .cta-alt-ios {
 .handy-clip .clip figcaption {
   color: #f2edff;
   font-size: 0.875rem;
+  margin-top: 26px;
 }
 /* Der Frage-Sticker: weiß, rund, mit Farbverlauf-Kante wie bei Instagram */
 .demo {
@@ -1628,6 +1649,11 @@ html[data-os='android'] .badge-android {
     margin: 0;
   }
 }
+.steckbrief .stand {
+  margin: 18px 0 0;
+  font-size: 0.9375rem;
+  color: var(--grau);
+}
 .fuss {
   background: var(--pflaume);
   color: #e8eaee;
@@ -1905,6 +1931,7 @@ html:not([data-os='ios']):not([data-os='android']) .leiste-andere {
   .preiskarte,
   .demo,
   .handy-rahmen,
+  .handy-clip .clip-rahmen,
   .ablauf .handy,
   .sprachwahl-liste,
   .leeres-fach {
@@ -2117,6 +2144,13 @@ main > section.slide:not(.hero),
 .steckbrief {
   content-visibility: auto;
   contain-intrinsic-size: auto 1100px;
+}
+/* Das Regal ist auf dem Handy mit einem Clip rund 2500 px hoch: näher geschätzt springt die Seite beim Scrollen weniger,
+   und ein Sprung zu „Mehr aus dem Regal“ landet im Regal (sonst bliebe es ungesetzt und lüde nicht nach). */
+@media (max-width: 599px) {
+  main > #regal.slide {
+    contain-intrinsic-size: auto 2400px;
+  }
 }
 
 /* ── Russisch: Überschriften in Geologica 800 (Bricolage hat kein Kyrillisch). Untermenge mit Latein, Ziffern

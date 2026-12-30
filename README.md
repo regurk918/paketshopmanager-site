@@ -12,7 +12,8 @@ Grundlage ist das freigegebene Konzept `Konzepte/landingpage-konzept.md` (liegt 
   Sprachwahl nach Browsersprache
 - Rechtstexte als eigene Leseseiten: `/impressum/`, `/datenschutz/`, `/agb/`, `/support/`, `/en/privacy/`, `/en/terms/`,
   `/en/support/` (immer `noindex`; Quelle `src/recht/`)
-- `404.html` (plus `/<sprache>/404/`), `robots.txt`, `sitemap.xml` (alle Sprachen mit hreflang)
+- `404.html` (plus `/<sprache>/404/`), `robots.txt`, `sitemap.xml` (alle Sprachen mit hreflang und lastmod), `llms.txt`
+  (Kurzfassung für KI-Assistenten; AGENTS.md, Rezept 9b)
 - Kontaktformular `/kontakt/` und als Slide 10 der Startseite und der Reel-Landepfade (alle Sprachen, Cloudflare
   Turnstile erst bei Benutzung, Versand per Resend über den Worker `worker/index.ts`); an seit 17.12.2026
   (`KONTAKT.aktiv`; AGENTS.md, Rezept 14)
@@ -88,7 +89,8 @@ BILDER=1 npm run pruefen                       # dazu Screenshots nach docs/scre
 `npm run pruefen` läuft für alle sieben Sprachen: Es crawlt alle Seiten, Links und Bilder (dazu `lang`, `dir`, canonical,
 hreflang, Store- und Rechtslinks je Sprache), testet Mini-Suche, die getippte Hero-Überschrift, den Stoppuhr-Vergleich
 (Slide 03, Endbild 0:03), Sticky-Leiste, Plan-B-Blatt (auch gespiegelt auf Arabisch),
-Feed (2× automatisch, dann je Tipp auf den Knopf ein Teil bis zum letzten, dann Schlusskarte), reduzierte Bewegung, Reel-Pfade, Kampagnen-Kennungen, QR-Weiche,
+Feed (2× automatisch, dann je Tipp auf den Knopf ein Teil bis zum letzten, dann Schlusskarte), reduzierte Bewegung, Reel-Pfade
+mit Clip, Entwürfe (unsichtbar), Stand des Inhalts, `llms.txt`, Kampagnen-Kennungen, QR-Weiche,
 die automatische Sprachwahl mit nachgestellten Browsersprachen (mit und ohne gespeicherte Wahl, ohne JavaScript, als
 Googlebot), den Sprachumschalter (Tastatur, Escape, Wahl merken, Kampagne mitnehmen), die Rechtstexte (wortgleich mit
 `src/recht/`, keine Umleitung, Ziele der alten Adressen), Geräteerkennung, die Seite ohne JavaScript, Überlauf bei 360/390 px

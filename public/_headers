@@ -1,0 +1,3 @@
+# Cloudflare liefert .txt ohne Zeichensatz aus; llms.txt enthält Umlaute, € und andere Schriften.
+/llms.txt
+  Content-Type: text/plain; charset=utf-8

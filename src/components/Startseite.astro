@@ -15,7 +15,7 @@ import RegalAbschnitt from './RegalAbschnitt.astro';
 import Schluss from './Schluss.astro';
 import Steckbrief from './Steckbrief.astro';
 import KontaktAbschnitt from './KontaktAbschnitt.astro';
-import { slotClip } from '../lib/regal';
+import { isoTag, regalStand, slotClip } from '../lib/regal';
 import { fragenIn } from '../lib/fragen';
 import type { Clip } from '../lib/medien';
 import type { Kampagne } from '../lib/store';
@@ -39,6 +39,7 @@ const { title, h1, markiert, unterzeile, kampagne, heroClip, ogBild, ogTitle } =
 const { sprache, t } = seitenTexte(Astro.url);
 const erklaervideo = await slotClip('erklaervideo', sprache);
 const fragen = await fragenIn(sprache);
+const stand = await regalStand(sprache);
 
 const start = absolut(pfadIn(sprache, '/'), Astro.site);
 const appStore = sprache === 'de' ? APP_STORE_URL : APP_STORE_URL_NEUTRAL;
@@ -84,6 +85,8 @@ const jsonLd: object[] = [
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
     inLanguage: sprache,
+    // FAQPage ist die Seite selbst (WebPage). Nicht an MobileApplication: Dort hieße es „App zuletzt geändert“.
+    ...(stand && { dateModified: isoTag(stand) }),
     mainEntity: fragen.map((f) => ({
       '@type': 'Question',
       name: f.frage,

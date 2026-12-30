@@ -1,0 +1,88 @@
+# Paketshop Manager
+
+> Paketshop Manager is an iPhone and Android app for parcel shops: small shops that accept and hand out packages for carriers. Every package gets a number when it arrives. At pickup, a few letters of the customer's name are enough and the app shows the number and the storage location. 30 days free, then €1.99 a month or €19.99 a year.
+
+The website is available in seven languages. Provider: REGURK LIMITED, Dublin. Paketshop Manager is an independent product and does not belong to any carrier.
+
+## Who it is for
+
+Late-night shops (Spätis), kiosks, stationery shops and other small shops that accept packages. It is meant for business use.
+
+## How it works
+
+1. A package arrives: scan the label with the camera. The app reads the name and the carrier (DHL, UPS, GLS, Hermes and DPD, everything else is added as "Other"). Both can also be typed in. The package then gets its number.
+2. Write the number on the package and put it on the shelf. If you like, add a storage location in the app, for example "Shelf 2, Slot 1".
+3. The customer comes: type the first letters of the first or last name. The app shows the number and the location. Hand over the package and mark it as picked up. The number can then be used again.
+
+The app also marks overdue packages. The retention period can be set per carrier, the default is 7 days.
+
+## Price
+
+- The first 30 days are free, then €1.99 a month or €19.99 a year, incl. VAT.
+- To start, you choose a subscription in the App Store or on Google Play. The app cannot be used without one.
+- The subscription renews automatically until it is cancelled. Cancel at least 24 hours before the end of the period. This also applies to the trial: cancel in time and you pay nothing.
+
+## Platforms and languages
+
+- iPhone with iOS 16.4 or later, and Android phones. There is no separate iPad version.
+- App languages (7): German, English, Turkish, Arabic, Russian, Armenian, Vietnamese.
+
+## Data and privacy
+
+- Package data is stored only on the phone. No account, no cloud, no ads.
+- Text recognition runs directly on the phone.
+- The website sets no cookies. Its audience is measured without cookies.
+
+## Good to know
+
+- One phone per shop: each phone gives out its own numbers.
+- If the app is deleted, its data is gone too. Packages can be exported to an encrypted file first and imported on another phone.
+- Pickups are still confirmed with the carrier as usual. Paketshop Manager does not replace the carrier's device or app.
+
+## Kurzfakten auf Deutsch
+
+- Was: App für Paketshops. Jedes Paket bekommt beim Eingang eine Nummer, bei der Abholung reichen ein paar Buchstaben vom Namen.
+- Für wen: Spätis, Kioske, Schreibwarenläden und andere kleine Läden mit Paketshop-Annahme.
+- Preis: 30 Tage gratis, danach 1,99 € im Monat oder 19,99 € im Jahr, inkl. MwSt. Das Abo verlängert sich automatisch, bis du kündigst.
+- Plattformen: iPhone ab iOS 16.4 und Android-Handys.
+- Sprachen der App: Deutsch, Englisch, Türkisch, Arabisch, Russisch, Armenisch, Vietnamesisch.
+- Daten: Nur auf dem Handy gespeichert. Kein Konto, keine Cloud, keine Werbung.
+
+## Home page
+
+- [Deutsch](https://paketshopmanager.app/): German, the original
+- [English](https://paketshopmanager.app/en/)
+- [Türkçe](https://paketshopmanager.app/tr/): Turkish
+- [العربية](https://paketshopmanager.app/ar/): Arabic
+- [Русский](https://paketshopmanager.app/ru/): Russian
+- [Հայերեն](https://paketshopmanager.app/hy/): Armenian
+- [Tiếng Việt](https://paketshopmanager.app/vi/): Vietnamese
+
+## Questions and answers
+
+- [What does Paketshop Manager cost?](https://paketshopmanager.app/en/#frage-01-kosten)
+- [Can I try the app without a subscription?](https://paketshopmanager.app/en/#frage-02-ohne-abo)
+- [How do I cancel?](https://paketshopmanager.app/en/#frage-03-kuendigen)
+- [Which carriers does the app recognise?](https://paketshopmanager.app/en/#frage-04-paketdienste)
+- [Do I still have to confirm the pickup with the carrier?](https://paketshopmanager.app/en/#frage-05-abholung-bestaetigen)
+- [Can I use the app on two phones?](https://paketshopmanager.app/en/#frage-06-zwei-handys)
+- [What happens if I delete the app?](https://paketshopmanager.app/en/#frage-07-app-loeschen)
+- [Can I move to a new phone with my packages?](https://paketshopmanager.app/en/#frage-08-umziehen)
+- [Do I have to scan the labels?](https://paketshopmanager.app/en/#frage-09-scannen)
+- [Does the app read handwriting?](https://paketshopmanager.app/en/#frage-10-handschrift)
+- [Where is my data stored?](https://paketshopmanager.app/en/#frage-11-daten)
+- [Do I need internet?](https://paketshopmanager.app/en/#frage-12-internet)
+- [Which devices does the app run on?](https://paketshopmanager.app/en/#frage-13-geraete)
+- [Which languages is the app available in?](https://paketshopmanager.app/en/#frage-14-sprachen)
+- [All questions in German](https://paketshopmanager.app/#fragen)
+
+## Support, contact and legal
+
+- [Support](https://paketshopmanager.app/en/support/): help with the app, support@paketshopmanager.app
+- [Contact](https://paketshopmanager.app/en/kontakt/): contact form, or hallo@paketshopmanager.app
+- [Privacy policy](https://paketshopmanager.app/en/privacy/)
+- [Terms](https://paketshopmanager.app/en/terms/)
+- [Imprint](https://paketshopmanager.app/impressum/): in German and English
+- [Support auf Deutsch](https://paketshopmanager.app/support/)
+- [Datenschutz](https://paketshopmanager.app/datenschutz/)
+- [AGB](https://paketshopmanager.app/agb/)

@@ -215,6 +215,7 @@ export const vi: Texte = {
   },
   steckbrief: {
     titel: 'Paketshop Manager trong nháy mắt',
+    aktualisiert: 'Cập nhật lần cuối: {datum}',
     eintraege: [
       ['Là gì', 'Ứng dụng cho Paketshop: khi nhận hàng, mỗi bưu kiện được cấp một số; khi khách đến lấy, chỉ cần vài chữ cái của tên.'],
       ['Cho ai', 'Späti, ki-ốt, cửa hàng văn phòng phẩm và các cửa hàng nhỏ khác có nhận bưu kiện như một Paketshop. Dùng cho mục đích kinh doanh.'],

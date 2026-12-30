@@ -205,6 +205,8 @@ export const de = {
   },
   steckbrief: {
     titel: 'Paketshop Manager auf einen Blick',
+    // {datum}: neuester Beitrag im Regal (regalStand in src/lib/regal.ts), nicht die Bauzeit.
+    aktualisiert: 'Zuletzt aktualisiert: {datum}',
     eintraege: [
       ['Was', 'App für Paketshops: Jedes Paket bekommt beim Eingang eine Nummer, bei der Abholung reichen ein paar Buchstaben vom Namen.'],
       ['Für wen', 'Spätis, Kioske, Schreibwarenläden und andere kleine Läden mit Paketshop-Annahme. Für die gewerbliche Nutzung.'],

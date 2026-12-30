@@ -13,7 +13,7 @@ const MB = 1024 * 1024;
 // in allen sieben Sprachen. Gilt für jede Inhaltsdatei und für die Oberflächentexte in src/i18n/.
 // Vietnamesisch: Wortgrenzen mit (?<!\p{L}) / (?!\p{L}), weil Silben wie „sao“ (Stern, aber auch „wie/warum“) oder
 // „ông“ (in „không“) sonst überall träfen.
-const TABU = [
+export const TABU = [
   { muster: /bewertung|\bratings?\b|\breviews?\b|değerlendirme|puanla|تقييم|مراجعات|рейтинг|отзыв|оценки пользовател|գնահատական|վարկանիշ|կարծիքներ|đánh giá|xếp hạng|nhận xét của (?:khách|người dùng)/iu, grund: 'Es gibt keine Bewertungen auf der Seite.' },
   { muster: /[★☆⭐]|(?<!\p{L})(?:\d|một|hai|ba|bốn|năm)\s*(?:ngôi\s*)?sao(?!\p{L})/iu, grund: 'Keine Sterne: es gibt keine Bewertungen.' },
   { muster: /kunden sagen|customers say|müşterilerimiz|müşteriler diyor|يقول عملاؤنا|آراء العملاء|клиенты говорят|наши клиенты|հաճախորդներն ասում|մեր հաճախորդները|հաճախորդների կարծիք|khách hàng (?:nói|của chúng tôi)|cảm nhận của khách|người dùng nói/iu, grund: 'Keine Testimonials.' },

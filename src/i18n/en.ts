@@ -205,6 +205,7 @@ export const en: Texte = {
   },
   steckbrief: {
     titel: 'Paketshop Manager at a glance',
+    aktualisiert: 'Last updated: {datum}',
     eintraege: [
       ['What', 'App for parcel shops: every package gets a number when it arrives, and at pickup a few letters of the name are enough.'],
       ['For whom', 'Late-night shops, kiosks, stationery shops and other small shops that accept packages. For business use.'],

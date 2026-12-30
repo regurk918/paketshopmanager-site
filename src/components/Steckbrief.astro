@@ -1,10 +1,17 @@
 ---
 // Kurzer Faktenblock über dem Footer (Konzept Abschnitt 8): klar formulierte Fakten, die
-// Menschen und KI-Assistenten korrekt zitieren können.
+// Menschen und KI-Assistenten korrekt zitieren können. Darunter der Stand: das Datum des neuesten Beitrags im Regal.
 import { seitenTexte, appSprachen, fuellen } from '../i18n';
+import { SPRACH_INFO } from '../i18n/sprachen';
+import { isoTag, regalStand } from '../lib/regal';
 
-const { t } = seitenTexte(Astro.url);
+const { sprache, t } = seitenTexte(Astro.url);
 const sprachen = appSprachen(t);
+const stand = await regalStand(sprache);
+// Ziffern immer 0–9 (nu-latn), wie überall auf der arabischen Seite.
+const datum = (d: Date) =>
+  new Intl.DateTimeFormat(`${SPRACH_INFO[sprache].ogLocale.replace('_', '-')}-u-nu-latn`, { dateStyle: 'long', timeZone: 'UTC' }).format(d);
+const [vorDatum, nachDatum] = t.steckbrief.aktualisiert.split('{datum}');
 ---
 
 <section class="steckbrief huelle slide slide-weiss" aria-labelledby="steckbrief-titel">
@@ -19,4 +26,5 @@ const sprachen = appSprachen(t);
       ))
     }
   </dl>
+  {stand && <p class="stand" data-stand>{vorDatum}<time datetime={isoTag(stand)}>{datum(stand)}</time>{nachDatum}</p>}
 </section>

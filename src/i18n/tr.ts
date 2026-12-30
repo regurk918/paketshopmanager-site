@@ -205,6 +205,7 @@ export const tr: Texte = {
   },
   steckbrief: {
     titel: 'Bir bakışta Paketshop Manager',
+    aktualisiert: 'Son güncelleme: {datum}',
     eintraege: [
       ['Ne', 'Paket noktaları için uygulama: Gelen her paket bir numara alır, teslimde adın birkaç harfi yeter.'],
       ['Kimin için', 'Späti’ler, büfeler, kırtasiyeler ve paket kabul eden diğer küçük dükkânlar. Ticari kullanım için.'],

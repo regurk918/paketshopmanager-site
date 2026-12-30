@@ -1,8 +1,10 @@
 // Sitemap der indexierbaren Seiten in allen Sprachen, je mit hreflang-Alternativen (xhtml:link).
 // Reel-Pfade fehlen absichtlich (canonical zeigt auf die Startseite derselben Sprache), QR-Weiche, 404 und
-// Rechtstexte (immer noindex) auch.
+// Rechtstexte (immer noindex) auch. lastmod ist das Datum des neuesten Regal-Beitrags in dieser Sprache (regalStand),
+// nicht die Bauzeit: Ein Build ohne neuen Inhalt ändert die Sitemap nicht.
 import type { APIRoute } from 'astro';
 import { alleSeiten, sprachfassungen } from '../lib/seiten';
+import { isoTag, regalStand } from '../lib/regal';
 import { absolut } from '../lib/pfad';
 import { pfadIn } from '../i18n/sprachen';
 
@@ -15,7 +17,9 @@ export const GET: APIRoute = async ({ site }) => {
         .map((f) => `    <xhtml:link rel="alternate" hreflang="${f.sprache}" href="${absolut(f.pfad, site)}"/>`)
         .concat(`    <xhtml:link rel="alternate" hreflang="x-default" href="${absolut(s.pfad, site)}"/>`)
         .join('\n');
-      return `  <url>\n    <loc>${absolut(pfadIn(s.sprache, s.pfad), site)}</loc>\n${alt}\n  </url>`;
+      const stand = await regalStand(s.sprache);
+      const lastmod = stand ? `    <lastmod>${isoTag(stand)}</lastmod>\n` : '';
+      return `  <url>\n    <loc>${absolut(pfadIn(s.sprache, s.pfad), site)}</loc>\n${lastmod}${alt}\n  </url>`;
     }),
   );
   const xml =

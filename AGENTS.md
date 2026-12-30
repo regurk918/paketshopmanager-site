@@ -115,29 +115,41 @@ Ordnern um eins hochzählen (`git mv`) und ihre `reihenfolge` mit. Die Kennung d
 Zeichen (der Build prüft die Länge nur bei `tipp`), nur Fakten, die in der veröffentlichten App-Version stimmen.
 
 Nach jedem 3. Element setzt der Build eine CTA-Karte. 6 Plätze stehen auf der Startseite, der Rest auf `/regal/2/` usw.
-Heute 19 Elemente und 6 CTA-Karten, also 25 Plätze: Startseite und `/regal/2/` bis `/regal/5/` (dort steht nur noch
-ein Platz). Der Feed lädt zweimal von selbst nach, danach lädt jeder Tipp auf „Mehr aus dem Regal“ einen Teil.
+Heute 24 Elemente (21 Beiträge, 3 Reels) und 7 CTA-Karten, also 31 Plätze: Startseite und `/regal/2/` bis `/regal/6/`
+(dort steht nur noch ein Platz). Der Feed lädt zweimal von selbst nach, danach lädt jeder Tipp auf „Mehr aus dem Regal“ einen Teil.
 Nur Fakten über die App, die belegt sind (Konzept, App-Texte). Keine erfundenen Zahlen, Stimmen oder Bewertungen.
+
+**Entwürfe freigeben:** Mit `draft: true` im deutschen `index.md` fehlt der Beitrag in jeder Sprache, im Regal wie in der
+Sitemap; die Übersetzungen dürfen schon daliegen. Zum Veröffentlichen die Zeile `draft: true` löschen, bauen, prüfen,
+veröffentlichen. Das Datum plant nichts: Es sortiert nur. Wer früher oder später veröffentlicht, setzt `date` auf den
+Tag der Veröffentlichung (`npm run pruefen` lehnt ein Datum in der Zukunft ab). Vorbereitet sind vier Tipps:
+`2027-01-06-eingangsdatum`, `2027-01-13-mehrere-pakete`, `2027-01-20-zettel-am-tresen`, `2027-01-27-keine-initialen`.
+
+**Stand des Inhalts:** `regalStand()` in `src/lib/regal.ts` ist das Datum des neuesten veröffentlichten Beitrags (oder
+Reels im Regal) einer Sprache, nie die Bauzeit. Daraus kommen `lastmod` in der Sitemap, „Zuletzt aktualisiert“ unter dem
+Steckbrief und `dateModified` der `FAQPage` im JSON-LD.
 
 ## 2. Reel einbauen (Landepfad + Regal)
 
-Die drei Landepfade gibt es schon (`src/content/reels/de/schlange|paketberg|preis/index.md`), noch ohne Video.
+Die drei Landepfade (`src/content/reels/de/schlange|paketberg|preis/index.md`) haben seit 30.12.2026 ihr Video.
 Ihre Texte in den anderen Sprachen stehen in `src/content/reels/<en|tr|ar|ru|hy|vi>/<pfad>.md` (`title`, `h1`, optional
 `h1_markiert`, `subline`, bei Video `alt` und `transcript`). Kampagne (`ct`, `utm_campaign`) und Video kommen immer aus
 der deutschen Datei – `/tr/schlange/` zählt also unter derselben Kampagne wie `/schlange/`.
-Sobald ein Reel fertig ist:
+Neues oder ausgetauschtes Reel:
 
 1. Video für das Web kodieren (ohne Ton, eingebrannte Untertitel sind im Master), Poster ziehen:
 
 ```bash
 ffmpeg -i reel-master.mp4 -vf "scale=720:1280,fps=30" -an -c:v libx264 -profile:v main -preset slow -crf 27 \
   -pix_fmt yuv420p -movflags +faststart src/content/reels/de/schlange/clip.mp4
-ffmpeg -ss 1 -i src/content/reels/de/schlange/clip.mp4 -frames:v 1 -q:v 3 src/content/reels/de/schlange/poster.jpg
+# Farben umrechnen (Video bt709, JPEG bt601), sonst springt die Farbe beim Start des Videos:
+ffmpeg -ss 1 -i src/content/reels/de/schlange/clip.mp4 -frames:v 1 -q:v 3 \
+  -vf "scale=in_color_matrix=bt709:in_range=tv:out_color_matrix=bt601:out_range=pc,format=yuvj420p" src/content/reels/de/schlange/poster.jpg
 # optional kleiner: AV1 zusätzlich
 ffmpeg -i src/content/reels/de/schlange/clip.mp4 -c:v libsvtav1 -crf 38 -preset 6 -an -movflags +faststart src/content/reels/de/schlange/clip.av1.mp4
 ```
 
-2. In `index.md` die vorbereiteten Zeilen einkommentieren und ausfüllen:
+2. In `index.md` ausfüllen:
 
 ```yaml
 video: ./clip.mp4
@@ -150,7 +162,9 @@ duration_s: 9
 
 Ergebnis: Auf `/schlange/` läuft der Clip im Hero im Handy-Rahmen (statt des Such-Bildschirms, die Mini-Suche bleibt als
 Sticker davor, die Textfassung steht darunter), und der Reel erscheint
-automatisch im Regal der Startseite (`in_feed: false` verhindert das). **Rohdateien nie ins Repo** (GitHub lehnt > 100 MB ab).
+automatisch im Regal der Startseite (`in_feed: false` verhindert das). Das `date` bestimmt den Platz im Regal; nie zwei
+Clips hintereinander (`npm run pruefen` merkt es), heute steht „Der Paketberg“ zwischen den beiden neuesten Tipps, „Der
+Preis“ und „Die Schlange“ weiter hinten. Die Clips sind deutsch: `alt` und `transcript` der Übersetzungen sagen das. **Rohdateien nie ins Repo** (GitHub lehnt > 100 MB ab).
 
 Neuer Landepfad: neuen Ordner `src/content/reels/de/<pfad>/index.md` mit `title`, `date`, `h1`, optional `h1_markiert`
 (die 3 Buchstaben, die wie ein Suchtreffer markiert werden, müssen wörtlich in `h1` stehen; auf Arabisch nur ganze Wörter,
@@ -267,7 +281,9 @@ Die grüne Markierung („Pak“, „Пос“, „Ծան“ …) liegt hinter d
 ## 8. Performance-Budget (Konzept Abschnitt 6)
 
 Erster Bildschirm ≤ 150 KB übertragen, Lighthouse mobil Performance ≥ 95, ganze Seite ohne Videos ≤ 300 KB.
-Heute: ca. 55 KB im ersten Bildschirm (Hero mit Handy-Bild und Story-Schrift). Neue Bilder nur über `astro:assets` (`<Picture>` mit AVIF/WebP), unterhalb des ersten
+Heute (gzip, Handy): beim Öffnen 73 KB auf `/`, 67 bis 87 KB auf den Reel-Pfaden, 105 KB auf `/hy/`; ganze Seite ohne
+Videos höchstens 190 KB. Videos laden erst, wenn sie zu 60 % im Bild sind; ihr Poster (14 bis 20 KB) lädt sofort, deshalb
+höchstens einen Clip in die ersten 6 Plätze des Regals. Neue Bilder nur über `astro:assets` (`<Picture>` mit AVIF/WebP), unterhalb des ersten
 Bildschirms mit `loading="lazy"`. Kein Fremd-Request (keine Fonts, CDNs, YouTube).
 
 ## 9. Vorschaubilder fürs Teilen
@@ -275,6 +291,15 @@ Bildschirms mit `loading="lazy"`. Kein Fremd-Request (keine Fonts, CDNs, YouTube
 `npm run og` erzeugt `public/og/start.jpg` und je Reel-Ordner `public/og/<name>.jpg`, dasselbe für jede Sprache unter
 `public/og/<en|tr|ar|ru|hy|vi>/` (1200 × 630, Story-Design mit der Überschrift der Seite, Arabisch gespiegelt, und echtem Such-Bildschirm) sowie die Icons `favicon-32.png`, `apple-touch-icon.png`, `icon-192.png`,
 `icon-512.png` aus `public/favicon.svg`. Braucht Chrome lokal.
+
+## 9b. Suchmaschinen und KI-Suche
+
+- `public/llms.txt`: Kurzfassung der Seite für KI-Assistenten (Englisch, mit deutschen Kurzfakten). Nur Fakten, die auf der
+  Seite stehen. Ändern sich Preis, iOS-Version, Sprachen der App, FAQ-Kennungen oder Adressen, dort mit ändern;
+  `npm run pruefen` vergleicht Preise, iOS-Version und Sprachen und prüft jeden Link, jeden Anker und die verbotenen Wörter.
+- `src/pages/sitemap.xml.ts`: Startseiten und Regal-Seiten mit `lastmod` (Rezept 1, „Stand des Inhalts“). Reel-Pfade
+  (canonical auf die Startseite) und Rechtstexte (noindex) stehen absichtlich nicht darin.
+- `src/pages/robots.txt.ts`: live für alle Crawler offen, auch für KI-Crawler.
 
 ## 10. Gestaltung ändern
 

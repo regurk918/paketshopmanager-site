@@ -40,8 +40,8 @@ function clipIn(clip: Clip | null, uebersetzung: { alt?: string; transcript?: st
   };
 }
 
-/** Alle Plätze des Regals in einer Sprache, CTA-Karten schon eingefügt. */
-export async function regalPlaetze(sprache: Sprache): Promise<RegalPlatz[]> {
+/** Alle Elemente des Regals in einer Sprache mit ihrem Datum, sortiert, ohne CTA-Karten. Entwürfe (draft) fehlen. */
+async function regalElemente(sprache: Sprache) {
   const texte = new Map((await getCollection('regalText')).map((e) => [e.id, e]));
   const reelTexte = new Map((await getCollection('reelText')).map((e) => [e.id, e]));
 
@@ -89,7 +89,25 @@ export async function regalPlaetze(sprache: Sprache): Promise<RegalPlatz[]> {
     ];
   });
 
-  const sortiert = [...elemente, ...reels].sort(nachDatum).map((x) => x.platz);
+  return [...elemente, ...reels].sort(nachDatum);
+}
+
+/**
+ * Stand des Inhalts in einer Sprache: Datum des neuesten veröffentlichten Regal-Elements (Tipp, Frage, Neuigkeit oder
+ * Reel), nie die Bauzeit. Daraus kommen lastmod in der Sitemap, „Zuletzt aktualisiert“ im Steckbrief und dateModified im
+ * JSON-LD. Gilt auch für /regal/<n>/: Jeder neue Beitrag rückt alle Teile des Regals weiter.
+ */
+export async function regalStand(sprache: Sprache): Promise<Date | null> {
+  const zeiten = (await regalElemente(sprache)).map((x) => x.date.getTime());
+  return zeiten.length ? new Date(Math.max(...zeiten)) : null;
+}
+
+/** Datum als JJJJ-MM-TT (Inhalts-Daten sind Tage in UTC). */
+export const isoTag = (d: Date) => d.toISOString().slice(0, 10);
+
+/** Alle Plätze des Regals in einer Sprache, CTA-Karten schon eingefügt. */
+export async function regalPlaetze(sprache: Sprache): Promise<RegalPlatz[]> {
+  const sortiert = (await regalElemente(sprache)).map((x) => x.platz);
   const plaetze: RegalPlatz[] = [];
   sortiert.forEach((p, i) => {
     plaetze.push(p);

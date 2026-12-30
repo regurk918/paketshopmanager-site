@@ -17,6 +17,7 @@ import { execSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { join, resolve } from 'node:path';
 import { gunzipSync } from 'node:zlib';
+import { TABU } from '../src/integrations/inhalt-pruefung.mjs';
 
 const BASIS = (process.env.PRUEF_URL || 'http://127.0.0.1:4321/paketshopmanager-site').replace(/\/$/, '');
 const LOKAL = new URL(BASIS).origin;
@@ -67,12 +68,32 @@ const feld = (text, name) => text.match(new RegExp(`^${name}:\\s*"?(.+?)"?\\s*$`
 const REELS = readdirSync(join(inhalt, 'reels/de')).map((ordner) => {
   const de = readFileSync(join(inhalt, 'reels/de', ordner, 'index.md'), 'utf8');
   const h1 = { de: feld(de, 'h1') };
+  const alt = { de: feld(de, 'alt') };
+  const transcript = { de: feld(de, 'transcript') };
   for (const l of SPRACHEN.filter((x) => x !== 'de')) {
     const datei = join(inhalt, 'reels', l, `${ordner}.md`);
-    if (existsSync(datei)) h1[l] = feld(readFileSync(datei, 'utf8'), 'h1');
+    if (!existsSync(datei)) continue;
+    const text = readFileSync(datei, 'utf8');
+    h1[l] = feld(text, 'h1');
+    alt[l] = feld(text, 'alt');
+    transcript[l] = feld(text, 'transcript');
   }
-  return { ordner, ct: feld(de, 'ct'), h1 };
+  const imFeed = feld(de, 'in_feed') !== 'false' && feld(de, 'draft') !== 'true' && !!feld(de, 'video');
+  return { ordner, ct: feld(de, 'ct'), h1, alt, transcript, datum: feld(de, 'date'), video: !!feld(de, 'video'), imFeed };
 });
+/** Die Regal-Einträge aus den deutschen Ordnern: Datum, Entwurf und Titel je Sprache. */
+const REGAL = readdirSync(join(inhalt, 'regal/de')).map((ordner) => {
+  const de = readFileSync(join(inhalt, 'regal/de', ordner, 'index.md'), 'utf8');
+  const titel = { de: feld(de, 'title') };
+  for (const l of SPRACHEN.filter((x) => x !== 'de')) {
+    const datei = join(inhalt, 'regal', l, `${ordner}.md`);
+    if (existsSync(datei)) titel[l] = feld(readFileSync(datei, 'utf8'), 'title');
+  }
+  const entwurf = /^draft:\s*true\b/m.test(de);
+  return { ordner, datum: de.match(/^date:\s*(\d{4}-\d{2}-\d{2})/m)?.[1], titel, entwurf, imFeed: !entwurf && !feld(de, 'slot') };
+});
+/** Stand des Inhalts, wie ihn die Seite zeigen muss: das neueste veröffentlichte Element des Regals (samt Reels). */
+const STAND = [...REGAL, ...REELS].filter((x) => x.imFeed).map((x) => x.datum).sort().at(-1);
 if (BILDER) mkdirSync(join(bildOrdner, 'sprachen'), { recursive: true });
 const AXE = readFileSync(resolve(import.meta.dirname, '../node_modules/axe-core/axe.min.js'), 'utf8');
 
@@ -409,6 +430,68 @@ async function durchscrollen(p, schritt = 450, pause = 110) {
   );
   console.log(`      ${gesehen.size} Seiten gecrawlt`);
   await ctx.close();
+}
+
+// ── 1b. Inhalte: Entwürfe unsichtbar, Stand des Inhalts, lastmod, llms.txt ─────────────────────────────
+{
+  const entwuerfe = REGAL.filter((x) => x.entwurf);
+  const sichtbar = REGAL.filter((x) => x.imFeed);
+  const heute = new Date().toISOString().slice(0, 10);
+  pruefe(`Kein veröffentlichter Beitrag trägt ein Datum in der Zukunft (neuester ${STAND})`, STAND <= heute, STAND);
+  for (const l of SPRACHEN) {
+    PRAEFIX = `[${l}] `;
+    const seiten = [];
+    for (const x of ['/', ...REELS.map((r) => `/${r.ordner}/`)]) seiten.push(await (await fetch(BASIS + vor(l) + x)).text());
+    for (let n = 2; n < 40; n++) {
+      const r = await fetch(BASIS + vor(l) + `/regal/${n}/`);
+      if (r.status !== 200) break;
+      seiten.push(await r.text());
+    }
+    const alles = seiten.join('\n').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+    const verraten = entwuerfe.filter((x) => alles.includes(x.ordner) || (x.titel[l] && alles.includes(x.titel[l])));
+    pruefe(`${entwuerfe.length} Entwürfe auf keiner Seite (${seiten.length} Seiten: Start, Reel-Pfade, Regal)`, verraten.length === 0, verraten.map((x) => x.ordner).join(' '));
+    const fehlen = sichtbar.filter((x) => !alles.includes(`id="regal-${x.ordner}"`) || !x.titel[l] || !alles.includes(x.titel[l]));
+    pruefe(`Alle ${sichtbar.length} veröffentlichten Regal-Beiträge da, mit Titel in dieser Sprache`, fehlen.length === 0, fehlen.map((x) => x.ordner).join(' '));
+    // Stand: ein sichtbarer Satz im Steckbrief der Startseite und jedes Reel-Pfads, dasselbe Datum im JSON-LD (FAQPage).
+    const [vorDatum] = T[l].steckbrief.aktualisiert.split('{datum}');
+    const falsch = seiten.slice(0, 1 + REELS.length).filter((html) => {
+      const m = [...html.matchAll(/<p class="stand" data-stand>([^<]*)<time datetime="([^"]+)">([^<]+)<\/time>/g)];
+      return m.length !== 1 || m[0][1].trim() !== vorDatum.trim() || m[0][2] !== STAND || !m[0][3].includes(STAND.slice(0, 4)) || !html.includes(`"dateModified":"${STAND}"`);
+    });
+    pruefe(`„${vorDatum.trim()}“ mit <time datetime="${STAND}"> und dateModified auf Startseite und Reel-Pfaden`, falsch.length === 0, `${falsch.length} falsch`);
+  }
+  PRAEFIX = '';
+  const karte = await (await fetch(BASIS + '/sitemap.xml')).text();
+  const bloecke = karte.match(/<url>[\s\S]*?<\/url>/g) || [];
+  const ohne = bloecke.filter((b) => b.match(/<lastmod>([^<]+)<\/lastmod>/)?.[1] !== STAND);
+  pruefe(`Sitemap: jede Adresse mit lastmod ${STAND} (neuester Beitrag im Regal, nicht die Bauzeit)`, bloecke.length > 0 && ohne.length === 0, `${bloecke.length} Adressen, ${ohne.length} ohne oder falsch`);
+
+  // llms.txt: ausgeliefert, Aufbau nach llmstxt.org (H1, Zitat-Block, Abschnitte mit Links), kein verbotenes Wort, Fakten
+  // wie auf der Seite, jeder Link und jeder Anker existiert.
+  const antwort = await fetch(BASIS + '/llms.txt');
+  const llms = await antwort.text();
+  pruefe('llms.txt wird als Text ausgeliefert', antwort.status === 200 && /^text\/plain/.test(antwort.headers.get('content-type') || ''), `${antwort.status} ${antwort.headers.get('content-type')}`);
+  pruefe('llms.txt: H1 „Paketshop Manager“, Kurzfassung als Zitat, Abschnitte', /^# Paketshop Manager\n\n> .+\n/.test(llms) && (llms.match(/^# /gm) || []).length === 1 && (llms.match(/^## /gm) || []).length >= 5);
+  const verboten = TABU.map(({ muster }) => llms.match(muster)?.[0]).filter(Boolean);
+  pruefe(`llms.txt ohne verbotenes Wort (${TABU.length} Regeln aus der Inhaltsprüfung)`, verboten.length === 0, verboten.join(' '));
+  const site = readFileSync(resolve(import.meta.dirname, '../src/config/site.ts'), 'utf8');
+  const fakten = [
+    ...['monat', 'jahr'].map((k) => site.match(new RegExp(`  ${k}: '([^']+)'`))[1]),
+    ...['monatZahl', 'jahrZahl'].map((k) => '€' + site.match(new RegExp(`${k}: '([^']+)'`))[1]),
+    'iOS 16.4',
+    ...['russischInDerApp', 'armenischInDerApp', 'vietnamesischInDerApp'].every((k) => site.includes(`${k}: true`))
+      ? [Object.values(T.en.appSprachen.namen).join(', '), Object.values(T.de.appSprachen.namen).join(', ')]
+      : ['(Schalter für eine App-Sprache aus: Sprachen in llms.txt anpassen)'],
+  ];
+  pruefe('llms.txt: Preise, iOS-Version und App-Sprachen wie auf der Seite', fakten.every((x) => llms.includes(x)), fakten.filter((x) => !llms.includes(x)).join(' ; '));
+  const ziele = [...llms.matchAll(/\]\((https:\/\/[^)]+)\)/g)].map((m) => m[1]);
+  const tot = [];
+  for (const z of ziele) {
+    const { origin, pathname, hash } = new URL(z);
+    const r = await fetch(BASIS + pathname);
+    if (origin !== 'https://paketshopmanager.app' || r.status !== 200 || (hash && !(await r.text()).includes(`id="${hash.slice(1)}"`))) tot.push(z);
+  }
+  pruefe(`llms.txt: alle ${ziele.length} Links und Anker gibt es, die Startseite in ${SPRACHEN.length} Sprachen`, tot.length === 0 && SPRACHEN.every((l) => ziele.includes(`https://paketshopmanager.app${vor(l)}/`)), tot.join(' '));
 }
 
 // ── 2. Mini-Suche (alle Sprachen: gleiche lateinische Namen, übersetzte Orte und Texte) ──────────────
@@ -809,6 +892,64 @@ PRAEFIX = '';
       }
       await p.close();
     }
+  }
+  // Clip im Hero jedes Reel-Pfads, in jeder Sprache mit eigenem Alt-Text und eigener Textfassung. Erst das Poster, das Video
+  // selbst lädt erst, wenn es zu mindestens 60 % im Bild ist (oder auf Tipp).
+  for (const l of SPRACHEN) {
+    for (const r of REELS.filter((x) => x.video)) {
+      const pfad = `${vor(l)}/${r.ordner}/`;
+      const html = await (await fetch(BASIS + pfad)).text();
+      const p = await ctx.newPage();
+      await p.route('**/*.mp4', (x) => x.abort());
+      await gehe(p, pfad);
+      const c = await p.evaluate(() => {
+        const f = document.querySelector('.hero [data-clip="hero"]');
+        const v = f?.querySelector('video');
+        return v && { alt: v.getAttribute('aria-label'), text: f.querySelector('figcaption').textContent.trim(), preload: v.preload, stumm: v.muted, poster: v.poster, src: v.querySelector('source').src, alteBuehne: !!document.querySelector('.hero .handy-rahmen img') };
+      });
+      const groesse = c ? (await (await fetch(c.src)).arrayBuffer()).byteLength : 0;
+      const poster = c ? (await fetch(c.poster)).status : 0;
+      pruefe(
+        `${pfad}: Clip im Hero, Alt-Text und Textfassung in der Seitensprache, Poster da, Video ≤ 1,5 MB, preload=none`,
+        c && c.alt === r.alt[l] && c.text === r.transcript[l] && c.preload === 'none' && c.stumm && poster === 200 && !c.alteBuehne && groesse > 100_000 && groesse <= 1.5 * 1024 * 1024 && html.includes('preload="none"'),
+        c ? `${Math.round(groesse / 1024)} KB` : 'kein Clip',
+      );
+      await p.close();
+    }
+  }
+  for (const r of REELS.filter((x) => x.video)) {
+    const p = await seite(ctx, `/${r.ordner}/`);
+    const v = p.locator('.hero [data-clip="hero"] video');
+    await v.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    const laeuft = await p.waitForFunction(() => { const v = document.querySelector('.hero [data-clip="hero"] video'); return !v.paused && v.currentTime > 0.2; }, null, { timeout: 8000 }).then(() => true, () => false);
+    const dauer = await v.evaluate((e) => e.duration);
+    const soll = Number(feld(readFileSync(join(inhalt, 'reels/de', r.ordner, 'index.md'), 'utf8'), 'duration_s'));
+    pruefe(`/${r.ordner}/: Clip spielt, sobald er im Bild ist; Dauer wie angegeben (${soll} s)`, laeuft && Math.abs(dauer - soll) < 0.2, String(dauer));
+    await p.close();
+  }
+  {
+    // Startseite: beim Laden kein Video, im Regal nie zwei Clips hintereinander.
+    const p = await ctx.newPage();
+    const videos = [];
+    p.on('request', (q) => q.url().endsWith('.mp4') && videos.push(q.url()));
+    await gehe(p, '/');
+    await p.waitForTimeout(500);
+    const beimLaden = videos.length;
+    const clip = p.locator('#regal [data-clip] video').first();
+    const imTeil1 = (await clip.count()) > 0;
+    if (imTeil1) {
+      await clip.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await p.waitForTimeout(1500);
+    }
+    pruefe('Startseite lädt kein Video beim Öffnen, den Clip im Regal erst im Bild', beimLaden === 0 && (!imTeil1 || videos.length > 0), `${beimLaden} beim Öffnen, danach ${videos.length}`);
+    await p.close();
+    const reihe = [];
+    for (let n = 1; n < 40; n++) {
+      const r = await fetch(BASIS + (n === 1 ? '/' : `/regal/${n}/`));
+      if (r.status !== 200) break;
+      reihe.push(...(await r.text()).split('<li class="drop" id="regal-').slice(1).filter((x) => !x.startsWith('cta-')).map((x) => x.split('</li>')[0].includes('data-clip=')));
+    }
+    pruefe('Regal: alle Reels mit in_feed da, nie zwei Clips hintereinander', reihe.filter(Boolean).length === REELS.filter((x) => x.imFeed).length && !reihe.some((x, i) => x && reihe[i + 1]), reihe.map((x) => (x ? 'C' : '·')).join(''));
   }
   const faelle = [
     ['/schlange/?utm_source=instagram&utm_medium=story', 'schlange-ig', 'utm_campaign%3Dschlange', 'utm_source%3Dinstagram'],
@@ -1687,7 +1828,7 @@ PRAEFIX = '';
       r.statusCode = da ? 200 : 404;
       r.setHeader('Content-Type', ART[(da ? datei : '.html').split('.').pop()] || 'application/octet-stream');
       let inhalt = readFileSync(da ? datei : join(dist, '404.html'));
-      // Heute steht kein Video auf der Seite: für video_play einen Test-Clip einsetzen (gleicher Aufbau wie Clip.astro).
+      // Für video_play einen Test-Clip einsetzen (gleicher Aufbau wie Clip.astro), unabhängig von den echten Clips.
       if (/[?&]testclip=1/.test(q.url)) inhalt = inhalt.toString().replace('</main>', '<figure class="clip" data-clip="test-clip"><video muted></video></figure></main>');
       r.end(inhalt);
     });
